@@ -99,9 +99,31 @@ function parseRelease(x, followed, artistId, followedNames = []) {
     ...Classify.classify(name, credited, followed, artistId),
   };
 }
+// Apple returns at most `limit` (200) albums per lookup. For full lookups, keep asking for the next page
+// while pages come back nearly full, up to MAX_PAGES. If Apple ignores `offset` the page repeats ids we
+// already have, nothing new arrives, and we stop; a failed extra page keeps what was already fetched.
+const MAX_PAGES = 5;
+async function lookupPages(id, limit) {
+  let results = (await get('/lookup', { id, entity: 'album', sort: 'recent', limit })).results || [];
+  if (limit < FULL_LIMIT) return results;
+  const seen = new Set(results.filter(x => x.wrapperType === 'collection').map(x => x.collectionId));
+  let pageSize = seen.size;
+  for (let page = 1; page < MAX_PAGES && pageSize >= limit - 5; page++) {
+    let more;
+    try { more = (await get('/lookup', { id, entity: 'album', sort: 'recent', limit, offset: seen.size })).results || []; }
+    catch { break; }
+    const cols = more.filter(x => x.wrapperType === 'collection');
+    const fresh = cols.filter(x => !seen.has(x.collectionId));
+    if (!fresh.length) break;
+    for (const x of fresh) seen.add(x.collectionId);
+    results = results.concat(fresh);
+    pageSize = cols.length;
+  }
+  return results;
+}
 async function lookupArtist(id, limit = 200, knownNames = null) {
   const followedNames = knownNames || (await DB.artists()).map(a => a.name);
-  const results = (await get('/lookup', { id, entity: 'album', sort: 'recent', limit })).results || [];
+  const results = await lookupPages(id, limit);
   const a = results.find(x => x.wrapperType === 'artist');
   if (!a || !a.artistId || !a.artistName) return null;
   const releases = []; let skipped = 0;
