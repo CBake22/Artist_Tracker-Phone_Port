@@ -293,7 +293,7 @@ details.year{padding:.7rem 0}
 
 /* ---- seen / unseen ---- */
 button.badge{font-family:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;position:relative;z-index:1}
-button.badge.new:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+button.badge.new:hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink))}
 .filter-bar{gap:.5rem;flex-wrap:wrap}
 .filter-bar[hidden]{display:none}
 
@@ -316,7 +316,10 @@ input::placeholder{color:var(--muted);opacity:1}
 .pill{margin-left:.15rem}
 .badge.new{color:var(--accent)}
 .badge.fav{color:var(--gold)}
-.badge.new,.badge.fav{border-color:currentColor;background:color-mix(in srgb,currentColor 10%,transparent)}
+.badge.fav{border-color:currentColor;background:color-mix(in srgb,currentColor 10%,transparent)}
+/* "New" is a solid filled chip so it never reads as the outlined Album pill (same accent color, same size). */
+.badge.new{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:750;text-transform:uppercase;letter-spacing:.05em}
+.badge.new::before{content:"";width:.4rem;height:.4rem;border-radius:50%;background:currentColor}
 .pill-album{color:var(--c-album)}.pill-ep{color:var(--c-ep)}.pill-single{color:var(--c-single)}
 .pill-feature{color:var(--c-feature)}.pill-live{color:var(--c-live)}.pill-compilation{color:var(--muted)}
 #filterCount{justify-content:center;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -775,6 +778,8 @@ const upcomingList = () => { const today = localDateString();
   return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today &&
     (upcomingScope !== 'favorites' || isFavorite(r))); };
 function updateUpcomingBadge() { const n = upcomingList().length, b = $('#upCount'); b.textContent = n || ''; b.hidden = !n; }
+// Star-only favorite marker (the label stays available to screen readers and on hover).
+function favBadge() { const b = el('span', 'badge fav', '★'); b.title = 'Favorite artist'; b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Favorite artist'); return b; }
 function renderFeed() {
   const feed = $('#feed'); feed.replaceChildren();
   updateFilterBadge();
@@ -821,7 +826,7 @@ function renderFeed() {
       nb.onclick = () => markSeen(r.group_ids || [r.collection_id]);
       t.append(nb);
     }
-    if (isFavorite(r)) t.append(el('span', 'badge fav', '★ Favorite'));
+    if (isFavorite(r)) t.append(favBadge());
     const meta = metaLine(r);
     info.append(t, meta);
     row.append(info);
@@ -910,7 +915,7 @@ function renderUpcoming() {
     const n = daysUntil(r.release_date);
     const info = el('div');
     const t = el('div', 'title', splitTitle(r).title);
-    if (isFavorite(r)) t.append(el('span', 'badge fav', '★ Favorite'));
+    if (isFavorite(r)) t.append(favBadge());
     const meta = metaLine(r); meta.append(' · ');
     meta.append(el('span', 'countdown', n === 1 ? 'Tomorrow' : `In ${n} days`));
     info.append(t, meta);
