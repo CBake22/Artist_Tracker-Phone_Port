@@ -1010,11 +1010,29 @@ function renderFollowing() {
     more.hidden = false;
   }
 }
+// Apple's artist search returns no artwork, so fetch each result's newest cover one at a time after the list shows.
+async function hydrateResultArt(list, seq) {
+  for (const a of list) {
+    if (seq !== searchSeq) return;               // a newer search replaced these results
+    const sel = `#results li[data-id="${a.artist_id}"] .artist-avatar`;
+    if (document.querySelector(sel)?.querySelector('img')) continue;  // already has art
+    if (a.artwork_url == null) {
+      try { a.artwork_url = await api(`/artists/${a.artist_id}/art`); }
+      catch { a.artwork_url = ''; }
+    }
+    if (seq !== searchSeq) return;
+    const av = document.querySelector(sel);
+    if (av && a.artwork_url && !av.querySelector('img')) {
+      const img = el('img'); img.src = a.artwork_url; img.alt = ''; img.loading = 'lazy';
+      av.textContent = ''; av.append(img);
+    }
+  }
+}
 function renderResults() {
   const ul = $('#results'); ul.replaceChildren();
   const followed = new Set(artists.map(a => a.artist_id));
   for (const a of lastResults) {
-    const li = el('li'); const left = artistIdentity(a.name, a.artwork_url || artistArtwork(a.artist_id));
+    const li = el('li'); li.dataset.id = a.artist_id; const left = artistIdentity(a.name, a.artwork_url || artistArtwork(a.artist_id));
     if (a.genre) left.append(el('small', null, a.genre));
     const b = el('button', 'btn' + (followed.has(a.artist_id) ? '' : ' primary'), followed.has(a.artist_id) ? 'Following' : 'Follow');
     b.type = 'button'; b.disabled = followed.has(a.artist_id);
@@ -1309,6 +1327,7 @@ $('#searchForm').addEventListener('submit', async e => {
     if (seq !== searchSeq) return;   // box was cleared or a newer search started
     lastResults = found;
     renderResults();
+    hydrateResultArt(found, seq);
     status(lastResults.length ? '' : `No artists found for “${q}”.`);
   } catch (err) { if (seq === searchSeq) status('Search failed: ' + err.message, true); }
 });

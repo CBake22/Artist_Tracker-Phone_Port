@@ -73,6 +73,15 @@ async function searchArtists(term, limit = 10) {
   return (d.results || []).filter(a => a.artistId && a.artistName).map(a => ({
     artist_id: a.artistId, name: a.artistName, url: a.artistLinkUrl, genre: a.primaryGenreName }));
 }
+const artCache = new Map();
+async function fetchArtistArt(id) {
+  if (artCache.has(id)) return artCache.get(id);
+  const d = await get('/lookup', { id, entity: 'album', sort: 'recent', limit: 5 });
+  const alb = d.results.find(x => x.wrapperType === 'collection' && x.artworkUrl100);
+  const url = alb ? alb.artworkUrl100.replace('100x100', ART_SIZE) : '';
+  artCache.set(id, url);
+  return url;
+}
 function parseRelease(x, followed, artistId, followedNames = []) {
   const cid = parseInt(x.collectionId, 10), name = String(x.collectionName ?? '').trim();
   if (!cid || !name) return null;
@@ -467,6 +476,7 @@ async function localApi(path, opts = {}) {
   if (p === '/releases') return listReleases();
   if (p === '/search') return searchArtists(u.searchParams.get('q') || '');
   if (p === '/check-now' && method === 'POST') return checkReleases(opts.onProgress);
+  if ((m = p.match(/^\/artists\/(\d+)\/art$/))) return fetchArtistArt(+m[1]);
   if ((m = p.match(/^\/artists\/(\d+)\/follow$/))) return follow(+m[1]);
   if ((m = p.match(/^\/artists\/(\d+)$/)) && method === 'DELETE') { await DB.removeArtist(+m[1]); return { unfollowed: +m[1] }; }
   throw new Error('Not found');
