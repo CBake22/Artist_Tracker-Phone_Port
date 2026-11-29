@@ -73,12 +73,25 @@ async function searchArtists(term, limit = 10) {
   return (d.results || []).filter(a => a.artistId && a.artistName).map(a => ({
     artist_id: a.artistId, name: a.artistName, url: a.artistLinkUrl, genre: a.primaryGenreName }));
 }
+// Artist picture for a search result. Apple's artist search returns none, so this applies the same rule the
+// followed-artist pictures use (see deriveFromReleases in index.html): the newest released album or EP the artist
+// owns, never a feature, an unreleased item, a live album or a compilation; the newest single only as a fallback.
 const artCache = new Map();
 async function fetchArtistArt(id) {
   if (artCache.has(id)) return artCache.get(id);
-  const d = await get('/lookup', { id, entity: 'album', sort: 'recent', limit: 5 });
-  const alb = d.results.find(x => x.wrapperType === 'collection' && x.artworkUrl100);
-  const url = alb ? alb.artworkUrl100.replace('100x100', ART_SIZE) : '';
+  const d = await get('/lookup', { id, entity: 'album', sort: 'recent', limit: ROUTINE_LIMIT });
+  const a = d.results.find(x => x.wrapperType === 'artist');
+  let url = '';
+  if (a) {
+    const today = isoDaysAgo(0);
+    const own = d.results.filter(x => x.wrapperType === 'collection')
+      .map(x => parseRelease(x, a.artistName, a.artistId, [a.artistName]))
+      .filter(r => r && r.artwork_url && !r.is_feature && !(r.release_date > today))
+      .sort((p, q) => q.release_date.localeCompare(p.release_date));
+    const cat = r => Classify.categoryOf(r.kind, r.is_feature, r.variant);
+    const pick = own.find(r => cat(r) === 'album' || cat(r) === 'ep') || own.find(r => cat(r) === 'single');
+    url = pick ? pick.artwork_url : '';
+  }
   artCache.set(id, url);
   return url;
 }
@@ -133,7 +146,7 @@ async function lookupArtist(id, limit = 200, knownNames = null) {
     r ? releases.push(r) : skipped++;
   }
   releases.sort((p, q) => q.release_date.localeCompare(p.release_date));
-  return { artist_id: a.artistId, name: a.artistName, url: a.artistLinkUrl, releases, skipped };
+  return { artist_id: a.artistId, name: a.artistName, url: a.artistLinkUrl, genre: a.primaryGenreName || '', releases, skipped };
 }
 
 // ---------- IndexedDB ----------
@@ -174,7 +187,11 @@ const creditedOwnerIds = (credits, arts) => {
   const parsed = (Array.isArray(credits) ? credits : [credits])
     .flatMap(credit => Classify.splitCredits(credit, knownNames));
   const credited = new Set(parsed.map(Classify.norm).filter(Boolean));
-  return arts.filter(a => credited.has(Classify.norm(a.name))).map(a => Number(a.artist_id));
+  // A name shared by several followed artists does not say which of them is credited, so it never assigns
+  // ownership by itself: the artist whose lookup returned the release keeps it, the namesake does not get it.
+  const uses = new Map();
+  for (const a of arts) { const k = Classify.norm(a.name); uses.set(k, (uses.get(k) || 0) + 1); }
+  return arts.filter(a => { const k = Classify.norm(a.name); return credited.has(k) && uses.get(k) === 1; }).map(a => Number(a.artist_id));
 };
 async function tx(stores, mode, fn) {
   const t = (await dbp).transaction(stores, mode);
@@ -486,7 +503,7 @@ async function autoCheck(onProgress) {
 async function follow(id) {
   const data = await lookupArtist(id);
   if (!data) throw new Error('Artist not found');
-  await DB.addArtist({ artist_id: data.artist_id, name: data.name, url: data.url });
+  await DB.addArtist({ artist_id: data.artist_id, name: data.name, url: data.url, genre: data.genre });
   await DB.addReleases(data.artist_id, data.releases);  // seeded silently, no "New" flags
   return { followed: data.name, releases_stored: data.releases.length, skipped: data.skipped };
 }
