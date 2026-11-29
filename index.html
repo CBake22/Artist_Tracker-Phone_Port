@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,14 +20,22 @@
   --bg:#ECEFF3;--card:#F8F9FB;--ink:#12151C;--muted:#586170;--line:#CBD1DA;--accent:#2F4BFF;--on-accent:#fff;--err:#B3261E;
   --font:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light dark;--radius:16px;--radius-sm:11px;
   --shadow:0 5px 18px rgba(20,32,58,.055);--gold:#8F6200;--on-gold:#fff;--line-strong:#7C8595;--c-album:#2F4BFF;
-  --c-ep:#6B3FD4;--c-single:#0E7A67;--c-feature:#B5470F;--c-live:#B8285F;
+  --c-ep:#6B3FD4;--c-single:#0E7A67;--c-feature:#B5470F;--c-live:#B8285F;--ph-bg:38% 86%;--ph-fg:45% 32%;
 }
+/* Dark tokens apply when the device is dark (unless Light is chosen in Settings) or when Dark is chosen. Keep both copies in sync. */
 @media (prefers-color-scheme:dark){
- :root{
+ :root:not([data-theme="light"]){
    --bg:#0F1218;--card:#171B24;--ink:#E8EBF0;--muted:#98A1B0;--line:#2A3040;--accent:#8EA2FF;--on-accent:#0F1218;
    --err:#FF8A80;--gold:#F2C14E;--on-gold:#0F1218;--line-strong:#667085;--c-album:#8EA2FF;--c-ep:#B79CFF;--c-single:#4FD1B5;
-   --c-feature:#FF9A62;--c-live:#FF7FAE;
+   --c-feature:#FF9A62;--c-live:#FF7FAE;--ph-bg:28% 24%;--ph-fg:60% 78%;
  }
+}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{
+   color-scheme:dark;
+   --bg:#0F1218;--card:#171B24;--ink:#E8EBF0;--muted:#98A1B0;--line:#2A3040;--accent:#8EA2FF;--on-accent:#0F1218;
+   --err:#FF8A80;--gold:#F2C14E;--on-gold:#0F1218;--line-strong:#667085;--c-album:#8EA2FF;--c-ep:#B79CFF;--c-single:#4FD1B5;
+   --c-feature:#FF9A62;--c-live:#FF7FAE;--ph-bg:28% 24%;--ph-fg:60% 78%;
 }
 /* ---- Base, header and shared controls ---- */
 *{box-sizing:border-box}
@@ -233,7 +242,7 @@ a.hist-title:hover{color:var(--accent)}
 .artist-search,.artist-library,.profile-section{
   background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;box-shadow:var(--shadow);
 }
-.artist-menu-grid>.artist-library:last-child{grid-column:1/-1}
+.artist-menu-grid>.artist-library:nth-last-child(-n+2){grid-column:1/-1}
 .artist-search h2,.artist-library h2{font-size:1rem;font-weight:750;letter-spacing:-.015em}
 .artist-tools select{flex:1 1 0;min-width:0}
 .artist-list{margin:0;display:grid;grid-template-columns:minmax(0,1fr);column-gap:0}
@@ -268,7 +277,7 @@ body.profile-open header{margin-bottom:.7rem}
 .back-btn{margin:0 0 .35rem}
 @media (max-width:700px){
  .artist-menu-grid{grid-template-columns:minmax(0,1fr);gap:.8rem}
- .artist-menu-grid>.artist-library:last-child{grid-column:auto}
+ .artist-menu-grid>.artist-library:nth-last-child(-n+2){grid-column:auto}
  #feed,#upcomingFeed{grid-template-columns:minmax(0,1fr);row-gap:.45rem}
  #feed .row,#upcomingFeed .row{grid-template-columns:2.55rem 72px minmax(0,1fr);gap:.8rem;padding:.75rem}
  #feed .art,#upcomingFeed .art{width:72px;height:72px}
@@ -295,7 +304,8 @@ body.profile-open header{margin-bottom:.7rem}
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
 }
-button.badge{font-family:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;position:relative;z-index:1}
+button.badge{font-family:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;position:relative;z-index:1;touch-action:manipulation}
+button.badge.new::after{content:"";position:absolute;inset:-12px -8px}   /* invisible: grows the tap target to about 44px */
 button.badge.new:hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink))}
 .filter-bar[hidden]{display:none}
 input[type=search],select,.btn.quiet,.favorite-btn,#filterBtn{border-color:var(--line-strong)}
@@ -318,6 +328,12 @@ input::placeholder{color:var(--muted);opacity:1}
 .pill-feature{color:var(--c-feature)}
 .pill-live{color:var(--c-live)}
 #filterCount{justify-content:center;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+/* ---- Artwork placeholders ---- */
+.ph{background:hsl(var(--h) var(--ph-bg));color:hsl(var(--h) var(--ph-fg))}
+.art.ph{display:flex;align-items:center;justify-content:center;font-weight:750;font-size:1.6rem;line-height:1;user-select:none}
+/* ---- Appearance setting ---- */
+.seg{display:flex;flex-wrap:wrap;gap:.5rem}
+.seg .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
 /* ---- Check progress ---- */
 .progress{margin:0 0 .9rem}
 .progress[hidden]{display:none}
@@ -420,6 +436,9 @@ input::placeholder{color:var(--muted);opacity:1}
       </section>
       <section class="artist-library"><h2>Backup</h2><p class="panel-sub">Save your followed artists and favorites to a file, or restore them after a reset.</p>
         <div class="artist-tools"><button class="btn" id="exportBtn" type="button">Export backup</button><button class="btn" id="importBtn" type="button">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+      </section>
+      <section class="artist-library"><h2>Appearance</h2><p class="panel-sub">Follow your device, or always use light or dark.</p>
+        <div class="seg" role="group" aria-label="Theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button></div>
       </section>
     </div>
   </section>
@@ -791,15 +810,25 @@ function updateUpcomingBadge() { const n = upcomingList().length, b = $('#upCoun
 function titleLine(r) { const t = el('div', 'title'); t.append(el('span', 'title-text', splitTitle(r).title)); return t; }
 // Star-only favorite marker (the label stays available to screen readers and on hover).
 function favBadge() { const b = el('span', 'badge fav', '★'); b.title = 'Favorite artist'; b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Favorite artist'); return b; }
+// Missing or failed artwork becomes a tinted tile with the artist's initial, the same look as the artist avatars.
+const hueOf = s => { let h = 0; for (const ch of String(s || '')) h = (h * 31 + ch.codePointAt(0)) % 360; return h; };
+const initialOf = s => (String(s || '').match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase();
+function tint(node, name) { node.classList.add('ph'); node.setAttribute('style', '--h:' + hueOf(name)); }
+function artTile(r) {
+  const name = r.artist_name || r.credited_artist || r.name || '?';
+  const tile = () => { const d = el('div', 'art', initialOf(name)); d.setAttribute('aria-hidden', 'true'); tint(d, name); return d; };
+  if (!r.artwork_url) return tile();
+  const img = el('img', 'art'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = 64; img.height = 64;
+  img.src = r.artwork_url;
+  img.onerror = () => img.replaceWith(tile());
+  return img;
+}
 // One release row, shared by the Releases feed and the Upcoming tab.
 // Feed rows can carry a "New" badge (and opening one marks it seen); Upcoming rows get a countdown instead.
 function releaseRow(r, { upcoming = false } = {}) {
   const row = el('article', upcoming ? 'row upcoming' : 'row');
   row.append(dayCell(r));
-  const img = el('img', 'art'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = 64; img.height = 64;
-  if (r.artwork_url) img.src = r.artwork_url;
-  img.onerror = () => img.removeAttribute('src');
-  row.append(img);
+  row.append(artTile(r));
   const info = el('div'), t = titleLine(r), isNew = !upcoming && r.is_new, ids = r.group_ids || [r.collection_id];
   if (isNew) {
     const nb = el('button', 'badge new', 'New'); nb.type = 'button'; nb.title = 'Mark as seen';
@@ -938,9 +967,9 @@ function artistIdentity(name, artworkUrl, artistId, sub) {
   const identity = el('div', 'artist-identity'); const avatar = el('div', 'artist-avatar');
   if (artworkUrl) {
     const img = el('img'); img.src = artworkUrl; img.alt = ''; img.loading = 'lazy';
-    img.onerror = () => { avatar.textContent = (name || '?').slice(0, 1).toUpperCase(); };
+    img.onerror = () => { avatar.textContent = initialOf(name); tint(avatar, name); };
     avatar.append(img);
-  } else avatar.textContent = (name || '?').slice(0, 1).toUpperCase();
+  } else { avatar.textContent = initialOf(name); tint(avatar, name); }
   const nameEl = artistId != null ? artistLink(artistId, name) : el('span', null, name);
   nameEl.classList.add('artist-name');
   if (sub) { const label = el('div', 'artist-label'); label.append(nameEl, el('small', null, sub)); identity.append(avatar, label); }
@@ -1042,7 +1071,7 @@ async function hydrateResultArt(list, seq) {
     const av = document.querySelector(sel);
     if (av && a.artwork_url && !av.querySelector('img')) {
       const img = el('img'); img.src = a.artwork_url; img.alt = ''; img.loading = 'lazy';
-      av.textContent = ''; av.append(img);
+      av.classList.remove('ph'); av.removeAttribute('style'); av.textContent = ''; av.append(img);
     }
   }
 }
@@ -1181,13 +1210,13 @@ function renderProfile(artist) {
 
   // ---- header: artwork from their latest release, name, favorite star, Apple Music link
   const head = el('div', 'profile-head');
-  const photo = el('div', 'profile-photo'), initial = (artist.name || '?').slice(0, 1).toUpperCase();
+  const photo = el('div', 'profile-photo'), initial = initialOf(artist.name);
   const imgUrl = artistArtwork(id);
   if (imgUrl) {
     const img = el('img'); img.src = imgUrl; img.alt = '';
-    img.onerror = () => { img.remove(); photo.textContent = initial; };
+    img.onerror = () => { img.remove(); photo.textContent = initial; tint(photo, artist.name); };
     photo.append(img);
-  } else photo.textContent = initial;
+  } else { photo.textContent = initial; tint(photo, artist.name); }
   const text = el('div');
   const nameRow = el('div', 'profile-name'); nameRow.append(el('h2', null, artist.name));
   const star = el('button', 'favorite-btn', fav ? '★' : '☆');
@@ -1436,6 +1465,21 @@ async function removeArtistWithUndo(a) {
   });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) commitRemoval(); });
+// Theme: System follows the device; Light and Dark override it. The choice is a device setting, so it lives in
+// localStorage (the <head> script applies it before first paint).
+const THEME_KEY = 'artistTracker.theme';
+function applyTheme(mode) {
+  const forced = mode === 'light' || mode === 'dark', root = document.documentElement;
+  if (root) { if (forced) root.dataset.theme = mode; else delete root.dataset.theme; }
+  document.querySelectorAll('[data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === (forced ? mode : 'system'))));
+}
+function savedTheme() { try { return localStorage.getItem(THEME_KEY) || 'system'; } catch { return 'system'; } }
+document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('click', () => {
+  const mode = b.dataset.themeOpt;
+  try { mode === 'system' ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, mode); } catch {}
+  applyTheme(mode);
+}));
+applyTheme(savedTheme());
 $('#exportBtn').addEventListener('click', async () => {
   try {
     const db = await DB.exportData();
