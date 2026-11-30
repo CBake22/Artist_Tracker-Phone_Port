@@ -78,12 +78,12 @@ li small{display:block;color:var(--muted)}
 }
 .period-field[hidden]{display:none}
 .period-field select{width:100%;min-width:0;font-size:.9rem}
-.filters{border:0;padding:0;display:flex;flex-wrap:wrap;gap:.45rem;margin:0}
-.filters label{
+.filters,.format-chips{border:0;padding:0;display:flex;flex-wrap:wrap;gap:.45rem;margin:0}
+.filters label,.format-chips label{
   display:flex;align-items:center;gap:.4rem;border:1px solid var(--line);border-radius:99px;font-size:.9rem;cursor:pointer;
   background:var(--bg);padding:.42rem .75rem;font-weight:550;min-height:38px;
 }
-.filters label:has(input:checked){color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card));border-color:var(--accent)}
+.filters label:has(input:checked),.format-chips label:has(input:checked){color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card));border-color:var(--accent)}
 .filters .n{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
 /* ---- Bottom tab bar ---- */
 .tabs{
@@ -220,7 +220,7 @@ a.hist-title:hover{color:var(--accent)}
 #filterCount{margin:0;min-width:1.45rem;text-align:center}
 #filterPanel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;margin:0 0 1.25rem;box-shadow:var(--shadow)}
 #filterPanel[hidden]{display:none}
-.filters input{accent-color:var(--accent);width:17px;height:17px;margin:0}
+.filters input,.format-chips input{accent-color:var(--accent);width:17px;height:17px;margin:0}
 /* ---- Release cards (shared by the feed and Upcoming) ---- */
 #feed .month,#upcomingFeed .month{
   font-size:.95rem;font-weight:750;letter-spacing:-.015em;margin:1.15rem 0 .2rem;padding:.35rem 0;background:var(--bg);
@@ -242,7 +242,7 @@ a.hist-title:hover{color:var(--accent)}
 .artist-search,.artist-library,.menu-card,.profile-section{
   background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;box-shadow:var(--shadow);
 }
-.artist-search h2,.artist-library h2,.menu-card h2{font-size:1rem;font-weight:750;letter-spacing:-.015em}
+.artist-search h2,.artist-library h2{font-size:1rem;font-weight:750;letter-spacing:-.015em}
 .artist-tools select{flex:1 1 0;min-width:0}
 .artist-list{margin:0;display:grid;grid-template-columns:minmax(0,1fr);column-gap:0}
 .artist-list li{gap:.8rem;padding:.65rem .1rem;border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
@@ -339,7 +339,17 @@ input::placeholder{color:var(--muted);opacity:1}
 .subtab.active{color:var(--accent);border-bottom-color:var(--accent)}
 .cnt{display:inline-block;margin-left:.45rem;min-width:1.15rem;padding:0 .35rem;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:.68rem;font-weight:700;line-height:1.15rem;text-align:center}
 .cnt[hidden]{display:none}
-.menu-grid{display:grid;align-items:start;gap:1rem;grid-template-columns:minmax(0,1fr);max-width:640px}
+.menu-grid{display:grid;align-items:start;gap:1.4rem;grid-template-columns:minmax(0,1fr);max-width:640px}
+.menu-section>h2{margin:0 0 .5rem .2rem;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.menu-card h3{margin:0;font-size:1rem;font-weight:750;letter-spacing:-.015em}
+.menu-row+.menu-row{margin-top:1.1rem;padding-top:1.1rem;border-top:1px solid var(--line)}
+.menu-row .panel-sub{margin:.2rem 0 .7rem}
+.menu-row .artist-tools{margin:0}
+.icon-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;max-width:26rem}
+.icon-pick{display:flex;flex-direction:column;align-items:center;gap:.45rem;padding:.65rem .4rem;font:inherit;font-size:.82rem;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--radius-sm);cursor:pointer}
+.icon-pick img,.icon-pick .icon-fallback{width:60px;height:60px;border-radius:14px;object-fit:cover;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent),0 1px 4px rgba(0,0,0,.18)}
+.icon-pick .icon-fallback{display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);font-size:1.6rem}
+.icon-pick[aria-checked="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
 /* ---- Check progress ---- */
 .progress{margin:0 0 .9rem}
 .progress[hidden]{display:none}
@@ -449,11 +459,46 @@ input::placeholder{color:var(--muted);opacity:1}
 
   <section id="menuPanel" class="tab-panel" role="tabpanel" aria-labelledby="menuTab" hidden>
     <div class="menu-grid">
-      <section class="menu-card"><h2>Appearance</h2><p class="panel-sub">Follow your device, or always use light or dark.</p>
-        <div class="seg" role="group" aria-label="Theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button></div>
+      <section class="menu-section" aria-labelledby="mhAppearance">
+        <h2 id="mhAppearance">Appearance</h2>
+        <div class="menu-card">
+          <div class="menu-row">
+            <h3>App theme</h3><p class="panel-sub">Follow your device, or always use light or dark.</p>
+            <div class="seg" role="group" aria-label="App theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button></div>
+          </div>
+          <div class="menu-row">
+            <h3>App icon</h3><p class="panel-sub">Used when you add Artist Tracker to your Home Screen. To change the icon of a copy you already added, remove it and add it again.</p>
+            <div class="icon-picks" id="iconPicks" role="radiogroup" aria-label="App icon"></div>
+          </div>
+        </div>
       </section>
-      <section class="menu-card"><h2>Backup</h2><p class="panel-sub">Save your followed artists and favorites to a file, or restore them after a reset.</p>
-        <div class="artist-tools"><button class="btn" id="exportBtn" type="button">Export backup</button><button class="btn" id="importBtn" type="button">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+      <section class="menu-section" aria-labelledby="mhFormat">
+        <h2 id="mhFormat">Release format</h2>
+        <div class="menu-card">
+          <div class="menu-row">
+            <h3>Show these formats</h3><p class="panel-sub">Applies to Releases and Upcoming. The Filters button on Releases can narrow it further.</p>
+            <fieldset class="format-chips" aria-label="Release formats">
+              <label><input type="checkbox" value="album" checked> Albums</label>
+              <label><input type="checkbox" value="ep" checked> EPs</label>
+              <label><input type="checkbox" value="single" checked> Singles</label>
+              <label><input type="checkbox" value="feature" checked> Features</label>
+              <label><input type="checkbox" value="live" checked> Live</label>
+            </fieldset>
+          </div>
+        </div>
+      </section>
+      <section class="menu-section" aria-labelledby="mhBackups">
+        <h2 id="mhBackups">Backups</h2>
+        <div class="menu-card">
+          <div class="menu-row">
+            <h3>Export</h3><p class="panel-sub">Save your followed artists, favorites and releases to a file.</p>
+            <div class="artist-tools"><button class="btn" id="exportBtn" type="button">Export backup</button></div>
+          </div>
+          <div class="menu-row">
+            <h3>Restore</h3><p class="panel-sub">Load a backup file after a reset. It is merged with what is already here.</p>
+            <div class="artist-tools"><button class="btn" id="importBtn" type="button">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+          </div>
+        </div>
       </section>
     </div>
   </section>
@@ -484,6 +529,18 @@ let loaded = false, currentTab = 'tracker', lastTab = 'tracker', lastMusic = 'tr
 let profileArtist = null;
 const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let selectedPeriod = 'recent', selectedDecade = '', selectedYear = 'all';
+// Release formats the user wants to see at all (Menu > Release format). Filters can only narrow this further.
+const FORMATS = ['album', 'ep', 'single', 'feature', 'live'], FORMATS_KEY = 'artistTracker.formats';
+let formatOn = new Set(FORMATS);
+try {
+  const saved = JSON.parse(localStorage.getItem(FORMATS_KEY) || 'null');
+  const keep = Array.isArray(saved) ? saved.filter(x => FORMATS.includes(x)) : [];
+  if (keep.length) formatOn = new Set(keep);
+} catch {}
+function applyFormatsUI() {
+  document.querySelectorAll('.format-chips input').forEach(i => { i.checked = formatOn.has(i.value); });
+  document.querySelectorAll('.filters label').forEach(l => { const i = l.querySelector('input'); l.hidden = !!i && !formatOn.has(i.value); });
+}
 const FILTERS_KEY = 'artistTracker.filters';
 function saveFilters() {
   try {
@@ -502,7 +559,8 @@ function saveFilters() {
   } catch {}
 })();
 function updateFilterBadge() {
-  const n = (artistFilter !== 'all') + (selectedPeriod !== 'recent') + unseenOnly + document.querySelectorAll('.filters input:not(:checked)').length;
+  const n = (artistFilter !== 'all') + (selectedPeriod !== 'recent') + unseenOnly +
+    [...document.querySelectorAll('.filters input:not(:checked)')].filter(i => formatOn.has(i.value)).length;   // formats turned off in the Menu do not count
   const b = $('#filterCount'); b.textContent = n || ''; b.hidden = !n;
   saveFilters();
 }
@@ -715,7 +773,7 @@ function visible() {
   const on = new Set([...document.querySelectorAll('.filters input:checked')].map(i => i.value));
   return releases.filter(r =>
     inSelectedPeriod(r) &&
-    on.has(typeOf(r)) &&
+    on.has(typeOf(r)) && formatOn.has(typeOf(r)) &&
     (!unseenOnly || r.is_new) &&
     inArtistScope(r)
   );
@@ -820,7 +878,7 @@ function updateHeader(total) {
 }
 const upcomingList = () => { const today = localDateString();
   return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today &&
-    (upcomingScope !== 'favorites' || isFavorite(r))); };
+    formatOn.has(typeOf(r)) && (upcomingScope !== 'favorites' || isFavorite(r))); };
 function updateUpcomingBadge() { const n = upcomingList().length, b = $('#upCount'); b.textContent = n || ''; b.hidden = !n; }
 function titleLine(r) { const t = el('div', 'title'); t.append(el('span', 'title-text', splitTitle(r).title)); return t; }
 // Star-only favorite marker (the label stays available to screen readers and on hover).
@@ -921,7 +979,7 @@ function renderFeed() {
   }
 }
 
-const unseenReleases = () => { const today = localDateString(); return releases.filter(r => r.is_new && !(r.release_date > today)); };
+const unseenReleases = () => { const today = localDateString(); return releases.filter(r => r.is_new && !(r.release_date > today) && formatOn.has(typeOf(r))); };
 function updateNew() {
   const n = unseenReleases().length, badge = $('#newCount');
   badge.textContent = n > 99 ? '99+' : (n || ''); badge.hidden = !n;
@@ -1506,6 +1564,65 @@ document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('c
   applyTheme(mode);
 }));
 applyTheme(savedTheme());
+
+// Release formats: Menu checkboxes. At least one stays on.
+applyFormatsUI();
+document.querySelectorAll('.format-chips input').forEach(box => box.addEventListener('change', () => {
+  const next = new Set([...document.querySelectorAll('.format-chips input:checked')].map(i => i.value));
+  if (!next.size) {
+    box.checked = true;
+    const msg = 'Keep at least one release format on.'; status(msg);
+    setTimeout(() => { if ($('#status').textContent === msg) status(''); }, 4000);
+    return;
+  }
+  formatOn = next;
+  try { localStorage.setItem(FORMATS_KEY, JSON.stringify([...next])); } catch {}
+  shown = 40; upcomingShown = 40; applyFormatsUI(); renderAll();
+}));
+
+// App icon. A web app cannot change the icon of a copy already on the Home Screen; the choice sets the icon that
+// "Add to Home Screen" will use (the apple-touch-icon link, plus a generated manifest for browsers that read icons from it).
+const ICON_KEY = 'artistTracker.appIcon';
+const APP_ICONS = {
+  default: { label: 'Default', touch: 'apple-touch-icon.png', m192: 'icon-192.png', m512: 'icon-512.png' },
+  minimal: { label: 'Minimalistic', touch: 'icon-minimal-180.png', m192: 'icon-minimal-192.png', m512: 'icon-minimal-512.png' },
+  dark: { label: 'Dark', touch: 'icon-dark-180.png', m192: 'icon-dark-192.png', m512: 'icon-dark-512.png' },
+};
+const MANIFEST_HREF = document.querySelector('link[rel="manifest"]')?.getAttribute('href') || 'manifest.json';
+let manifestUrl = null;
+async function applyAppIcon(choice) {
+  const set = APP_ICONS[choice] || APP_ICONS.default;
+  const touch = document.querySelector('link[rel="apple-touch-icon"]'), link = document.querySelector('link[rel="manifest"]');
+  if (touch) touch.href = set.touch;
+  if (!link) return;
+  if (set === APP_ICONS.default) { link.href = MANIFEST_HREF; return; }   // the original manifest, untouched
+  try {
+    const m = await (await fetch(MANIFEST_HREF)).json(), abs = u => new URL(u, location.href).href;   // a blob manifest needs absolute URLs
+    m.start_url = abs(m.start_url || './'); m.scope = abs(m.scope || './');
+    m.icons = [{ src: abs(set.m192), sizes: '192x192', type: 'image/png' }, { src: abs(set.m512), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }];
+    if (manifestUrl) URL.revokeObjectURL(manifestUrl);
+    manifestUrl = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
+    link.href = manifestUrl;
+  } catch {}   // keep the static manifest if anything goes wrong
+}
+function savedIcon() { try { const v = localStorage.getItem(ICON_KEY); return v in APP_ICONS ? v : 'default'; } catch { return 'default'; } }
+function renderIconPicks(current) {
+  const box = $('#iconPicks'); box.replaceChildren();
+  for (const [key, set] of Object.entries(APP_ICONS)) {
+    const b = el('button', 'icon-pick'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(key === current)); b.dataset.iconOpt = key;
+    const img = el('img'); img.alt = ''; img.width = 60; img.height = 60;
+    img.onerror = () => img.replaceWith(el('div', 'icon-fallback', '\u266A'));   // preview file missing: show a plain tile
+    img.src = set.touch;
+    b.append(img, el('span', null, set.label));
+    b.onclick = () => {
+      try { key === 'default' ? localStorage.removeItem(ICON_KEY) : localStorage.setItem(ICON_KEY, key); } catch {}
+      document.querySelectorAll('.icon-pick').forEach(x => x.setAttribute('aria-checked', String(x.dataset.iconOpt === key)));
+      applyAppIcon(key);
+    };
+    box.append(b);
+  }
+}
+renderIconPicks(savedIcon()); applyAppIcon(savedIcon());
 $('#exportBtn').addEventListener('click', async () => {
   try {
     const db = await DB.exportData();
