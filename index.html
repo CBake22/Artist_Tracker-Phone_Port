@@ -345,11 +345,33 @@ input::placeholder{color:var(--muted);opacity:1}
 .menu-row+.menu-row{margin-top:1.1rem;padding-top:1.1rem;border-top:1px solid var(--line)}
 .menu-row .panel-sub{margin:.2rem 0 .7rem}
 .menu-row .artist-tools{margin:0}
-.icon-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;max-width:26rem}
-.icon-pick{display:flex;flex-direction:column;align-items:center;gap:.45rem;padding:.65rem .4rem;font:inherit;font-size:.82rem;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--radius-sm);cursor:pointer}
+.icon-picks,.layout-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;max-width:26rem}
+.icon-pick,.layout-pick{display:flex;flex-direction:column;align-items:center;gap:.45rem;padding:.65rem .4rem;font:inherit;font-size:.82rem;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--radius-sm);cursor:pointer}
 .icon-pick img,.icon-pick .icon-fallback{width:60px;height:60px;border-radius:14px;object-fit:cover;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent),0 1px 4px rgba(0,0,0,.18)}
 .icon-pick .icon-fallback{display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);font-size:1.6rem}
-.icon-pick[aria-checked="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.icon-pick[aria-checked="true"],.layout-pick[aria-checked="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.layout-pick svg{width:56px;height:40px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* ---- Release layouts (Menu > Release format > Layout). Default is the card list defined above. ---- */
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed){row-gap:.3rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .month{margin-top:.8rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .row{grid-template-columns:2.1rem 46px minmax(0,1fr);gap:.6rem;padding:.4rem .65rem;border-radius:10px;box-shadow:none;contain-intrinsic-size:auto 58px}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .row-link{border-radius:10px}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .day{font-size:1.2rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .day small{font-size:.5rem;margin-top:.1rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .art{width:46px;height:46px;border-radius:7px;box-shadow:none}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .art.ph{font-size:1.15rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .title{font-size:.86rem;line-height:1.25;margin-bottom:.05rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .meta{font-size:.72rem;line-height:1.35}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.7rem;row-gap:.7rem}
+@media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto 270px}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .art{width:100%;height:auto;aspect-ratio:1;border-radius:10px}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .art.ph{font-size:3.2rem}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .day{position:absolute;top:1rem;left:1rem;z-index:1;pointer-events:none;min-width:2.3rem;padding:.25rem .4rem .3rem;border-radius:9px;background:color-mix(in srgb,var(--card) 90%,transparent);color:var(--ink);font-size:1.15rem;box-shadow:0 1px 5px rgba(0,0,0,.22)}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .upcoming .day{color:var(--accent)}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .day small{font-size:.5rem;margin-top:.15rem}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .title{font-size:.88rem}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .meta{font-size:.72rem}
 /* ---- Check progress ---- */
 .progress{margin:0 0 .9rem}
 .progress[hidden]{display:none}
@@ -484,6 +506,14 @@ input::placeholder{color:var(--muted);opacity:1}
               <label><input type="checkbox" value="feature" checked> Features</label>
               <label><input type="checkbox" value="live" checked> Live</label>
             </fieldset>
+          </div>
+          <div class="menu-row">
+            <h3>Layout</h3><p class="panel-sub">How releases are listed on Releases and Upcoming.</p>
+            <div class="layout-picks" role="radiogroup" aria-label="Release layout">
+              <button class="layout-pick" type="button" role="radio" aria-checked="true" data-layout-opt="default"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="3" width="50" height="15" rx="3"/><rect x="7" y="6.5" width="8" height="8" rx="1.5"/><path d="M20 8.5h22M20 12.5h14"/><rect x="3" y="22" width="50" height="15" rx="3"/><rect x="7" y="25.5" width="8" height="8" rx="1.5"/><path d="M20 27.5h22M20 31.5h14"/></svg><span>Default</span></button>
+              <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="condensed"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="2.5" width="50" height="7" rx="2"/><rect x="6" y="4" width="4" height="4" rx="1"/><rect x="3" y="12" width="50" height="7" rx="2"/><rect x="6" y="13.5" width="4" height="4" rx="1"/><rect x="3" y="21.5" width="50" height="7" rx="2"/><rect x="6" y="23" width="4" height="4" rx="1"/><rect x="3" y="31" width="50" height="7" rx="2"/><rect x="6" y="32.5" width="4" height="4" rx="1"/></svg><span>Condensed</span></button>
+              <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="grid"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="3" width="23" height="34" rx="3"/><rect x="6" y="6" width="17" height="17" rx="2"/><path d="M6 28.5h12M6 32.5h8"/><rect x="30" y="3" width="23" height="34" rx="3"/><rect x="33" y="6" width="17" height="17" rx="2"/><path d="M33 28.5h12M33 32.5h8"/></svg><span>Grid</span></button>
+            </div>
           </div>
         </div>
       </section>
@@ -892,7 +922,7 @@ function artTile(r) {
   const tile = () => { const d = el('div', 'art', initialOf(name)); d.setAttribute('aria-hidden', 'true'); tint(d, name); return d; };
   if (!r.artwork_url) return tile();
   const img = el('img', 'art'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = 64; img.height = 64;
-  img.src = r.artwork_url;
+  img.src = layout === 'grid' ? r.artwork_url.replace('300x300bb', '400x400bb') : r.artwork_url;   // the grid shows it larger
   img.onerror = () => img.replaceWith(tile());
   return img;
 }
@@ -1564,6 +1594,25 @@ document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('c
   applyTheme(mode);
 }));
 applyTheme(savedTheme());
+
+// Release layout: Default (card list), Condensed (compact list) or Grid (two per row, larger artwork).
+// Applies to Releases and Upcoming; the CSS does the work, keyed on <html data-layout>.
+const LAYOUT_KEY = 'artistTracker.layout', LAYOUTS = ['default', 'condensed', 'grid'];
+let layout = 'default';
+try { const v = localStorage.getItem(LAYOUT_KEY); if (LAYOUTS.includes(v)) layout = v; } catch {}
+function applyLayout(next, rerender) {
+  layout = next;
+  const root = document.documentElement;
+  if (root) { if (layout === 'default') delete root.dataset.layout; else root.dataset.layout = layout; }
+  document.querySelectorAll('[data-layout-opt]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.layoutOpt === layout)));
+  if (rerender) renderAll();   // rows are rebuilt so the grid can use larger artwork
+}
+document.querySelectorAll('[data-layout-opt]').forEach(b => b.addEventListener('click', () => {
+  const next = b.dataset.layoutOpt; if (next === layout) return;
+  try { next === 'default' ? localStorage.removeItem(LAYOUT_KEY) : localStorage.setItem(LAYOUT_KEY, next); } catch {}
+  applyLayout(next, true);
+}));
+applyLayout(layout, false);
 
 // Release formats: Menu checkboxes. At least one stays on.
 applyFormatsUI();
