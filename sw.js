@@ -1,5 +1,5 @@
 // Offline app shell plus bounded runtime caching for Apple Music artwork.
-const V = 'tracker-66dbf9b0';
+const V = 'tracker-566a9369';
 const ART = 'tracker-artwork-v1';
 const SHELL = ['./', 'index.html', 'classify.js', 'store.js', 'manifest.json',
   'icon-minimal-180.png', 'icon-minimal-192.png', 'icon-minimal-512.png', 'icon-dark-180.png', 'icon-dark-192.png', 'icon-dark-512.png'];

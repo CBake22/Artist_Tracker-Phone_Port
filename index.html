@@ -350,6 +350,9 @@ input::placeholder{color:var(--muted);opacity:1}
 .icon-pick img,.icon-pick .icon-fallback{width:60px;height:60px;border-radius:14px;object-fit:cover;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent),0 1px 4px rgba(0,0,0,.18)}
 .icon-pick .icon-fallback{display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);font-size:1.6rem}
 .icon-pick[aria-checked="true"],.layout-pick[aria-checked="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.menu-note{margin:.8rem 0 0;padding:.6rem .75rem;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:var(--radius-sm);background:var(--bg);color:var(--muted);font-size:.85rem;line-height:1.4}
+.menu-note strong{color:var(--ink)}
+.layout-picks.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:17.5rem}
 .layout-pick svg{width:56px;height:40px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* ---- Release layouts (Menu > Release format > Layout). Default is the card list defined above. ---- */
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed){row-gap:.3rem}
@@ -372,6 +375,19 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .day small{font-size:.5rem;margin-top:.15rem}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .title{font-size:.88rem}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .meta{font-size:.72rem}
+/* ---- Artist layout (Menu > Artists > Layout). Default is the list defined above; Grid shows three artists per row. ---- */
+:root[data-artist-layout="grid"] #following{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:.6rem;row-gap:.6rem}
+:root[data-artist-layout="grid"] #following li:not(.artist-group):not(.empty){position:relative;flex-direction:column;justify-content:flex-start;gap:0;min-width:0;padding:2.6rem .35rem .8rem;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+:root[data-artist-layout="grid"] #following .artist-identity{flex:none;flex-direction:column;gap:.5rem;width:100%;text-align:center}
+:root[data-artist-layout="grid"] #following .artist-avatar{width:72px;height:72px;flex-basis:72px;font-size:1.6rem}
+:root[data-artist-layout="grid"] #following .artist-label{align-items:center}
+:root[data-artist-layout="grid"] #following .artist-name{font-size:.82rem;line-height:1.25;text-align:center}
+:root[data-artist-layout="grid"] #following small{font-size:.7rem}
+:root[data-artist-layout="grid"] #following .artist-actions{position:absolute;top:.3rem;left:.3rem;right:.3rem;justify-content:space-between;gap:0}
+:root[data-artist-layout="grid"] #following .favorite-btn{width:2.1rem;height:2.1rem;font-size:1.15rem}
+:root[data-artist-layout="grid"] #following .btn.quiet{width:2.1rem;height:2.1rem;min-height:0;padding:0;font-size:0;line-height:1}   /* shows a cross; the button keeps its "Remove <name>" label */
+:root[data-artist-layout="grid"] #following .btn.quiet::after{content:"\2715";font-size:.85rem}
+@media (min-width:701px){:root[data-artist-layout="grid"] #following .artist-avatar{width:88px;height:88px;flex-basis:88px;font-size:1.9rem}}
 /* ---- Check progress ---- */
 .progress{margin:0 0 .9rem}
 .progress[hidden]{display:none}
@@ -489,8 +505,9 @@ input::placeholder{color:var(--muted);opacity:1}
             <div class="seg" role="group" aria-label="App theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button></div>
           </div>
           <div class="menu-row">
-            <h3>App icon</h3><p class="panel-sub">Used when you add Artist Tracker to your Home Screen. To change the icon of a copy you already added, remove it and add it again.</p>
+            <h3>App icon</h3><p class="panel-sub">Used when you add Artist Tracker to your Home Screen. To change the icon of a copy you already added, you have to remove it and add it again.</p>
             <div class="icon-picks" id="iconPicks" role="radiogroup" aria-label="App icon"></div>
+            <p class="menu-note"><strong>Export a backup first.</strong> A re-added copy may not remember your followed artists, favorites or settings. Save a backup under Backups below, then import it into the new copy.</p>
           </div>
         </div>
       </section>
@@ -513,6 +530,18 @@ input::placeholder{color:var(--muted);opacity:1}
               <button class="layout-pick" type="button" role="radio" aria-checked="true" data-layout-opt="default"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="3" width="50" height="15" rx="3"/><rect x="7" y="6.5" width="8" height="8" rx="1.5"/><path d="M20 8.5h22M20 12.5h14"/><rect x="3" y="22" width="50" height="15" rx="3"/><rect x="7" y="25.5" width="8" height="8" rx="1.5"/><path d="M20 27.5h22M20 31.5h14"/></svg><span>Default</span></button>
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="condensed"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="2.5" width="50" height="7" rx="2"/><rect x="6" y="4" width="4" height="4" rx="1"/><rect x="3" y="12" width="50" height="7" rx="2"/><rect x="6" y="13.5" width="4" height="4" rx="1"/><rect x="3" y="21.5" width="50" height="7" rx="2"/><rect x="6" y="23" width="4" height="4" rx="1"/><rect x="3" y="31" width="50" height="7" rx="2"/><rect x="6" y="32.5" width="4" height="4" rx="1"/></svg><span>Condensed</span></button>
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="grid"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="3" width="23" height="34" rx="3"/><rect x="6" y="6" width="17" height="17" rx="2"/><path d="M6 28.5h12M6 32.5h8"/><rect x="30" y="3" width="23" height="34" rx="3"/><rect x="33" y="6" width="17" height="17" rx="2"/><path d="M33 28.5h12M33 32.5h8"/></svg><span>Grid</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="menu-section" aria-labelledby="mhArtists">
+        <h2 id="mhArtists">Artists</h2>
+        <div class="menu-card">
+          <div class="menu-row">
+            <h3>Layout</h3><p class="panel-sub">How your followed artists are listed on the Artists tab. This is separate from the release layout.</p>
+            <div class="layout-picks two" role="radiogroup" aria-label="Artist layout">
+              <button class="layout-pick" type="button" role="radio" aria-checked="true" data-artist-layout-opt="default"><svg viewBox="0 0 56 40" aria-hidden="true"><circle cx="9" cy="10" r="5"/><path d="M18 8h22M18 12h14"/><rect x="45" y="7" width="8" height="6" rx="1.5"/><circle cx="9" cy="29" r="5"/><path d="M18 27h22M18 31h14"/><rect x="45" y="26" width="8" height="6" rx="1.5"/></svg><span>Default</span></button>
+              <button class="layout-pick" type="button" role="radio" aria-checked="false" data-artist-layout-opt="grid"><svg viewBox="0 0 56 40" aria-hidden="true"><circle cx="10" cy="9" r="5"/><path d="M6 19h8"/><circle cx="28" cy="9" r="5"/><path d="M24 19h8"/><circle cx="46" cy="9" r="5"/><path d="M42 19h8"/><circle cx="10" cy="29" r="5"/><path d="M6 39h8"/><circle cx="28" cy="29" r="5"/><path d="M24 39h8"/><circle cx="46" cy="29" r="5"/><path d="M42 39h8"/></svg><span>Grid</span></button>
             </div>
           </div>
         </div>
@@ -1613,6 +1642,24 @@ document.querySelectorAll('[data-layout-opt]').forEach(b => b.addEventListener('
   applyLayout(next, true);
 }));
 applyLayout(layout, false);
+
+// Artist layout: Default (list) or Grid (three per row) for the followed artists on the Artists tab. Pure CSS, keyed on
+// <html data-artist-layout>; stored separately from the release layout.
+const ARTIST_LAYOUT_KEY = 'artistTracker.artistLayout';
+let followedLayout = 'default';
+try { if (localStorage.getItem(ARTIST_LAYOUT_KEY) === 'grid') followedLayout = 'grid'; } catch {}
+function applyArtistLayout(next) {
+  followedLayout = next;
+  const root = document.documentElement;
+  if (root) { if (next === 'grid') root.dataset.artistLayout = 'grid'; else delete root.dataset.artistLayout; }
+  document.querySelectorAll('[data-artist-layout-opt]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.artistLayoutOpt === next)));
+}
+document.querySelectorAll('[data-artist-layout-opt]').forEach(b => b.addEventListener('click', () => {
+  const next = b.dataset.artistLayoutOpt; if (next === followedLayout) return;
+  try { next === 'grid' ? localStorage.setItem(ARTIST_LAYOUT_KEY, 'grid') : localStorage.removeItem(ARTIST_LAYOUT_KEY); } catch {}
+  applyArtistLayout(next);
+}));
+applyArtistLayout(followedLayout);
 
 // Release formats: Menu checkboxes. At least one stays on.
 applyFormatsUI();
