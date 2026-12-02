@@ -386,6 +386,19 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-artist-layout="grid"] #following .artist-name{font-size:.86rem;line-height:1.25;text-align:center}
 :root[data-artist-layout="grid"] #following small{font-size:.72rem}
 .btn.danger{color:var(--err);border-color:var(--err)}
+/* ---- Swipe a release: left clears New, right sets it ---- */
+.swipe{position:relative;display:grid;border-radius:14px;touch-action:pan-y}
+:root[data-layout="condensed"] .swipe{border-radius:10px}
+.swipe.swiping{overflow:hidden;-webkit-user-select:none;user-select:none}   /* only while dragging, so text can still be selected normally */
+.swipe .row-link{-webkit-user-drag:none}
+.swipe-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 1rem;border-radius:inherit;font-size:.82rem;font-weight:700;opacity:0;pointer-events:none}
+.swipe[data-dir="right"] .swipe-bg{opacity:1;background:var(--accent);color:var(--on-accent)}
+.swipe[data-dir="left"] .swipe-bg{opacity:1;background:var(--ink);color:var(--bg)}
+.swipe[data-dir="right"] .sl-seen,.swipe[data-dir="left"] .sl-new{visibility:hidden}
+.swipe[data-dir] .swipe-bg span{opacity:.65;transition:opacity .12s,transform .12s}
+.swipe.armed .swipe-bg span{opacity:1;transform:scale(1.06)}
+.swipe.swiping .row{will-change:transform}
+.menu-row .panel-sub:last-child{margin-bottom:0}
 /* ---- Check progress ---- */
 .progress{margin:0 0 .9rem}
 .progress[hidden]{display:none}
@@ -529,6 +542,9 @@ input::placeholder{color:var(--muted);opacity:1}
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="condensed"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="2.5" width="50" height="7" rx="2"/><rect x="6" y="4" width="4" height="4" rx="1"/><rect x="3" y="12" width="50" height="7" rx="2"/><rect x="6" y="13.5" width="4" height="4" rx="1"/><rect x="3" y="21.5" width="50" height="7" rx="2"/><rect x="6" y="23" width="4" height="4" rx="1"/><rect x="3" y="31" width="50" height="7" rx="2"/><rect x="6" y="32.5" width="4" height="4" rx="1"/></svg><span>Condensed</span></button>
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="grid"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="3" width="23" height="34" rx="3"/><rect x="6" y="6" width="17" height="17" rx="2"/><path d="M6 28.5h12M6 32.5h8"/><rect x="30" y="3" width="23" height="34" rx="3"/><rect x="33" y="6" width="17" height="17" rx="2"/><path d="M33 28.5h12M33 32.5h8"/></svg><span>Grid</span></button>
             </div>
+          </div>
+          <div class="menu-row">
+            <h3>Swipe a release</h3><p class="panel-sub">On Releases, swipe a release left to clear its New flag, or right to set it. An Undo appears at the bottom.</p>
           </div>
         </div>
       </section>
@@ -976,7 +992,14 @@ function releaseRow(r, { upcoming = false } = {}) {
     if (isNew) a.addEventListener('click', () => markSeen(ids));  // opening it counts as seen
     row.append(a);
   }
-  return row;
+  if (upcoming) return row;
+  // Releases can be swiped: left clears the New flag, right sets it. The labels wait behind the row (see the swipe handlers).
+  const wrap = el('div', 'swipe');
+  wrap.dataset.new = isNew ? '1' : '0'; wrap.dataset.ids = ids.join(',');
+  const bg = el('div', 'swipe-bg'); bg.setAttribute('aria-hidden', 'true');
+  bg.append(el('span', 'sl-new', isNew ? 'Already new' : 'Mark as new'), el('span', 'sl-seen', isNew ? 'Mark as seen' : 'Already seen'));
+  wrap.append(bg, row);
+  return wrap;
 }
 function renderFeed() {
   const feed = $('#feed'); feed.replaceChildren();
@@ -1048,6 +1071,14 @@ async function markSeen(ids) {
   catch (e) { status('Could not save seen state: ' + e.message, true); return; }
   const set = new Set(ids.map(Number));
   for (const r of releases) if ((r.group_ids || [r.collection_id]).some(id => set.has(Number(id)))) r.is_new = false;
+  updateNew(); renderFeed();
+}
+
+async function markNew(ids) {
+  try { await DB.markNew(ids); }
+  catch (e) { status('Could not save the New flag: ' + e.message, true); return; }
+  const set = new Set(ids.map(Number));
+  for (const r of releases) if ((r.group_ids || [r.collection_id]).some(id => set.has(Number(id)))) r.is_new = true;
   updateNew(); renderFeed();
 }
 
@@ -1475,6 +1506,55 @@ $('#profileBack').addEventListener('click', () => {
 window.addEventListener('hashchange', () => { if (loaded) routeFromHash(); });
 $('#upcomingScope').addEventListener('change', e => { upcomingScope = e.target.value; upcomingShown = 40; saveFilters(); updateUpcomingBadge(); renderUpcoming(); });
 $('#seenFilter').addEventListener('change', e => { unseenOnly = e.target.value === 'unseen'; shown = 40; renderFeed(); });
+// ---- Swipe a release row: left clears its New flag, right sets it ----
+const SWIPE_LOCK = 10, SWIPE_MAX = 140, SWIPE_RUBBER = 36;
+let swipe = null, swipeToastTimer = 0, swipeClickBlockUntil = 0;
+function swipeToast(msg, undo) {
+  if (pending) return;   // an artist removal is waiting out its Undo window and owns the toast
+  showToast(msg, async () => { clearTimeout(swipeToastTimer); hideToast(); await undo(); });
+  clearTimeout(swipeToastTimer);
+  swipeToastTimer = setTimeout(() => { if ($('#toast').firstChild?.textContent === msg) hideToast(); }, 4500);
+}
+const swipeIds = w => (w.dataset.ids || '').split(',').map(Number).filter(Boolean);
+const swipeThreshold = s => Math.min(88, s.width * 0.35);
+$('#feed').addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const w = e.target.closest ? e.target.closest('.swipe') : null;
+  if (!w) return;   // a swipe may start anywhere on the card, even on the New badge; a plain tap there still marks it seen
+  swipe = { w, row: w.querySelector('.row'), id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, locked: false,
+            isNew: w.dataset.new === '1', width: w.getBoundingClientRect().width };
+});
+$('#feed').addEventListener('pointermove', e => {
+  const s = swipe; if (!s || e.pointerId !== s.id) return;
+  const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+  if (!s.locked) {
+    if (Math.abs(dy) > SWIPE_LOCK && Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }   // a scroll, not a swipe
+    if (Math.abs(dx) < SWIPE_LOCK || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    s.locked = true; s.w.classList.add('swiping'); s.row.style.transition = 'none';
+    try { s.w.setPointerCapture(e.pointerId); } catch {}
+  }
+  const applies = dx < 0 ? s.isNew : !s.isNew, limit = applies ? SWIPE_MAX : SWIPE_RUBBER;   // nothing to do: only a small tug
+  s.dx = Math.max(-limit, Math.min(limit, dx));
+  s.row.style.transform = `translateX(${s.dx}px)`;
+  s.w.dataset.dir = s.dx < 0 ? 'left' : 'right';
+  s.w.classList.toggle('armed', applies && Math.abs(s.dx) >= swipeThreshold(s));
+});
+function endSwipe(e) {
+  const s = swipe; if (!s || e.pointerId !== s.id) return; swipe = null;
+  if (!s.locked) return;
+  const applies = s.dx < 0 ? s.isNew : !s.isNew;
+  const commit = e.type === 'pointerup' && applies && Math.abs(s.dx) >= swipeThreshold(s);
+  swipeClickBlockUntil = Date.now() + 450;   // the click that ends a drag must not open the release
+  s.row.style.transition = 'transform .18s ease'; s.row.style.transform = '';
+  setTimeout(() => { s.w.classList.remove('swiping', 'armed'); delete s.w.dataset.dir; s.row.style.transition = ''; }, 200);
+  if (!commit) return;
+  const ids = swipeIds(s.w);
+  if (s.dx < 0) { markSeen(ids); swipeToast('Marked as seen', () => markNew(ids)); }
+  else { markNew(ids); swipeToast('Marked as new', () => markSeen(ids)); }
+}
+$('#feed').addEventListener('pointerup', endSwipe);
+$('#feed').addEventListener('pointercancel', endSwipe);
+$('#feed').addEventListener('click', e => { if (Date.now() < swipeClickBlockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
 $('#markSeenBtn').addEventListener('click', () => markSeen(unseenReleases().flatMap(r => r.group_ids || [r.collection_id])));
 $('#filterBtn').addEventListener('click', () => { const p = $('#filterPanel'); p.hidden = !p.hidden; $('#filterBtn').setAttribute('aria-expanded', String(!p.hidden)); });
 $('#artistFilter').addEventListener('change', e => {

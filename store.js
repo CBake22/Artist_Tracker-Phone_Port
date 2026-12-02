@@ -202,13 +202,22 @@ async function tx(stores, mode, fn) {
 }
 // ---------- "seen" state for New releases ----------
 // Seen ids live in the meta store ('seen_releases', a JSON array of collection ids).
-async function mergeSeen(metaStore, ids) {
-  let list = [];
-  try { list = JSON.parse((await req(metaStore.get('seen_releases')))?.value || '[]'); } catch {}
-  const set = new Set(list.map(Number));
-  for (const id of ids) { const n = Number(id); if (Number.isSafeInteger(n) && n > 0) set.add(n); }
-  metaStore.put({ key: 'seen_releases', value: JSON.stringify([...set]) });
+async function readIds(metaStore, key) {
+  try { return new Set(JSON.parse((await req(metaStore.get(key)))?.value || '[]').map(Number)); } catch { return new Set(); }
 }
+async function mergeIds(metaStore, key, ids) {
+  const set = await readIds(metaStore, key);
+  for (const id of ids) { const n = Number(id); if (Number.isSafeInteger(n) && n > 0) set.add(n); }
+  metaStore.put({ key, value: JSON.stringify([...set]) });
+}
+async function dropIds(metaStore, key, ids) {
+  const set = await readIds(metaStore, key), before = set.size;
+  for (const id of ids) set.delete(Number(id));
+  if (set.size !== before) metaStore.put({ key, value: JSON.stringify([...set]) });
+}
+const mergeSeen = (metaStore, ids) => mergeIds(metaStore, 'seen_releases', ids);
+// 'new_marks': releases the user flagged as New by hand (swipe right). Together with the checker's own flag
+// (detected and not yet seen) they decide what shows as New; marking a release seen clears both.
 // Before seen-tracking, a release stopped being "New" after NEW_FLAG_DAYS. Releases that were
 // already past that window count as seen, so updating does not make old releases look new.
 const legacySeenIds = rows => rows
@@ -285,13 +294,15 @@ const DB = {
       r.put(merged);
     }
     // Favorites and seen state are merged below / by the UI rather than overwritten.
-    const SKIP_META = new Set(['classifier_version', 'favorites', 'seen_releases', 'seen_migrated']);
+    const SKIP_META = new Set(['classifier_version', 'favorites', 'seen_releases', 'seen_migrated', 'new_marks']);
     for (const item of data.meta || []) if (item?.key && !SKIP_META.has(item.key)) m.put(item);
     const seenItem = (data.meta || []).find(item => item?.key === 'seen_releases');
     let seenIds = [];
     if (seenItem) { try { seenIds = JSON.parse(seenItem.value || '[]'); } catch {} }
     else seenIds = legacySeenIds(data.releases || []);  // backup from before seen-tracking
     await mergeSeen(m, seenIds);
+    const marksItem = (data.meta || []).find(item => item?.key === 'new_marks');
+    if (marksItem) { try { await mergeIds(m, 'new_marks', JSON.parse(marksItem.value || '[]')); } catch {} }
     m.put({ key: 'seen_migrated', value: '1' });
     m.put({ key: 'classifier_version', value: '0' });
     return { artists: (data.artists || []).length, releases: (data.releases || []).length };
@@ -304,7 +315,9 @@ const DB = {
     try { return new Set(JSON.parse(await DB.getMeta('seen_releases') || '[]').map(Number)); }
     catch { return new Set(); }
   },
-  markSeen: ids => tx('meta', 'readwrite', async m => { await mergeSeen(m, ids); }),
+  markSeen: ids => tx('meta', 'readwrite', async m => { await mergeSeen(m, ids); await dropIds(m, 'new_marks', ids); }),
+  newMarks: () => tx('meta', 'readonly', m => readIds(m, 'new_marks')),
+  markNew: ids => tx('meta', 'readwrite', async m => { await mergeIds(m, 'new_marks', ids); }),
   migrateSeen: () => tx(['meta', 'releases'], 'readwrite', async (m, r) => {
     if (await req(m.get('seen_migrated'))) return;
     await mergeSeen(m, legacySeenIds(await req(r.getAll())));
@@ -347,7 +360,7 @@ const ready = DB.reclassify().then(() => DB.migrateSeen());
 
 // ---------- release list (collapses repeat editions) ----------
 async function listReleases() {
-  const [rows, arts, seen] = await Promise.all([DB.allReleases(), DB.artists(), DB.seenIds()]);
+  const [rows, arts, seen, marks] = await Promise.all([DB.allReleases(), DB.artists(), DB.seenIds(), DB.newMarks()]);
   const names = new Map(arts.map(a => [a.artist_id, a.name]));
   rows.sort((a, b) => (!a.release_date - !b.release_date) ||
     b.release_date.localeCompare(a.release_date) || b.collection_id - a.collection_id);
@@ -357,7 +370,7 @@ async function listReleases() {
     r.artist_names = r.artist_ids.map(id => names.get(id)).filter(Boolean);
     r.artist_name = names.get(r.artist_id) || r.artist_names[0] || '';
     r.is_feature = !!r.is_feature;
-    r.is_new = !!r.detected && !seen.has(Number(r.collection_id));
+    r.is_new = (!!r.detected && !seen.has(Number(r.collection_id))) || marks.has(Number(r.collection_id));
     r.group_ids = [r.collection_id];  // this row plus any repeat editions collapsed into it
     const key = r.dedupe_key, d = Classify.parseDate(r.release_date), prev = lastDate[key];
     if (key && prev != null && d !== null && Math.abs(prev - d) <= Classify.DUP_DAYS) {
