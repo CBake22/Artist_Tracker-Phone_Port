@@ -389,6 +389,7 @@ input::placeholder{color:var(--muted);opacity:1}
 /* ---- Swipe a release: left clears New, right sets it ---- */
 .swipe{position:relative;display:grid;border-radius:14px;touch-action:pan-y}
 :root[data-layout="condensed"] .swipe{border-radius:10px}
+:root[data-layout="grid"] .swipe{touch-action:auto}   /* the grid does not swipe */
 .swipe.swiping{overflow:hidden;-webkit-user-select:none;user-select:none}   /* only while dragging, so text can still be selected normally */
 .swipe .row-link{-webkit-user-drag:none}
 .swipe-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 1rem;border-radius:inherit;font-size:.82rem;font-weight:700;opacity:0;pointer-events:none}
@@ -544,7 +545,7 @@ input::placeholder{color:var(--muted);opacity:1}
             </div>
           </div>
           <div class="menu-row">
-            <h3>Swipe a release</h3><p class="panel-sub">On Releases, swipe a release left to clear its New flag, or right to set it. An Undo appears at the bottom.</p>
+            <h3>Swipe a release</h3><p class="panel-sub">On Releases, swipe a release left to clear its New flag, or right to set it. An Undo appears at the bottom. Swiping is turned off in the Grid layout.</p>
           </div>
         </div>
       </section>
@@ -760,7 +761,6 @@ function localDateString(date = new Date()) {
 }
 function cleanName(n) { return (n || '').replace(/\s-\s(single|ep)$/i, ''); }
 const LABEL = { live: 'Live album', compilation: 'Compilation' };
-const trackSuffix = r => r.track_count > 1 ? ` · ${r.track_count} tracks` : '';
 const typeOf = r => {
   const t = r.category || (r.is_feature ? 'feature' : (r.kind || 'Album').toLowerCase());
   return t === 'compilation' ? 'album' : t;  // no separate Compilations filter
@@ -867,7 +867,7 @@ function followedFor(matches, r) {
   return mine.length === 1 ? mine[0] : null;
 }
 function metaLine(r) {
-  const t = typeOf(r), m = el('div', 'meta'), bits = [];
+  const t = typeOf(r), m = el('div', 'meta');
   const followedByName = getFollowedIndex().byName;
   const credited = creditedArtistNames(r);
   const appendNames = (names, separator) => names.forEach((name, i) => {
@@ -883,8 +883,6 @@ function metaLine(r) {
   }
   m.append(' ', el('span', 'pill pill-' + t, CAT_LABEL[t] || 'Album'));
   // Featured artists parsed from the title are included in the full credit above.
-  if (r.track_count > 1) bits.push(r.track_count + ' tracks');
-  if (bits.length) m.append(' · ' + bits.join(' · '));
   return m;
 }
 function dayCell(r) {
@@ -1359,7 +1357,7 @@ function discoGroup(title, items, open, showFullDate) {
     img.onerror = () => img.removeAttribute('src');
     const title = el('span', 't', cleanName(r.name || ''));
     const when = isoDate(r.release_date) ? (showFullDate ? fmtDate(r.release_date, true) : r.release_date.slice(0, 4)) : '';
-    item.append(img, title, el('span', 'y', [when, r.track_count > 1 ? `${r.track_count} tracks` : ''].filter(Boolean).join(' · ')));
+    item.append(img, title, el('span', 'y', when));
     grid.append(item);
   }
   d.append(grid);
@@ -1465,7 +1463,7 @@ function renderProfile(artist) {
         const title = el(hasUrl ? 'a' : 'span', 'hist-title', cleanName(r.name || ''));
         if (hasUrl) { title.href = r.url; title.target = '_blank'; title.rel = 'noopener'; }
         body.append(title);
-        body.append(el('span', 'meta', ` · ${CAT_LABEL[typeOf(r)] || 'Album'}${trackSuffix(r)}`));
+        body.append(el('span', 'meta', ` · ${CAT_LABEL[typeOf(r)] || 'Album'}`));
         row.append(el('span', 'd', fmtDate(r.release_date, false)), body);
         d.append(row);
       }
@@ -1520,7 +1518,7 @@ const swipeThreshold = s => Math.min(88, s.width * 0.35);
 $('#feed').addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const w = e.target.closest ? e.target.closest('.swipe') : null;
-  if (!w) return;   // a swipe may start anywhere on the card, even on the New badge; a plain tap there still marks it seen
+  if (!w || layout === 'grid') return;   // no swiping in the grid layout. Elsewhere a swipe may start anywhere on the card, even on the New badge
   swipe = { w, row: w.querySelector('.row'), id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, locked: false,
             isNew: w.dataset.new === '1', width: w.getBoundingClientRect().width };
 });
