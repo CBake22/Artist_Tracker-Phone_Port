@@ -185,9 +185,19 @@ a.hist-title:hover{color:var(--accent)}
 .status:empty{min-height:0;margin:0}
 .updated{font-size:.8rem;margin-top:.1rem}
 .day small{display:block;margin-top:.2rem;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
-.row .title{display:block}
-.title-text{display:inline}
-.row .title .badge{margin-left:.45rem}
+/* Fixed places inside a release row: favorite and New flags end the title row (own cells), the release type ends the
+   meta row, the Upcoming countdown has its own line. Nothing here follows the length of the text. */
+.row .title{display:flex;align-items:flex-start;gap:.4rem}
+.title-text{flex:1 1 auto;min-width:0}
+.flags{display:flex;align-items:center;flex:none;gap:.3rem;min-height:1.22rem}
+.slot{display:inline-flex;align-items:center;justify-content:center}
+.slot.fav{width:1.7rem}
+.slot.new{width:.7rem}
+.slot .badge{margin:0}
+.row .meta{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+.row .meta.when{display:block;margin-top:.1rem}
+.credits{flex:1 1 auto;min-width:0}
+.row .meta .pill{flex:none;margin:0}
 .ptr{
   position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:30;padding:.6rem;text-align:center;
   font-size:.85rem;color:var(--muted);background:var(--bg);transform:translateY(-100%);transition:transform .2s;
@@ -304,6 +314,14 @@ body.profile-open header{margin-bottom:.7rem}
 }
 button.badge{font-family:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;position:relative;z-index:1;touch-action:manipulation}
 button.badge.new::after{content:"";position:absolute;inset:-12px -8px}   /* invisible: grows the tap target to about 44px */
+/* New is a blue dot wherever space is tight (phones, Condensed, Grid) and a NEW pill where there is room (wide screens, Default layout). */
+.flags .badge.new{width:.7rem;height:.7rem;padding:0;gap:0;font-size:0;line-height:0;border-radius:50%}
+.flags .badge.new::after{inset:-17px -14px}
+@media (min-width:701px){
+  :root:not([data-layout]) .slot.new{width:3rem}
+  :root:not([data-layout]) .flags .badge.new{width:auto;height:auto;padding:.1rem .5rem;gap:.2rem;font-size:.68rem;line-height:1.3;border-radius:99px}
+  :root:not([data-layout]) .flags .badge.new::after{inset:-12px -8px}
+}
 button.badge.new:hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink))}
 .filter-bar[hidden]{display:none}
 input[type=search],select,.btn.quiet,.favorite-btn,#filterBtn{border-color:var(--line-strong)}
@@ -400,6 +418,10 @@ input::placeholder{color:var(--muted);opacity:1}
 .swipe.armed .swipe-bg span{opacity:1;transform:scale(1.06)}
 .swipe.swiping .row{will-change:transform}
 .menu-row .panel-sub:last-child{margin-bottom:0}
+/* Grid: the flags sit on the artwork's top-right corner (the date chip has the top-left). */
+:root[data-layout="grid"] .flags{position:absolute;top:.9rem;right:.9rem;z-index:1;pointer-events:none;min-height:0}
+:root[data-layout="grid"] .flags .badge{pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+:root[data-layout="grid"] .flags .badge.new{box-shadow:0 0 0 2px var(--card),0 1px 4px rgba(0,0,0,.35)}
 /* ---- Check progress ---- */
 .progress{margin:0 0 .9rem}
 .progress[hidden]{display:none}
@@ -867,22 +889,22 @@ function followedFor(matches, r) {
   return mine.length === 1 ? mine[0] : null;
 }
 function metaLine(r) {
-  const t = typeOf(r), m = el('div', 'meta');
+  const t = typeOf(r), m = el('div', 'meta'), credits = el('span', 'credits');
   const followedByName = getFollowedIndex().byName;
   const credited = creditedArtistNames(r);
   const appendNames = (names, separator) => names.forEach((name, i) => {
-    if (i) m.append(separator);
+    if (i) credits.append(separator);
     const followed = followedFor(followedByName.get(Classify.norm(name)), r);
-    m.append(followed ? artistLink(followed.artist_id, name) : name);
+    credits.append(followed ? artistLink(followed.artist_id, name) : name);
   });
   appendNames(credited.primary, ', ');
   if (credited.guests.length) {
-    if (credited.primary.length) m.append(' feat. ');
-    else m.append('feat. ');
+    if (credited.primary.length) credits.append(' feat. ');
+    else credits.append('feat. ');
     appendNames(credited.guests, ' & ');
   }
-  m.append(' ', el('span', 'pill pill-' + t, CAT_LABEL[t] || 'Album'));
   // Featured artists parsed from the title are included in the full credit above.
+  m.append(credits, el('span', 'pill pill-' + t, CAT_LABEL[t] || 'Album'));   // the type always sits at the right end
   return m;
 }
 function dayCell(r) {
@@ -951,7 +973,14 @@ const upcomingList = () => { const today = localDateString();
   return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today &&
     formatOn.has(typeOf(r)) && (upcomingScope !== 'favorites' || isFavorite(r))); };
 function updateUpcomingBadge() { const n = upcomingList().length, b = $('#upCount'); b.textContent = n || ''; b.hidden = !n; }
-function titleLine(r) { const t = el('div', 'title'); t.append(el('span', 'title-text', splitTitle(r).title)); return t; }
+// The title row ends in two reserved cells (favorite, New), so a flag always sits in the same place whatever the title length.
+function titleLine(r) {
+  const t = el('div', 'title'), flags = el('span', 'flags');
+  t.slotFav = el('span', 'slot fav'); t.slotNew = el('span', 'slot new');
+  flags.append(t.slotFav, t.slotNew);
+  t.append(el('span', 'title-text', splitTitle(r).title), flags);
+  return t;
+}
 // Star-only favorite marker (the label stays available to screen readers and on hover).
 function favBadge() { const b = el('span', 'badge fav', '★'); b.title = 'Favorite artist'; b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Favorite artist'); return b; }
 // Missing or failed artwork becomes a tinted tile with the artist's initial, the same look as the artist avatars.
@@ -978,12 +1007,15 @@ function releaseRow(r, { upcoming = false } = {}) {
     const nb = el('button', 'badge new', 'New'); nb.type = 'button'; nb.title = 'Mark as seen';
     nb.setAttribute('aria-label', 'Mark ' + cleanName(r.name || '') + ' as seen');
     nb.onclick = () => markSeen(ids);
-    t.append(nb);
+    t.slotNew.append(nb);
   }
-  if (isFavorite(r)) t.append(favBadge());
+  if (isFavorite(r)) t.slotFav.append(favBadge());
   const meta = metaLine(r);
-  if (upcoming) { const n = daysUntil(r.release_date); meta.append(' · ', el('span', 'countdown', n === 1 ? 'Tomorrow' : `In ${n} days`)); }
   info.append(t, meta);
+  if (upcoming) {   // the countdown has its own line under the credits
+    const n = daysUntil(r.release_date), when = el('div', 'meta when');
+    when.append(el('span', 'countdown', n === 1 ? 'Tomorrow' : `In ${n} days`)); info.append(when);
+  }
   row.append(info);
   if (r.url && r.url.startsWith('https://')) {
     const a = el('a', 'row-link'); a.setAttribute('aria-label', 'Open ' + cleanName(r.name || '') + ' in Apple Music'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
