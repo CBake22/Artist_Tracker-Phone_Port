@@ -339,7 +339,7 @@ input::placeholder{color:var(--muted);opacity:1}
   background:color-mix(in srgb,currentColor 10%,transparent);
 }
 .badge{margin-left:.45rem}
-.pill{margin-left:.15rem}
+.pill{margin-left:.15rem;width:5.4rem;height:1.35rem;padding:0 .25rem;justify-content:center;font-size:.64rem;line-height:1;flex:0 0 5.4rem}
 .badge.new{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:750;text-transform:uppercase;letter-spacing:.05em}
 .pill-album{color:var(--c-album)}
 .pill-ep{color:var(--c-ep)}
@@ -386,6 +386,9 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .art.ph{font-size:1.15rem}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .title{font-size:.86rem;line-height:1.25;margin-bottom:.05rem}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .meta{font-size:.72rem;line-height:1.35}
+/* In Condensed, center the adjacent Favorite/New markers directly over the type pill below. */
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .title .flags{width:5.4rem;flex:0 0 5.4rem;justify-content:center;gap:.3rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .meta .pill{width:5.4rem;flex:0 0 5.4rem;justify-content:center}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.7rem;row-gap:.7rem}
 @media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto 270px}
@@ -1365,7 +1368,7 @@ function routeFromHash() {
   else if (!$('#profilePanel').hidden) selectTab(lastTab);
 }
 
-const CAT_LABEL = { album: 'Album', ep: 'EP', single: 'Single', feature: 'Feature', live: 'Live album', compilation: 'Compilation' };
+const CAT_LABEL = { album: 'Album', ep: 'EP', single: 'Single', feature: 'Feat.', live: 'Live album', compilation: 'Compilation' };
 const CAT_GROUPS = [['album', 'Albums'], ['ep', 'EPs'], ['single', 'Singles'], ['feature', 'Features'], ['live', 'Live albums'], ['compilation', 'Compilations']];
 const isoDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
 function fmtDate(d, withYear) {
