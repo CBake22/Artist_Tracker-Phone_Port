@@ -194,7 +194,9 @@ a.hist-title:hover{color:var(--accent)}
 /* In Condensed, the flag group and type pill occupy identical fixed-width columns. This keeps their centers
    aligned even when a long release title wraps onto several lines. */
 :root[data-layout="condensed"] .row .title .flags{width:3.65rem;flex:0 0 3.65rem;justify-content:center}
-:root[data-layout="condensed"] .row .meta .pill{box-sizing:border-box;width:3.65rem;min-width:3.65rem;justify-content:center;text-align:center}
+:root[data-layout="condensed"] .row .meta{display:grid;grid-template-columns:minmax(0,1fr) 3.65rem;align-items:start;column-gap:.5rem}
+:root[data-layout="condensed"] .row .meta .credits{grid-column:1;grid-row:1;min-width:0}
+:root[data-layout="condensed"] .row .meta .pill{grid-column:2;grid-row:1;box-sizing:border-box;width:3.65rem;min-width:3.65rem;max-width:3.65rem;justify-self:center;align-self:start;justify-content:center;text-align:center;margin:0}
 .slot{display:inline-flex;align-items:center;justify-content:center}
 .slot.fav{width:.7rem}
 .slot.new{width:.7rem}
@@ -344,7 +346,7 @@ input::placeholder{color:var(--muted);opacity:1}
   background:color-mix(in srgb,currentColor 10%,transparent);
 }
 .badge{margin-left:.45rem}
-.pill{margin-left:.15rem}
+.pill{box-sizing:border-box;width:3.65rem;min-width:3.65rem;max-width:3.65rem;height:1.4rem;padding:0;display:inline-flex;align-items:center;justify-content:center;text-align:center;margin-left:.15rem;border-radius:999px;flex:none}
 .badge.new{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:750;text-transform:uppercase;letter-spacing:.05em}
 .pill-album{color:var(--c-album)}
 .pill-ep{color:var(--c-ep)}
@@ -791,7 +793,7 @@ function localDateString(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 function cleanName(n) { return (n || '').replace(/\s-\s(single|ep)$/i, ''); }
-const LABEL = { live: 'Live album', compilation: 'Compilation' };
+const LABEL = { live: 'Live', compilation: 'Compilation' };
 const typeOf = r => {
   const t = r.category || (r.is_feature ? 'feature' : (r.kind || 'Album').toLowerCase());
   return t === 'compilation' ? 'album' : t;  // no separate Compilations filter
@@ -1370,7 +1372,7 @@ function routeFromHash() {
   else if (!$('#profilePanel').hidden) selectTab(lastTab);
 }
 
-const CAT_LABEL = { album: 'Album', ep: 'EP', single: 'Single', feature: 'Feature', live: 'Live album', compilation: 'Compilation' };
+const CAT_LABEL = { album: 'Album', ep: 'EP', single: 'Single', feature: 'Feat.', live: 'Live', compilation: 'Compilation' };
 const CAT_GROUPS = [['album', 'Albums'], ['ep', 'EPs'], ['single', 'Singles'], ['feature', 'Features'], ['live', 'Live albums'], ['compilation', 'Compilations']];
 const isoDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
 function fmtDate(d, withYear) {
