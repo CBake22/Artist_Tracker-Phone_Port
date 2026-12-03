@@ -187,14 +187,9 @@ a.hist-title:hover{color:var(--accent)}
 .day small{display:block;margin-top:.2rem;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 /* Fixed places inside a release row: favorite and New flags end the title row (own cells), the release type ends the
    meta row, the Upcoming countdown has its own line. Nothing here follows the length of the text. */
-.info{min-width:0}
-.row .title{display:flex;align-items:flex-start;gap:.4rem;min-width:0}
-.title-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-.flags{display:flex;align-items:center;justify-content:center;flex:none;gap:.3rem;min-height:1.22rem}
-/* In Condensed, the flag group and type pill occupy identical fixed-width columns. This keeps their centers
-   aligned even when a long release title wraps onto several lines. */
-:root[data-layout="condensed"] .row .title .flags{width:3.65rem;flex:0 0 3.65rem;justify-content:center}
-:root[data-layout="condensed"] .row .meta .pill{box-sizing:border-box;width:3.65rem;min-width:3.65rem;justify-content:center;text-align:center}
+.row .title{display:flex;align-items:flex-start;gap:.4rem}
+.title-text{flex:1 1 auto;min-width:0}
+.flags{display:flex;align-items:center;flex:none;gap:.3rem;min-height:1.22rem}
 .slot{display:inline-flex;align-items:center;justify-content:center}
 .slot.fav{width:.7rem}
 .slot.new{width:.7rem}
@@ -390,7 +385,15 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .art{width:46px;height:46px;border-radius:7px;box-shadow:none}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .art.ph{font-size:1.15rem}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .title{font-size:.86rem;line-height:1.25;margin-bottom:.05rem}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .meta{font-size:.72rem;line-height:1.35}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .info{min-width:0}
+ :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .meta{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:.45rem;
+  min-width:0;font-size:.72rem;line-height:1.35;
+}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .meta .credits{min-width:0;overflow-wrap:anywhere}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .meta .pill{
+  grid-column:2;grid-row:1;justify-self:end;align-self:start;flex:none;margin:0;
+}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.7rem;row-gap:.7rem}
 @media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto 270px}
