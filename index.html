@@ -191,9 +191,13 @@ a.hist-title:hover{color:var(--accent)}
 .title-text{flex:1 1 auto;min-width:0}
 .flags{display:flex;align-items:center;flex:none;gap:.3rem;min-height:1.22rem}
 .slot{display:inline-flex;align-items:center;justify-content:center}
-.slot.fav{width:1.7rem}
+.slot.fav{width:.7rem}
 .slot.new{width:.7rem}
 .slot .badge{margin:0}
+.flag-star{display:block;width:.7rem;height:.7rem;background:var(--gold);clip-path:polygon(50% 0%,61.8% 33.8%,97.6% 34.5%,69% 56.2%,79.4% 90.5%,50% 70%,20.6% 90.5%,31% 56.2%,2.4% 34.5%,38.2% 33.8%)}   /* a star the size of the New dot */
+.dfav{display:flex;align-items:center;justify-content:center;height:.7rem;margin-bottom:.4rem}   /* Default: the star's own cell above the date */
+.art-col{display:flex;flex-direction:column;align-items:center;gap:.4rem;min-width:0}   /* Default: the type sits under the artwork */
+.art-col .pill{margin:0}
 .row .meta{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
 .row .meta.when{display:block;margin-top:.1rem}
 .credits{flex:1 1 auto;min-width:0}
@@ -336,7 +340,6 @@ input::placeholder{color:var(--muted);opacity:1}
 }
 .badge{margin-left:.45rem}
 .pill{margin-left:.15rem}
-.badge.fav{background:var(--gold);color:var(--on-gold);border-color:var(--gold);font-weight:750}
 .badge.new{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:750;text-transform:uppercase;letter-spacing:.05em}
 .pill-album{color:var(--c-album)}
 .pill-ep{color:var(--c-ep)}
@@ -388,7 +391,6 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto 270px}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .art{width:100%;height:auto;aspect-ratio:1;border-radius:10px}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .art.ph{font-size:3.2rem}
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .day{position:absolute;top:1rem;left:1rem;z-index:1;pointer-events:none;min-width:2.3rem;padding:.25rem .4rem .3rem;border-radius:9px;background:color-mix(in srgb,var(--card) 90%,transparent);color:var(--ink);font-size:1.15rem;box-shadow:0 1px 5px rgba(0,0,0,.22)}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .upcoming .day{color:var(--accent)}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .day small{font-size:.5rem;margin-top:.15rem}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .title{font-size:.88rem}
@@ -418,10 +420,12 @@ input::placeholder{color:var(--muted);opacity:1}
 .swipe.armed .swipe-bg span{opacity:1;transform:scale(1.06)}
 .swipe.swiping .row{will-change:transform}
 .menu-row .panel-sub:last-child{margin-bottom:0}
-/* Grid: the flags sit on the artwork's top-right corner (the date chip has the top-left). */
-:root[data-layout="grid"] .flags{position:absolute;top:.9rem;right:.9rem;z-index:1;pointer-events:none;min-height:0}
-:root[data-layout="grid"] .flags .badge{pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-:root[data-layout="grid"] .flags .badge.new{box-shadow:0 0 0 2px var(--card),0 1px 4px rgba(0,0,0,.35)}
+/* Grid: a strip above the artwork holds the date, the type and the flags. */
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .strip{display:flex;align-items:center;gap:.5rem;min-width:0}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .strip .day{flex:none;min-width:2.2rem;font-size:1.15rem;line-height:1;text-align:left;color:var(--ink)}   /* fixed width: the type label starts at the same x whatever the date */
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .upcoming .strip .day{color:var(--accent)}
+:root[data-layout="grid"] .strip .pill{flex:none;margin:0}
+:root[data-layout="grid"] .strip .flags{margin-left:auto;min-height:0;gap:.45rem}
 /* ---- Check progress ---- */
 .progress{margin:0 0 .9rem}
 .progress[hidden]{display:none}
@@ -888,8 +892,9 @@ function followedFor(matches, r) {
   const owners = releaseArtistIds(r).map(Number), mine = matches.filter(a => owners.includes(Number(a.artist_id)));
   return mine.length === 1 ? mine[0] : null;
 }
-function metaLine(r) {
-  const t = typeOf(r), m = el('div', 'meta'), credits = el('span', 'credits');
+const typePill = r => { const t = typeOf(r); return el('span', 'pill pill-' + t, CAT_LABEL[t] || 'Album'); };
+function metaLine(r, withPill) {
+  const m = el('div', 'meta'), credits = el('span', 'credits');
   const followedByName = getFollowedIndex().byName;
   const credited = creditedArtistNames(r);
   const appendNames = (names, separator) => names.forEach((name, i) => {
@@ -904,11 +909,14 @@ function metaLine(r) {
     appendNames(credited.guests, ' & ');
   }
   // Featured artists parsed from the title are included in the full credit above.
-  m.append(credits, el('span', 'pill pill-' + t, CAT_LABEL[t] || 'Album'));   // the type always sits at the right end
+  m.append(credits);
+  if (withPill) m.append(typePill(r));   // Condensed: the type ends the credits line (Default and Grid place it elsewhere)
   return m;
 }
-function dayCell(r) {
-  const d = el('div', 'day', r.release_date ? String(parseInt(r.release_date.slice(8, 10), 10)) : '–');
+function dayCell(r, above) {
+  const d = el('div', 'day');
+  if (above) d.append(above);   // reserved cell above the date (Default layout: the favorite star)
+  d.append(el('span', 'dnum', r.release_date ? String(parseInt(r.release_date.slice(8, 10), 10)) : '\u2013'));
   if (isoDate(r.release_date)) {
     const [y, mo, da] = r.release_date.split('-').map(Number);
     d.append(el('small', null, new Date(y, mo - 1, da).toLocaleDateString('en-US', { weekday: 'short' })));
@@ -973,16 +981,16 @@ const upcomingList = () => { const today = localDateString();
   return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today &&
     formatOn.has(typeOf(r)) && (upcomingScope !== 'favorites' || isFavorite(r))); };
 function updateUpcomingBadge() { const n = upcomingList().length, b = $('#upCount'); b.textContent = n || ''; b.hidden = !n; }
-// The title row ends in two reserved cells (favorite, New), so a flag always sits in the same place whatever the title length.
-function titleLine(r) {
-  const t = el('div', 'title'), flags = el('span', 'flags');
-  t.slotFav = el('span', 'slot fav'); t.slotNew = el('span', 'slot new');
-  flags.append(t.slotFav, t.slotNew);
-  t.append(el('span', 'title-text', splitTitle(r).title), flags);
-  return t;
+function titleLine(r) { const t = el('div', 'title'); t.append(el('span', 'title-text', splitTitle(r).title)); return t; }
+// Reserved flag cells (favorite, New): a flag always sits in the same cell whatever the text around it does.
+function flagCells(withFav, withNew) {
+  const c = { box: el('span', 'flags'), count: 0 };
+  if (withFav) { c.box.append(c.fav = el('span', 'slot fav')); c.count++; }
+  if (withNew) { c.box.append(c.nw = el('span', 'slot new')); c.count++; }
+  return c;
 }
 // Star-only favorite marker (the label stays available to screen readers and on hover).
-function favBadge() { const b = el('span', 'badge fav', '★'); b.title = 'Favorite artist'; b.setAttribute('role', 'img'); b.setAttribute('aria-label', 'Favorite artist'); return b; }
+function favFlag() { const f = el('span', 'flag-star'); f.title = 'Favorite artist'; f.setAttribute('role', 'img'); f.setAttribute('aria-label', 'Favorite artist'); return f; }
 // Missing or failed artwork becomes a tinted tile with the artist's initial, the same look as the artist avatars.
 const hueOf = s => { let h = 0; for (const ch of String(s || '')) h = (h * 31 + ch.codePointAt(0)) % 360; return h; };
 const initialOf = s => (String(s || '').match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase();
@@ -998,25 +1006,34 @@ function artTile(r) {
 }
 // One release row, shared by the Releases feed and the Upcoming tab.
 // Feed rows can carry a "New" badge (and opening one marks it seen); Upcoming rows get a countdown instead.
+// Where things go, per layout:
+//   Default   date column (star above the date) | artwork with the type under it | title (New at its right end), credits
+//   Condensed date column | artwork | title (star and New at its right end), credits with the type at the right end
+//   Grid      a strip above the artwork (date, type, star and New), then artwork, title, credits
 function releaseRow(r, { upcoming = false } = {}) {
-  const row = el('article', upcoming ? 'row upcoming' : 'row');
-  row.append(dayCell(r));
-  row.append(artTile(r));
-  const info = el('div'), t = titleLine(r), isNew = !upcoming && r.is_new, ids = r.group_ids || [r.collection_id];
+  const lay = layout, row = el('article', upcoming ? 'row upcoming' : 'row');
+  const fav = isFavorite(r), isNew = !upcoming && r.is_new, ids = r.group_ids || [r.collection_id];
+  const cells = flagCells(lay !== 'default', !upcoming);
   if (isNew) {
     const nb = el('button', 'badge new', 'New'); nb.type = 'button'; nb.title = 'Mark as seen';
     nb.setAttribute('aria-label', 'Mark ' + cleanName(r.name || '') + ' as seen');
     nb.onclick = () => markSeen(ids);
-    t.slotNew.append(nb);
+    cells.nw.append(nb);
   }
-  if (isFavorite(r)) t.slotFav.append(favBadge());
-  const meta = metaLine(r);
+  const dfav = el('span', 'dfav');
+  if (fav) (lay === 'default' ? dfav : cells.fav).append(favFlag());
+  const day = dayCell(r, lay === 'default' ? dfav : null), pill = typePill(r);
+  const info = el('div', 'info'), t = titleLine(r);
+  if (lay !== 'grid' && cells.count) t.append(cells.box);
+  const meta = metaLine(r, lay === 'condensed');
   info.append(t, meta);
   if (upcoming) {   // the countdown has its own line under the credits
     const n = daysUntil(r.release_date), when = el('div', 'meta when');
     when.append(el('span', 'countdown', n === 1 ? 'Tomorrow' : `In ${n} days`)); info.append(when);
   }
-  row.append(info);
+  if (lay === 'default') { const col = el('div', 'art-col'); col.append(artTile(r), pill); row.append(day, col, info); }
+  else if (lay === 'condensed') row.append(day, artTile(r), info);
+  else { const strip = el('div', 'strip'); strip.append(day, pill); if (cells.count) strip.append(cells.box); row.append(strip, artTile(r), info); }
   if (r.url && r.url.startsWith('https://')) {
     const a = el('a', 'row-link'); a.setAttribute('aria-label', 'Open ' + cleanName(r.name || '') + ' in Apple Music'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
     if (isNew) a.addEventListener('click', () => markSeen(ids));  // opening it counts as seen
