@@ -187,9 +187,14 @@ a.hist-title:hover{color:var(--accent)}
 .day small{display:block;margin-top:.2rem;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 /* Fixed places inside a release row: favorite and New flags end the title row (own cells), the release type ends the
    meta row, the Upcoming countdown has its own line. Nothing here follows the length of the text. */
-.row .title{display:flex;align-items:flex-start;gap:.4rem}
-.title-text{flex:1 1 auto;min-width:0}
-.flags{display:flex;align-items:center;flex:none;gap:.3rem;min-height:1.22rem}
+.info{min-width:0}
+.row .title{display:flex;align-items:flex-start;gap:.4rem;min-width:0}
+.title-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.flags{display:flex;align-items:center;justify-content:center;flex:none;gap:.3rem;min-height:1.22rem}
+/* In Condensed, the flag group and type pill occupy identical fixed-width columns. This keeps their centers
+   aligned even when a long release title wraps onto several lines. */
+:root[data-layout="condensed"] .row .title .flags{width:3.65rem;flex:0 0 3.65rem;justify-content:center}
+:root[data-layout="condensed"] .row .meta .pill{box-sizing:border-box;width:3.65rem;min-width:3.65rem;justify-content:center;text-align:center}
 .slot{display:inline-flex;align-items:center;justify-content:center}
 .slot.fav{width:.7rem}
 .slot.new{width:.7rem}
@@ -340,14 +345,6 @@ input::placeholder{color:var(--muted);opacity:1}
 }
 .badge{margin-left:.45rem}
 .pill{margin-left:.15rem}
-/* Release types: identical compact pills in every layout. Explicit dimensions prevent the Default
-   artwork column from stretching the badge into a large circle. */
-#feed .pill,#upcomingFeed .pill{
-  box-sizing:border-box;display:inline-flex;flex:0 0 4rem;align-self:center;justify-content:center;
-  width:4rem;min-width:4rem;max-width:4rem;height:1.4rem;min-height:1.4rem;max-height:1.4rem;
-  aspect-ratio:auto;padding:0 .12rem;margin:0;border:1px solid currentColor;border-radius:999px;
-  font-size:.62rem;line-height:1;white-space:nowrap;overflow:visible;
-}
 .badge.new{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:750;text-transform:uppercase;letter-spacing:.05em}
 .pill-album{color:var(--c-album)}
 .pill-ep{color:var(--c-ep)}
@@ -1373,7 +1370,7 @@ function routeFromHash() {
   else if (!$('#profilePanel').hidden) selectTab(lastTab);
 }
 
-const CAT_LABEL = { album: 'Album', ep: 'EP', single: 'Single', feature: 'Feat.', live: 'Live', compilation: 'Compilation' };
+const CAT_LABEL = { album: 'Album', ep: 'EP', single: 'Single', feature: 'Feature', live: 'Live album', compilation: 'Compilation' };
 const CAT_GROUPS = [['album', 'Albums'], ['ep', 'EPs'], ['single', 'Singles'], ['feature', 'Features'], ['live', 'Live albums'], ['compilation', 'Compilations']];
 const isoDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
 function fmtDate(d, withYear) {
