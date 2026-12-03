@@ -63,7 +63,7 @@ li small{display:block;color:var(--muted)}
 }
 .day{font-weight:800;font-size:1.9rem;letter-spacing:-.03em;text-align:right;font-variant-numeric:tabular-nums;line-height:1}
 .upcoming .day{color:var(--accent)}
-.art{width:64px;height:64px;border-radius:6px;object-fit:cover;background:var(--line)}
+.art{width:64px;height:64px;aspect-ratio:1;border-radius:6px;object-fit:cover;background:var(--line)}
 .title{font-weight:600;overflow-wrap:anywhere}
 .meta{color:var(--muted);font-size:.875rem}
 .countdown{color:var(--accent);font-weight:600}
@@ -253,6 +253,7 @@ a.hist-title:hover{color:var(--accent)}
 }
 #feed .row,#upcomingFeed .row{
   --dart:92px;display:grid;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.85rem;align-items:center;min-width:0;padding:.85rem;
+  contain-intrinsic-size:auto calc(var(--dart) + 1.7rem + 2px);   /* artwork + padding + border = the real card height */
   background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
   transition:border-color .15s,transform .15s;
 }
@@ -303,7 +304,7 @@ body.profile-open header{margin-bottom:.7rem}
 @media (max-width:700px){
  .artist-menu-grid{grid-template-columns:minmax(0,1fr);gap:.8rem}
  #feed,#upcomingFeed{grid-template-columns:minmax(0,1fr);row-gap:.45rem}
- #feed .row,#upcomingFeed .row{--dart:88px;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.8rem;padding:.75rem}
+ #feed .row,#upcomingFeed .row{--dart:88px;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.8rem;padding:.75rem;contain-intrinsic-size:auto calc(var(--dart) + 1.5rem + 2px)}
  .period-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
  .period-field{min-width:0}
  .profile-head{grid-template-columns:84px minmax(0,1fr);gap:.8rem;padding:.8rem;margin:.35rem 0 .9rem}
@@ -320,7 +321,7 @@ body.profile-open header{margin-bottom:.7rem}
  header{gap:.5rem}
  h1{font-size:1.55rem}
  #checkBtn{padding:.55rem .7rem;font-size:.85rem}
- #feed .row,#upcomingFeed .row{--dart:80px;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.65rem;padding:.65rem}
+ #feed .row,#upcomingFeed .row{--dart:80px;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.65rem;padding:.65rem;contain-intrinsic-size:auto calc(var(--dart) + 1.3rem + 2px)}
  .disco-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (prefers-reduced-motion:reduce){
@@ -383,7 +384,7 @@ input::placeholder{color:var(--muted);opacity:1}
 /* ---- Release layouts (Menu > Release format > Layout). Default is the card list defined above. ---- */
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed){row-gap:.3rem}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .month{margin-top:.8rem}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .row{grid-template-columns:2.1rem 46px minmax(0,1fr) 3.65rem;gap:.6rem;padding:.4rem .65rem;border-radius:10px;box-shadow:none;contain-intrinsic-size:auto 58px}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .row{grid-template-columns:2.1rem 46px minmax(0,1fr) 3.65rem;gap:.6rem;padding:.4rem .65rem;border-radius:10px;box-shadow:none;contain-intrinsic-size:auto 61px}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .row-link{border-radius:10px}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .day{font-size:1.2rem}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .day small{font-size:.5rem;margin-top:.1rem}
@@ -393,7 +394,8 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .meta{font-size:.72rem;line-height:1.35}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.7rem;row-gap:.7rem}
 @media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto 270px}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 90px)}   /* phones: two columns, square artwork + about 109px of text and padding */
+@media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{contain-intrinsic-size:auto 310px}}   /* wide screens: 3-5 columns measure 295-320px */
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .art{width:100%;height:auto;aspect-ratio:1;border-radius:10px}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .art.ph{font-size:3.2rem}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .upcoming .day{color:var(--accent)}
@@ -702,7 +704,36 @@ function toggleFavorite(artistId) {
   else favoriteArtistIds.add(id);
   saveFavoriteIds();
   settleOrder(releases);
+  // With the full feed on screen only the star and the order within a day change, so patch those rows in place.
+  // Anything else (favorites-only filter, another tab open) renders as before.
+  if (activeView === 'tracker' && artistFilter === 'all' && patchFavoriteRows(artistId)) {
+    updateChrome();
+    for (const v of Object.keys(RENDER)) if (v !== 'tracker') dirtyViews.add(v);
+    return;
+  }
   renderAll();
+}
+// Redraw the on-screen rows of one artist (new star), then put each affected day's rows back in the order
+// settleOrder gave them (favorites first). Returns false if it could not patch.
+function patchFavoriteRows(artistId) {
+  const feed = $('#feed'), id = Number(artistId);
+  const wraps = new Map([...feed.querySelectorAll('.swipe')].map(w => [swipeIds(w)[0], w]));
+  const days = new Set();
+  for (const r of releases) {
+    if (!releaseArtistIds(r).some(x => Number(x) === id)) continue;
+    const w = wraps.get(Number(r.collection_id)); if (!w) continue;   // not drawn (paged out or filtered)
+    const fresh = releaseRow(r); w.replaceWith(fresh); wraps.set(Number(r.collection_id), fresh);
+    days.add(r.release_date || '');
+  }
+  for (const day of days) {
+    const els = releases.filter(r => (r.release_date || '') === day && wraps.has(Number(r.collection_id))).map(r => wraps.get(Number(r.collection_id)));
+    if (els.length < 2) continue;
+    const first = els.reduce((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING) ? b : a);   // the day's rows are contiguous
+    const anchor = document.createComment(''); first.before(anchor);
+    for (const e of els) anchor.before(e);   // moved into the new order, ahead of the marker
+    anchor.remove();
+  }
+  return true;
 }
 
 function api(path, opts) { return localApi(path, opts); }  // runs in the browser now (store.js)
@@ -1006,7 +1037,7 @@ function artTile(r) {
   const name = r.artist_name || r.credited_artist || r.name || '?';
   const tile = () => { const d = el('div', 'art', initialOf(name)); d.setAttribute('aria-hidden', 'true'); tint(d, name); return d; };
   if (!r.artwork_url) return tile();
-  const img = el('img', 'art'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = 64; img.height = 64;
+  const img = el('img', 'art'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
   img.src = layout === 'grid' ? r.artwork_url.replace('300x300bb', '400x400bb') : r.artwork_url;   // the grid shows it larger
   img.onerror = () => img.replaceWith(tile());
   return img;
@@ -1085,30 +1116,47 @@ function renderFeed() {
     return;
   }
 
-  const addRow = r => feed.append(releaseRow(r));
-
-  let grp = null;
-  for (const r of recentWeek) {
-    const n = -daysUntil(r.release_date), g = n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : 'This week';
-    if (g !== grp) { grp = g; feed.append(el('h2', 'month', g)); }
-    addRow(r);
-  }
-  let month = null;
-  for (const r of list.slice(0, shown)) {
-    const m = r.release_date ? r.release_date.slice(0, 7) : 'unknown';
-    if (m !== month) {
-      month = m;
-      const label = m === 'unknown' ? 'Date unknown' : new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
-      feed.append(el('h2', 'month', label));
+  // Draw the first `shown` rows (Past week group first, then the months). "Show more" appends the next batch to
+  // this same list instead of rebuilding it, using the rows and header state kept in feedState.
+  const rows = [...recentWeek, ...list];
+  feedState = { rows, weekRows: new Set(recentWeek), grp: null, month: null, ids: new Set() };
+  drawFeedRows(feed, rows.slice(0, shown));
+  appendMoreButton(feed);
+}
+let feedState = { rows: [], weekRows: new Set(), grp: null, month: null, ids: new Set() };
+function drawFeedRows(feed, batch) {
+  const st = feedState;
+  for (const r of batch) {
+    if (st.weekRows.has(r)) {
+      const n = -daysUntil(r.release_date), g = n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : 'This week';
+      if (g !== st.grp) { st.grp = g; feed.append(el('h2', 'month', g)); }
+    } else {
+      const m = r.release_date ? r.release_date.slice(0, 7) : 'unknown';
+      if (m !== st.month) {
+        st.month = m;
+        const label = m === 'unknown' ? 'Date unknown' : new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        feed.append(el('h2', 'month', label));
+      }
     }
-    addRow(r);
+    st.ids.add(r.collection_id);
+    feed.append(releaseRow(r));
   }
-  if (list.length > shown) {
-    const more = el('button', 'btn', `Show more (${list.length - shown} left)`);
-    more.type = 'button'; more.style.marginTop = '1rem';
-    more.onclick = () => { shown += 40; renderFeed(); };
-    feed.append(more);
-  }
+}
+function appendMoreButton(feed) {
+  const left = feedState.rows.length - feedState.ids.size;
+  if (left <= 0) return;
+  const more = el('button', 'btn', `Show more (${left} left)`);
+  more.type = 'button'; more.style.marginTop = '1rem';
+  more.onclick = showMoreFeed;
+  feed.append(more);
+}
+function showMoreFeed() {
+  const feed = $('#feed'), last = feed.lastElementChild;
+  if (last && last.tagName === 'BUTTON') last.remove();
+  shown += 40;
+  // Rows already on screen are skipped, so a reorder since the last draw cannot duplicate one.
+  drawFeedRows(feed, feedState.rows.filter(r => !feedState.ids.has(r.collection_id)).slice(0, 40));
+  appendMoreButton(feed);
 }
 
 const unseenReleases = () => { const today = localDateString(); return releases.filter(r => r.is_new && !(r.release_date > today) && formatOn.has(typeOf(r))); };
@@ -1123,7 +1171,7 @@ async function markSeen(ids) {
   catch (e) { status('Could not save seen state: ' + e.message, true); return; }
   const set = new Set(ids.map(Number));
   for (const r of releases) if ((r.group_ids || [r.collection_id]).some(id => set.has(Number(id)))) r.is_new = false;
-  updateNew(); renderFeed();
+  updateNew(); patchFeedRows(ids);
 }
 
 async function markNew(ids) {
@@ -1131,7 +1179,32 @@ async function markNew(ids) {
   catch (e) { status('Could not save the New flag: ' + e.message, true); return; }
   const set = new Set(ids.map(Number));
   for (const r of releases) if ((r.group_ids || [r.collection_id]).some(id => set.has(Number(id)))) r.is_new = true;
-  updateNew(); renderFeed();
+  updateNew(); patchFeedRows(ids);
+}
+// A New flag changed: redraw only those rows, so the list keeps its scroll position and nothing else is rebuilt.
+// A full render (with the scroll position restored) is only needed when a row has to appear or disappear in a way
+// patching cannot express: a row that was filtered out comes back, the paging button's count changes, or the feed empties.
+function patchFeedRows(ids) {
+  if (activeView !== 'tracker') { dirtyViews.add('tracker'); return; }
+  const feed = $('#feed'), set = new Set(ids.map(Number));
+  const full = () => { const y = window.scrollY; renderFeed(); window.scrollTo(0, y); };
+  const onScreen = new Map([...feed.querySelectorAll('.swipe')].map(w => [swipeIds(w)[0], w]));
+  const gone = [];
+  for (const r of releases) {
+    if (!(r.group_ids || [r.collection_id]).some(id => set.has(Number(id)))) continue;
+    const w = onScreen.get(Number(r.collection_id));
+    if (!w) { if (unseenOnly && r.is_new) return full(); continue; }   // not drawn: either paged out, or it must come back under "Unseen only"
+    if (unseenOnly && !r.is_new) gone.push(w); else w.replaceWith(releaseRow(r));
+  }
+  if (!gone.length) return;
+  if (feed.lastElementChild && feed.lastElementChild.tagName === 'BUTTON') return full();   // "Show more (N left)" would be stale
+  for (const w of gone) {
+    const prev = w.previousElementSibling, next = w.nextElementSibling;
+    if (prev && prev.classList.contains('month') && (!next || next.classList.contains('month'))) prev.remove();   // its group is now empty
+    w.remove();
+  }
+  if (!feed.querySelector('.swipe')) return full();   // nothing left: show the empty message
+  updateHeader();
 }
 
 function daysUntil(dateStr) {
@@ -1597,12 +1670,15 @@ function endSwipe(e) {
   const applies = s.dx < 0 ? s.isNew : !s.isNew;
   const commit = e.type === 'pointerup' && applies && Math.abs(s.dx) >= swipeThreshold(s);
   swipeClickBlockUntil = Date.now() + 450;   // the click that ends a drag must not open the release
+  const ids = swipeIds(s.w), seen = s.dx < 0;
   s.row.style.transition = 'transform .18s ease'; s.row.style.transform = '';
-  setTimeout(() => { s.w.classList.remove('swiping', 'armed'); delete s.w.dataset.dir; s.row.style.transition = ''; }, 200);
-  if (!commit) return;
-  const ids = swipeIds(s.w);
-  if (s.dx < 0) { markSeen(ids); swipeToast('Marked as seen', () => markNew(ids)); }
-  else { markNew(ids); swipeToast('Marked as new', () => markSeen(ids)); }
+  // The row slides back first; only once it is at rest is it swapped for the updated one, so nothing jumps.
+  setTimeout(() => {
+    s.w.classList.remove('swiping', 'armed'); delete s.w.dataset.dir; s.row.style.transition = '';
+    if (!commit) return;
+    if (seen) { markSeen(ids); swipeToast('Marked as seen', () => markNew(ids)); }
+    else { markNew(ids); swipeToast('Marked as new', () => markSeen(ids)); }
+  }, 200);
 }
 $('#feed').addEventListener('pointerup', endSwipe);
 $('#feed').addEventListener('pointercancel', endSwipe);
