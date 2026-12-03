@@ -329,6 +329,8 @@ body.profile-open header{margin-bottom:.7rem}
 button.badge{font-family:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;position:relative;z-index:1;touch-action:manipulation}
 button.badge.new::after{content:"";position:absolute;inset:-12px -8px}   /* invisible: grows the tap target to about 44px */
 /* New is a blue dot in every layout; it sits in the flags cell with the favorite star. */
+.flags .badge.new{width:.7rem;height:.7rem;padding:0;gap:0;font-size:0;line-height:0;border-radius:50%}
+.flags .badge.new::after{inset:-17px -14px}   /* invisible: grows the tap target */
 button.badge.new:hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink))}
 .filter-bar[hidden]{display:none}
 input[type=search],select,.btn.quiet,.favorite-btn,#filterBtn{border-color:var(--line-strong)}
