@@ -394,9 +394,12 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .meta{font-size:.72rem;line-height:1.35}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.7rem;row-gap:.7rem}
 @media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 90px)}   /* phones: two columns, square artwork + about 109px of text and padding */
-@media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{contain-intrinsic-size:auto 310px}}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 92px)}   /* phones: two columns, square artwork + about 92px of the strip, text and padding */
+:root[data-layout="grid"] #upcomingFeed .row{contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 110px)}   /* Upcoming adds the countdown line */
+@media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{contain-intrinsic-size:auto 310px}:root[data-layout="grid"] #upcomingFeed .row{contain-intrinsic-size:auto 336px}}
 /* Phones, two cards per row: a little less padding and gutter so date, type and both flags fit on one line from about 360px up. */
+/* Upcoming cards carry a countdown line, which makes a Condensed card about 5px taller than one on Releases. */
+:root[data-layout="condensed"] #upcomingFeed .row{contain-intrinsic-size:auto 66px}
 /* Narrow phones (about 357px and below): the type pill, star and NEW pill are drawn smaller so date, type and flags still fit one line. */
 @media (max-width:357px){
   :root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{--type-w:3rem;--flag-h:1rem;--flag-gap:.2rem}
@@ -1661,11 +1664,11 @@ $('#seenFilter').addEventListener('change', e => { unseenOnly = e.target.value =
 // ---- Swipe a release row: left clears its New flag, right sets it ----
 const SWIPE_LOCK = 10, SWIPE_MAX = 140, SWIPE_RUBBER = 36;
 let swipe = null, swipeToastTimer = 0, swipeClickBlockUntil = 0;
-function swipeToast(msg, undo) {
+function swipeToast(msg, undo, ms = 4500) {   // also used by Mark all seen
   if (pending) return;   // an artist removal is waiting out its Undo window and owns the toast
   showToast(msg, async () => { clearTimeout(swipeToastTimer); hideToast(); await undo(); });
   clearTimeout(swipeToastTimer);
-  swipeToastTimer = setTimeout(() => { if ($('#toast').firstChild?.textContent === msg) hideToast(); }, 4500);
+  swipeToastTimer = setTimeout(() => { if ($('#toast').firstChild?.textContent === msg) hideToast(); }, ms);
 }
 const swipeIds = w => (w.dataset.ids || '').split(',').map(Number).filter(Boolean);
 const swipeThreshold = s => Math.min(88, s.width * 0.35);
@@ -1710,7 +1713,13 @@ function endSwipe(e) {
 $('#feed').addEventListener('pointerup', endSwipe);
 $('#feed').addEventListener('pointercancel', endSwipe);
 $('#feed').addEventListener('click', e => { if (Date.now() < swipeClickBlockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
-$('#markSeenBtn').addEventListener('click', () => markSeen(unseenReleases().flatMap(r => r.group_ids || [r.collection_id])));
+// Mark all seen is one tap for many releases, so it gets an Undo that puts the New flag back on exactly those releases.
+$('#markSeenBtn').addEventListener('click', () => {
+  const rows = unseenReleases(), ids = rows.flatMap(r => r.group_ids || [r.collection_id]);
+  if (!ids.length) return;
+  markSeen(ids);
+  swipeToast(`Marked ${rows.length} release${rows.length === 1 ? '' : 's'} as seen`, () => markNew(ids), 8000);
+});
 $('#filterBtn').addEventListener('click', () => { const p = $('#filterPanel'); p.hidden = !p.hidden; $('#filterBtn').setAttribute('aria-expanded', String(!p.hidden)); });
 $('#artistFilter').addEventListener('change', e => {
   artistFilter = e.target.value;

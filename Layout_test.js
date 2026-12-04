@@ -1,0 +1,184 @@
+// Run with: node layout_test.js
+// Layout regression test: loads the real index.html in headless Chromium, seeds a small database, and checks the
+// geometry of every release row in all three layouts at several phone and desktop widths.
+// Needs Playwright:  npm i -D playwright && npx playwright install chromium
+// (The node harnesses use a fake DOM and cannot see CSS; this is the one that can.)
+const path = require('path'), fs = require('fs');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('playwright-core')); }
+
+const PAGE = 'file://' + path.join(__dirname, 'index.html');
+const LAYOUTS = ['default', 'condensed', 'grid'];
+const WIDTHS = [320, 360, 390, 700, 1000];
+const failures = [];
+let checks = 0;
+
+const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+// ---- the data: every combination of flags and every release type, plus one row whose title and credits wrap a lot
+const LONG_TITLE = 'A very long release title that keeps going and going so that it wraps onto several lines in every layout';
+const LONG_CREDIT = 'Alpha, Beta, Gamma, Delta, Epsilon & Zeta & Eta & Theta';
+const ROWS = [  // id, owner, title, credit, daysAgo (negative = upcoming), detected (= shows New)
+  [11, 1, 'Fav New Album', 'Alpha', 1, 1],                 // star + New, Album
+  [12, 1, 'Fav Seen Single - Single', 'Alpha', 2, 0],      // star only, Single
+  [13, 2, 'Plain New EP - EP', 'Beta', 3, 1],              // New only, EP
+  [14, 2, 'Plain Seen Live (Live)', 'Beta', 4, 0],         // no flags, Live
+  [15, 1, LONG_TITLE, LONG_CREDIT, 5, 1],                  // star + New, long title and credits
+  [16, 2, 'Someone Else Feature', 'Zed', 6, 0],            // no flags, Feat.
+  [17, 1, 'Up Soon', 'Alpha', -5, 0],                      // upcoming, star only
+];
+
+async function seed(page) {
+  await page.evaluate(async ({ rows, dates }) => {
+    const db = await new Promise((res, rej) => {
+      const q = indexedDB.open('release-tracker', 3);
+      q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+    });
+    const t = db.transaction(['artists', 'releases', 'meta'], 'readwrite');
+    const names = { 1: 'Alpha', 2: 'Beta' };
+    for (const id of [1, 2]) t.objectStore('artists').put({ artist_id: id, name: names[id], url: 'https://a' });
+    for (const [id, owner, name, credit, , detected] of rows) {
+      t.objectStore('releases').put({ collection_id: id, artist_id: owner, artist_ids: [owner], name, primary_artist_credit: credit,
+        credited_artist: credit, featured_artists: [], release_date: dates[id], artwork_url: '', url: 'https://c/' + id, track_count: 5,
+        genre: 'Pop', detected, first_seen_at: Date.now(), ...Classify.classify(name, credit, names[owner], owner) });
+    }
+    const meta = (key, value) => t.objectStore('meta').put({ key, value });
+    meta('favorites', '["1"]'); meta('seen_migrated', '1'); meta('classifier_version', String(Classify.VERSION));
+    meta('last_attempt', String(Date.now())); meta('check_incomplete', '0'); meta('last_check', String(Date.now()));   // no network check on load
+    await new Promise(r => { t.oncomplete = r; });
+  }, { rows: ROWS, dates: Object.fromEntries(ROWS.map(r => [r[0], ymd(-r[4])])) });
+}
+
+// ---- what the page measures for every row (all numbers are CSS pixels)
+const MEASURE = `(() => {
+  const g = e => { if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom, cx: b.x + b.width / 2, cy: b.y + b.height / 2 }; };
+  const rows = [...document.querySelectorAll('.tab-panel:not([hidden]) .row')].map(r => ({
+    title: (r.querySelector('.title-text') || {}).textContent || '', titleBox: g(r.querySelector('.title-text')), row: g(r), art: g(r.querySelector('.art')), pill: g(r.querySelector('.pill')),
+    star: g(r.querySelector('.flag-star')), nw: g(r.querySelector('.badge.new')), flags: g(r.querySelector('.flags')), day: g(r.querySelector('.day')),
+    dnum: g(r.querySelector('.dnum')), small: g(r.querySelector('.day small')), strip: g(r.querySelector('.strip')), side: g(r.querySelector('.side')),
+    placeholder: parseFloat((getComputedStyle(r).containIntrinsicSize || '').split(' ').pop()) || null }));
+  return { rows, pageWidth: document.documentElement.scrollWidth, viewWidth: innerWidth };
+})()`;
+
+// ---- assertions
+function makeCheck(label) {
+  return (ok, msg) => { checks++; if (!ok) failures.push(label + ': ' + msg); };
+}
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+const f = n => (Math.round(n * 10) / 10).toString();
+
+function checkRows(label, layout, data, { feed }) {
+  const ok = makeCheck(label), rows = data.rows;
+  ok(rows.length === (feed ? 6 : 1), `expected ${feed ? 6 : 1} rows, found ${rows.length}`);
+  ok(data.pageWidth <= data.viewWidth + 1, `page scrolls sideways (${data.pageWidth} > ${data.viewWidth})`);
+  if (!rows.length) return;
+
+  // the type pills are one size
+  const p0 = rows[0].pill;
+  for (const r of rows) ok(r.pill && near(r.pill.w, p0.w, 0.5) && near(r.pill.h, p0.h, 0.5), `type pill size differs (${r.title}: ${r.pill && f(r.pill.w)}x${r.pill && f(r.pill.h)} vs ${f(p0.w)}x${f(p0.h)})`);
+
+  for (const r of rows) {
+    const t = `"${r.title.slice(0, 24)}"`;
+    // the star is as tall as the NEW pill, and the two never overlap
+    if (r.star && r.nw) {
+      ok(near(r.star.h, r.nw.h, 0.5), `${t}: star ${f(r.star.h)}px vs NEW pill ${f(r.nw.h)}px tall`);
+      ok(r.star.r <= r.nw.x + 0.5 || r.nw.r <= r.star.x + 0.5, `${t}: star and NEW pill overlap`);
+      ok(near(r.star.cy, r.nw.cy, 1), `${t}: star and NEW pill are not level`);
+    }
+    // art is square
+    if (r.art) ok(near(r.art.w, r.art.h, 1), `${t}: artwork is ${f(r.art.w)}x${f(r.art.h)}`);
+
+    if (layout === 'default' || layout === 'condensed') {
+      const flagged = r.star || r.nw;
+      if (flagged) {
+        ok(near(r.flags.cx, r.pill.cx, 1.5), `${t}: flags are not centered over the type pill (${f(r.flags.cx)} vs ${f(r.pill.cx)})`);
+        ok(r.flags.b <= r.pill.y + 0.5, `${t}: flags are not above the type pill`);
+        if (r.star && r.nw) ok(near(r.flags.w, r.pill.w, 1), `${t}: star + NEW is ${f(r.flags.w)}px, type pill ${f(r.pill.w)}px`);
+      }
+    }
+    if (layout === 'default') {
+      ok(near(r.day.h, r.art.h, 1), `${t}: date column ${f(r.day.h)}px vs artwork ${f(r.art.h)}px`);
+      ok(near(r.day.w, r.pill.w, 1), `${t}: date column ${f(r.day.w)}px wide, type pill ${f(r.pill.w)}px`);
+      if (r.flags && (r.star || r.nw)) ok(r.flags.b <= r.dnum.y + 0.5, `${t}: flags are not above the date number`);
+      if (r.small) ok(r.pill.y >= r.small.b - 0.5, `${t}: type pill is not under the weekday`);
+      ok(r.day.y >= r.row.y - 0.5 && r.day.b <= r.row.b + 0.5, `${t}: date column sticks out of the card`);
+    }
+    if (layout === 'condensed') ok(r.pill.y >= (r.flags ? r.flags.b : 0) - 0.5, `${t}: type pill is not on the second row`);
+    if (layout === 'grid') {
+      ok(r.strip.h <= 36, `${t}: date, type and flags wrapped onto two lines (strip is ${f(r.strip.h)}px tall)`);
+      ok(r.day.r <= r.pill.x + 0.5, `${t}: date is not left of the type pill`);
+      if (r.flags && (r.star || r.nw)) {
+        ok(r.flags.x >= r.pill.r - 0.5, `${t}: flags are not right of the type pill`);
+        ok(near(r.flags.cy, r.pill.cy, 3), `${t}: flags are not on the type pill's line`);
+        ok(r.flags.r <= r.row.r + 0.5, `${t}: flags run past the card edge`);
+      }
+      ok(r.art.y >= r.strip.b - 0.5, `${t}: artwork is not below the strip`);
+    }
+  }
+
+  // wrapping must not move anything: every card's flags/pill stay in their own cells
+  const long = rows.find(r => r.title.startsWith('A very long'));
+  const plain = rows.filter(r => r !== long && r.title);
+  if (long && feed) {
+    ok(long.titleBox.h > plain[0].titleBox.h * 1.5, `the long title did not wrap (${f(long.titleBox.h)}px vs ${f(plain[0].titleBox.h)}px): the test data no longer exercises wrapping`);
+    if (layout === 'condensed') ok(rows.every(r => near(r.side.h, rows[0].side.h, 0.5)), 'the right-hand column changes height with the flags');
+  }
+  // the placeholder height used for off-screen rows matches a real one-line card. Cards sharing a grid row with a tall
+  // neighbour are stretched, so compare with the shortest card of the same kind.
+  const natural = Math.min(...plain.map(r => r.row.h));
+  for (const r of plain) if (r.placeholder) ok(near(r.placeholder, natural, layout === 'grid' ? 15 : 3), `${r.title.slice(0, 24)}: placeholder ${f(r.placeholder)}px vs real ${f(natural)}px`);
+}
+
+async function openLayout(browser, layout, width) {
+  const context = await browser.newContext({ viewport: { width, height: 3000 } });
+  await context.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());   // offline: no fonts, no Apple
+  const page = await context.newPage();
+  page.on('pageerror', e => { if (!/ServiceWorker/.test(e.message)) failures.push(`${layout}@${width}: page error: ${e.message}`); });   // a service worker cannot register on file://
+  await page.goto(PAGE);
+  await page.waitForFunction(() => document.querySelector('#count') && document.querySelector('#count').textContent !== 'Loading…');
+  await seed(page);
+  await page.evaluate(l => { l === 'default' ? localStorage.removeItem('artistTracker.layout') : localStorage.setItem('artistTracker.layout', l); }, layout);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+  return { context, page };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  for (const layout of LAYOUTS) for (const width of WIDTHS) {
+    const label = `${layout}@${width}px`;
+    const { context, page } = await openLayout(browser, layout, width);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    checkRows(label, layout, await page.evaluate(MEASURE), { feed: true });
+    await page.evaluate("goTab('upcoming')");
+    await page.waitForFunction(() => document.querySelectorAll('#upcomingFeed .row').length >= 1);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    checkRows(label + ' upcoming', layout, await page.evaluate(MEASURE), { feed: false });
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- behavior: Mark all seen can be undone (phone, Default layout)
+  {
+    const { context, page } = await openLayout(browser, 'default', 390);
+    const ok = makeCheck('mark all seen');
+    const newCount = () => page.evaluate(() => document.querySelectorAll('#feed .badge.new').length);
+    const before = await newCount();
+    ok(before === 3, `expected 3 New releases to start, found ${before}`);
+    await page.click('#markSeenBtn');
+    await page.waitForFunction(() => document.querySelectorAll('#feed .badge.new').length === 0);
+    const toast = await page.evaluate(() => document.querySelector('#toast').textContent);
+    ok(/Marked 3 releases as seen/.test(toast) && /Undo/.test(toast), `toast says "${toast}"`);
+    await page.click('#toast .btn');
+    await page.waitForFunction(() => document.querySelectorAll('#feed .badge.new').length === 3);
+    ok(await newCount() === 3, 'Undo did not bring the New flags back');
+    ok(await page.evaluate(() => document.querySelector('#newCount').textContent) === '3', 'the Music tab badge did not return to 3');
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  await browser.close();
+  console.log(`\n${checks} checks, ${failures.length} failed`);
+  for (const m of failures) console.log('  FAIL ' + m);
+  process.exitCode = failures.length ? 1 : 0;
+})().catch(e => { console.error('FAIL ' + (e && e.stack || e)); process.exitCode = 1; });
