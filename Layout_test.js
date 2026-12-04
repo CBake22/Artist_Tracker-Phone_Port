@@ -203,31 +203,48 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
-  // ---- Status bar / Dynamic Island strip: with a notch (safe-area inset), the top of the page must look like the rest of it.
-  // The pull-to-refresh bar once painted a solid strip there, hiding Glass's background glow. Compares a pixel inside the
-  // strip (where that bar sat) with one just below it, on the bare background.
+  // ---- Status bar / Dynamic Island strip. On iPhone the page runs under it (translucent status bar), so with a notch
+  // (safe-area inset) that strip must be part of the page: it follows light/dark the moment the mode flips, it shows Glass's
+  // glow instead of one flat color, content starts below it, and nothing idle (like the pull-to-refresh bar) paints over it.
   for (const style of STYLES) for (const scheme of ['light', 'dark']) {
     const ok = makeCheck(`top strip ${style}/${scheme}`);
     const { context, page } = await openLayout(browser, 'default', 390, { style, scheme });
     const cdp = await context.newCDPSession(page);
     try { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59 } }); }
     catch (e) { console.log('\n  (skipped: this Chromium cannot emulate a notch)'); await context.close(); break; }
-    await page.evaluate(() => { document.querySelector('.wrap').style.visibility = 'hidden'; });   // only the background (and anything painted over it) is left
     await page.waitForTimeout(150);
-    const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 120 } })).toString('base64');
-    const px = await page.evaluate(async b64 => {
-      const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
-      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
-      const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3);
-      const hex = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), bg = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-      return { inside: at(40, 40), below: at(40, 66), bg, pull: getComputedStyle(document.querySelector('.ptr')).opacity };
-    }, shot);
-    const diff = Math.max(...px.inside.map((v, i) => Math.abs(v - px.below[i])));
-    ok(px.pull === '0', `the pull-to-refresh bar is visible while idle (opacity ${px.pull})`);
-    const glow = Math.max(...px.below.map((v, i) => Math.abs(v - px.bg[i])));
+    const layoutInfo = await page.evaluate(() => ({ header: document.querySelector('header').getBoundingClientRect().top,
+      sticky: getComputedStyle(document.querySelector('#feed .month')).top, pull: getComputedStyle(document.querySelector('.ptr')).opacity }));
+    ok(layoutInfo.header >= 59, `content starts at ${layoutInfo.header}px, inside the status bar area (59px)`);
+    ok(layoutInfo.sticky === '59px', `month headers stick at ${layoutInfo.sticky}, not below the status bar`);
+    ok(layoutInfo.pull === '0', `the pull-to-refresh bar is visible while idle (opacity ${layoutInfo.pull})`);
+    await page.evaluate(() => { document.querySelector('.wrap').style.visibility = 'hidden'; });   // only the background and what is painted over it is left
+    const sample = async () => {
+      await page.waitForTimeout(150);
+      const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 120 } })).toString('base64');
+      return page.evaluate(async b64 => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3);
+        const hex = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), bg = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+        return { inside: at(40, 30), below: at(40, 66), bg };
+      }, shot);
+    };
+    const gap = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+    let px = await sample();
+    const glow = gap(px.below, px.bg);
     if (style === 'glass') ok(glow >= 15, `Glass's background glow is not visible (rgb ${px.below} vs plain ${px.bg})`);
     else ok(glow <= 2, `Standard should be a flat color (rgb ${px.below} vs ${px.bg})`);
-    ok(diff <= 20, `the strip by the status bar differs from the page below it by ${diff} (rgb ${px.inside} vs ${px.below})`);
+    ok(gap(px.inside, px.below) <= 25, `the status bar strip is a different color from the page below it (rgb ${px.inside} vs ${px.below})`);
+    if (style === 'standard') ok(gap(px.inside, px.bg) <= 2, `the status bar strip is not the page color (rgb ${px.inside} vs ${px.bg})`);
+    // flip the device's light/dark mode while the page is open: the strip must follow immediately, with no reload
+    const other = scheme === 'light' ? 'dark' : 'light';
+    await page.emulateMedia({ colorScheme: other });
+    const beforeFlip = px.inside;
+    px = await sample();
+    ok(gap(px.inside, beforeFlip) >= 20, `after switching the device to ${other}, the status bar strip did not change (still rgb ${px.inside})`);
+    ok(gap(px.inside, px.below) <= 25, `after switching the device to ${other}, the strip (${px.inside}) no longer matches the page below it (${px.below})`);
+    if (style === 'standard') ok(gap(px.below, px.bg) <= 2 && gap(px.inside, px.bg) <= 2, `after switching to ${other}, Standard is not one flat ${other} color (${px.inside} / ${px.below} vs ${px.bg})`);
     await context.close();
     process.stdout.write('.');
   }

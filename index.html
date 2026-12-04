@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#ECEFF3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1218" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">   <!-- the page runs under the status bar / Dynamic Island, so that strip is drawn by the page itself (light/dark, Glass glow) -->
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tracker">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,7 +42,7 @@
 /* ---- Base, header and shared controls ---- */
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
-.wrap{margin:0 auto;max-width:1120px;padding:clamp(1rem,3vw,2rem) clamp(1rem,3vw,1.5rem) calc(7rem + env(safe-area-inset-bottom,0px))}
+.wrap{margin:0 auto;max-width:1120px;padding:calc(clamp(1rem,3vw,2rem) + env(safe-area-inset-top,0px)) clamp(1rem,3vw,1.5rem) calc(7rem + env(safe-area-inset-bottom,0px))}
 header{display:flex;justify-content:space-between;flex-wrap:nowrap;gap:.8rem;align-items:center;margin-bottom:1.2rem}
 h1{margin:0;font-weight:800;line-height:1;font-size:clamp(1.6rem,7vw,2.2rem);letter-spacing:-.045em}
 .sub{color:var(--muted);font-size:.9rem;margin:.3rem 0 0;line-height:1.35}
@@ -174,7 +175,7 @@ a.hist-title:hover{color:var(--accent)}
 #feed,#upcomingFeed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1rem;row-gap:.55rem;align-items:stretch}
 #feed .month,#upcomingFeed .month,#feed .empty,#upcomingFeed .empty{grid-column:1/-1}
 .tab.active{border-bottom-color:transparent;border-top-color:var(--accent);color:var(--accent)}
-.month{color:var(--muted);position:sticky;top:0;z-index:2;background:var(--bg);margin:1rem 0 0;padding:.55rem 0 .3rem}
+.month{color:var(--muted);position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);margin:1rem 0 0;padding:.55rem 0 .3rem}
 .row-link{position:absolute;inset:0;z-index:0}
 .row .name-link{position:relative;z-index:1}
 .row:has(.row-link):active{background:color-mix(in srgb,var(--accent) 8%,transparent)}
@@ -475,6 +476,12 @@ input::placeholder{color:var(--muted);opacity:1}
 }
 .suggest-chip:hover{border-color:var(--accent);color:var(--accent)}
 .ob-actions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
+/* The strip behind the status bar / Dynamic Island belongs to the page: it follows light/dark the moment the mode changes and, in
+   Glass, shows the same glow as the rest of the screen. This light scrim only keeps scrolled content from colliding with the clock. */
+body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:24;pointer-events:none;
+  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:root[data-style="glass"] body::after{background:color-mix(in srgb,var(--bg) 30%,transparent)}
+
 /* ---- Motion (all of it stops under "reduce motion") ---- */
 @keyframes rowIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
 @keyframes panelIn{from{opacity:0;transform:translateY(6px)}}
@@ -524,6 +531,7 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-style="glass"] .disco-group summary,:root[data-style="glass"] .chip{background:color-mix(in srgb,var(--card) 45%,transparent)}
 /* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
 @media (prefers-reduced-transparency:reduce){
+  body::after,:root[data-style="glass"] body::after{background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   :root[data-style="glass"] body::before{display:none}
   :root[data-style="glass"] .tabs,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,
   :root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding,
@@ -535,6 +543,7 @@ input::placeholder{color:var(--muted);opacity:1}
   :root[data-style="glass"] .onboarding,:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  body::after,:root[data-style="glass"] body::after{background:var(--bg)!important}
   :root[data-style="glass"] body::before{display:none}
   :root[data-style="glass"] .tabs,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,
   :root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding,
