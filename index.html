@@ -218,9 +218,12 @@ a.hist-title:hover{color:var(--accent)}
 .credits{flex:1 1 auto;min-width:0}
 .row .meta .pill{flex:none;margin:0}
 .ptr{
-  position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:30;padding:.6rem;text-align:center;
-  font-size:.85rem;color:var(--muted);background:var(--bg);transform:translateY(-100%);transition:transform .2s,opacity .2s;
-  pointer-events:none;opacity:0;   /* idle: invisible. Its box ends at the safe-area edge, so it used to paint a solid strip over the status bar / Dynamic Island area, hiding Glass's background there */
+  position:fixed;top:calc(env(safe-area-inset-top,0px) + .5rem);left:50%;z-index:30;padding:.4rem .95rem;border-radius:99px;white-space:nowrap;
+  font-size:.85rem;font-weight:600;color:var(--muted);background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:var(--shadow);
+  transform:translate(-50%,-12px);transition:transform .2s,opacity .2s;pointer-events:none;opacity:0;
+  /* A small pill that fades in below the status bar while you pull. It used to be a full-width solid band sliding down from above the screen,
+     which showed up as a white (light) or black (dark) line across the glow and the status bar area. */
 }
 .tbadge{
   position:absolute;top:.25rem;left:calc(50% + .55rem);min-width:1.1rem;padding:0 .3rem;border-radius:99px;
@@ -1911,8 +1914,8 @@ setInterval(refreshUpdated, 60000);
   addEventListener('touchmove', e => {
     if (y0 === null) return;
     dy = Math.max(0, e.touches[0].clientY - y0);
-    bar.style.transition = 'none'; bar.style.opacity = dy > 8 ? '1' : '';
-    bar.style.transform = `translateY(calc(-100% + ${Math.min(dy / 2, 60)}px))`;
+    bar.style.transition = 'none'; bar.style.opacity = String(Math.min(1, Math.max(0, (dy - 10) / 70)));
+    bar.style.transform = `translate(-50%, ${Math.min(dy / 4, 26) - 12}px)`;
     bar.textContent = dy > 110 ? '↑ Release to check' : '↓ Pull to check for new releases';
   }, { passive: true });
   addEventListener('touchend', () => {

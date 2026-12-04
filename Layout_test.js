@@ -249,6 +249,34 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
+  // ---- Pull to refresh: while pulling, the indicator is a small pill below the status bar, never a full-width band across it
+  for (const scheme of ['light', 'dark']) {
+    const ok = makeCheck(`pull indicator ${scheme}`);
+    const { context, page } = await openLayout(browser, 'default', 390, { style: 'glass', scheme });
+    const cdp = await context.newCDPSession(page);
+    try { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59 } }); } catch (e) { await context.close(); break; }
+    const touch = (type, y) => page.evaluate(([t, yy]) => {
+      const pt = new Touch({ identifier: 1, target: document.body, clientX: 190, clientY: yy });
+      window.dispatchEvent(new TouchEvent(t, { touches: t === 'touchend' ? [] : [pt], changedTouches: [pt], bubbles: true, cancelable: true }));
+    }, [type, y]);
+    const read = () => page.evaluate(() => { const b = document.querySelector('.ptr').getBoundingClientRect(), cs = getComputedStyle(document.querySelector('.ptr'));
+      return { top: b.top, w: b.width, opacity: parseFloat(cs.opacity), text: document.querySelector('.ptr').textContent }; });
+    await touch('touchstart', 100);
+    for (const [dy, label] of [[30, 'a short pull'], [80, 'a medium pull'], [140, 'a full pull']]) {
+      await touch('touchmove', 100 + dy); await page.waitForTimeout(60);
+      const r = await read();
+      ok(r.opacity > 0, `${label}: the indicator is not showing (opacity ${r.opacity})`);
+      ok(r.top >= 59 - 0.5, `${label}: the indicator reaches into the status bar area (top ${Math.round(r.top)}px, safe area 59px)`);
+      ok(r.w < 300, `${label}: the indicator is a ${Math.round(r.w)}px-wide band, not a small pill`);
+      if (dy === 140) ok(/Release/.test(r.text), `a full pull says "${r.text}"`);
+    }
+    await touch('touchmove', 100); await touch('touchend', 100);
+    await page.waitForTimeout(350);
+    ok((await read()).opacity === 0, 'the indicator stays visible after letting go');
+    await context.close();
+    process.stdout.write('.');
+  }
+
   // ---- Opaque status-bar strip (an older Home Screen copy): Glass's glow must fade out at the top edge so no seam shows
   for (const scheme of ['light', 'dark']) {
     const ok = makeCheck(`opaque strip ${scheme}`);
