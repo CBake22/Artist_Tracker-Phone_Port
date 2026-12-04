@@ -190,7 +190,7 @@ a.hist-title:hover{color:var(--accent)}
 .info{min-width:0}
 .row .title{display:flex;align-items:flex-start;gap:.4rem;min-width:0}
 .title-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-:root{--flag-h:calc(.68rem * 1.3 + .2rem + 2px);--flag-gap:.25rem}   /* the NEW pill's height; the star is drawn at the same height. With both flags the pair is exactly as wide as the type pill (3.65rem). */
+:root{--flag-h:calc(.68rem * 1.3 + .2rem + 2px);--flag-gap:.25rem;--type-w:3.65rem}   /* the NEW pill's height; the star is drawn at the same height. With both flags the pair is exactly as wide as the type pill (3.65rem). */
 .flags{display:flex;align-items:center;justify-content:center;flex:none;gap:var(--flag-gap);min-height:var(--flag-h)}
 /* Default: the date column is as tall as the artwork. Flags (star, New) on top, centered over the date number;
    the date number and weekday in the middle; the type pill at the bottom, centered under the weekday. */
@@ -331,7 +331,7 @@ body.profile-open header{margin-bottom:.7rem}
 button.badge{font-family:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;position:relative;z-index:1;touch-action:manipulation}
 button.badge.new::after{content:"";position:absolute;inset:-12px -8px}   /* invisible: grows the tap target to about 44px */
 /* New is a pill beside the favorite star (same height); together they are as wide as the type pill, in every layout. */
-.flags .badge.new{box-sizing:border-box;height:var(--flag-h);width:calc(3.65rem - var(--flag-h) - var(--flag-gap));padding:0;justify-content:center;font-size:.62rem;letter-spacing:.03em}   /* star + gap + this = the type pill's width */
+.flags .badge.new{box-sizing:border-box;height:var(--flag-h);width:calc(var(--type-w) - var(--flag-h) - var(--flag-gap));padding:0;justify-content:center;font-size:.62rem;letter-spacing:.03em}   /* star + gap + this = the type pill's width */
 button.badge.new:hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink))}
 .filter-bar[hidden]{display:none}
 input[type=search],select,.btn.quiet,.favorite-btn,#filterBtn{border-color:var(--line-strong)}
@@ -345,7 +345,7 @@ input::placeholder{color:var(--muted);opacity:1}
   background:color-mix(in srgb,currentColor 10%,transparent);
 }
 .badge{margin-left:.45rem}
-.pill{box-sizing:border-box;width:3.65rem;min-width:3.65rem;max-width:3.65rem;height:1.4rem;padding:0;display:inline-flex;align-items:center;justify-content:center;text-align:center;margin-left:.15rem;border-radius:999px;flex:none}
+.pill{box-sizing:border-box;width:var(--type-w);min-width:var(--type-w);max-width:var(--type-w);height:1.4rem;padding:0;display:inline-flex;align-items:center;justify-content:center;text-align:center;margin-left:.15rem;border-radius:999px;flex:none}
 .badge.new{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:750;text-transform:uppercase;letter-spacing:.05em}
 .pill-album{color:var(--c-album)}
 .pill-ep{color:var(--c-ep)}
@@ -397,6 +397,13 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 90px)}   /* phones: two columns, square artwork + about 109px of text and padding */
 @media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{contain-intrinsic-size:auto 310px}}
 /* Phones, two cards per row: a little less padding and gutter so date, type and both flags fit on one line from about 360px up. */
+/* Narrow phones (about 357px and below): the type pill, star and NEW pill are drawn smaller so date, type and flags still fit one line. */
+@media (max-width:357px){
+  :root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{--type-w:3rem;--flag-h:1rem;--flag-gap:.2rem}
+  :root[data-layout="grid"] .strip .pill{height:1.25rem;font-size:.62rem}
+  :root[data-layout="grid"] .flags .badge.new{font-size:.55rem;letter-spacing:.02em}
+  :root[data-layout="grid"] .strip .day{min-width:1.4rem}
+}
 @media (max-width:700px){:root[data-layout="grid"] :is(#feed,#upcomingFeed){column-gap:.5rem}:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{padding:.4rem .4rem .55rem}}   /* wide screens: 3-5 columns measure 295-320px */
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .art{width:100%;height:auto;aspect-ratio:1;border-radius:10px}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed) .art.ph{font-size:3.2rem}
@@ -1231,22 +1238,39 @@ function renderUpcoming() {
         : 'No announced releases right now. New ones show up after a check.'));
     return;
   }
-  let month = null;
-  for (const r of list.slice(0, upcomingShown)) {
+  upState = { list, month: null, ids: new Set(), more: null };
+  drawUpcomingRows(feed, list.slice(0, upcomingShown));
+  appendUpcomingMore(feed);
+}
+let upState = { list: [], month: null, ids: new Set(), more: null };
+function drawUpcomingRows(feed, batch) {
+  const st = upState;
+  for (const r of batch) {
     const m = r.release_date.slice(0, 7);
-    if (m !== month) {
-      month = m;
+    if (m !== st.month) {
+      st.month = m;
       feed.append(el('h2', 'month', new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1)
         .toLocaleString('en-US', { month: 'long', year: 'numeric' })));
     }
+    st.ids.add(r.collection_id);
     feed.append(releaseRow(r, { upcoming: true }));
   }
-  if (list.length > upcomingShown) {
-    const more = el('button', 'btn', `Show more (${list.length - upcomingShown} left)`);
-    more.type = 'button'; more.style.marginTop = '1rem';
-    more.onclick = () => { upcomingShown += 40; renderUpcoming(); };
-    feed.append(more);
-  }
+}
+function appendUpcomingMore(feed) {
+  const left = upState.list.length - upState.ids.size;
+  if (left <= 0) { upState.more = null; return; }
+  const more = el('button', 'btn', `Show more (${left} left)`);
+  more.type = 'button'; more.style.marginTop = '1rem';
+  more.onclick = showMoreUpcoming;
+  feed.append(more); upState.more = more;
+}
+// Appends the next batch to the list already on screen; nothing above it is rebuilt.
+function showMoreUpcoming() {
+  const feed = $('#upcomingFeed');
+  if (upState.more) upState.more.remove();
+  upcomingShown += 40;
+  drawUpcomingRows(feed, upState.list.filter(r => !upState.ids.has(r.collection_id)).slice(0, 40));
+  appendUpcomingMore(feed);
 }
 
 function artistArtwork(artistId) {
