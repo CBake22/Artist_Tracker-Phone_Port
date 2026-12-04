@@ -10,6 +10,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 const PAGE = 'file://' + path.join(__dirname, 'index.html');
 const LAYOUTS = ['default', 'condensed', 'grid'];
 const WIDTHS = [320, 360, 390, 700, 1000];
+const STYLES = ['standard', 'glass'];   // the geometry must be identical in both
 const failures = [];
 let checks = 0;
 
@@ -129,15 +130,17 @@ function checkRows(label, layout, data, { feed }) {
   for (const r of plain) if (r.placeholder) ok(near(r.placeholder, natural, layout === 'grid' ? 15 : 3), `${r.title.slice(0, 24)}: placeholder ${f(r.placeholder)}px vs real ${f(natural)}px`);
 }
 
-async function openLayout(browser, layout, width) {
-  const context = await browser.newContext({ viewport: { width, height: 3000 } });
+async function openLayout(browser, layout, width, { style = 'standard', motion = false } = {}) {
+  // Motion is off for the geometry checks (an easing-in row is measured mid-animation otherwise).
+  const context = await browser.newContext({ viewport: { width, height: 3000 }, reducedMotion: motion ? 'no-preference' : 'reduce' });
   await context.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());   // offline: no fonts, no Apple
   const page = await context.newPage();
-  page.on('pageerror', e => { if (!/ServiceWorker/.test(e.message)) failures.push(`${layout}@${width}: page error: ${e.message}`); });   // a service worker cannot register on file://
+  const label = `${style} ${layout}@${width}`;
+  page.on('pageerror', e => { if (!/ServiceWorker/.test(e.message)) failures.push(`${label}: page error: ${e.message}`); });   // a service worker cannot register on file://
   await page.goto(PAGE);
   await page.waitForFunction(() => document.querySelector('#count') && document.querySelector('#count').textContent !== 'Loading…');
   await seed(page);
-  await page.evaluate(l => { l === 'default' ? localStorage.removeItem('artistTracker.layout') : localStorage.setItem('artistTracker.layout', l); }, layout);
+  await page.evaluate(([l, st]) => { l === 'default' ? localStorage.removeItem('artistTracker.layout') : localStorage.setItem('artistTracker.layout', l); st === 'glass' ? localStorage.setItem('artistTracker.style', 'glass') : localStorage.removeItem('artistTracker.style'); }, [layout, style]);
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
   return { context, page };
@@ -145,9 +148,9 @@ async function openLayout(browser, layout, width) {
 
 (async () => {
   const browser = await chromium.launch();
-  for (const layout of LAYOUTS) for (const width of WIDTHS) {
-    const label = `${layout}@${width}px`;
-    const { context, page } = await openLayout(browser, layout, width);
+  for (const style of STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
+    const label = `${style} ${layout}@${width}px`;
+    const { context, page } = await openLayout(browser, layout, width, { style });
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     checkRows(label, layout, await page.evaluate(MEASURE), { feed: true });
     await page.evaluate("goTab('upcoming')");
@@ -174,6 +177,51 @@ async function openLayout(browser, layout, width) {
     ok(await newCount() === 3, 'Undo did not bring the New flags back');
     ok(await page.evaluate(() => document.querySelector('#newCount').textContent) === '3', 'the Music tab badge did not return to 3');
     await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Glass style: the switch works, big surfaces blur, release cards do not, and Standard gets nothing
+  {
+    const { context, page } = await openLayout(browser, 'default', 390);
+    const ok = makeCheck('glass style');
+    const look = () => page.evaluate(() => ({ style: document.documentElement.dataset.style || '', saved: localStorage.getItem('artistTracker.style'),
+      card: getComputedStyle(document.querySelector('.menu-card')).backdropFilter, row: getComputedStyle(document.querySelector('#feed .row')).backdropFilter,
+      glow: getComputedStyle(document.body, '::before').content, pressed: document.querySelector('[data-style-opt=glass]').getAttribute('aria-pressed') }));
+    await page.evaluate("goTab('menu')");
+    let v = await look();
+    ok(v.style === '' && v.card === 'none' && v.glow === 'none' && v.pressed === 'false', `Standard should be flat: ${JSON.stringify(v)}`);
+    await page.click('[data-style-opt=glass]');
+    v = await look();
+    ok(v.style === 'glass' && v.saved === 'glass' && v.pressed === 'true', `switching to Glass did not stick: ${JSON.stringify(v)}`);
+    ok(/blur/.test(v.card), `panels should blur in Glass (backdrop-filter is "${v.card}")`);
+    ok(v.row === 'none', `release cards must not blur (backdrop-filter is "${v.row}")`);
+    ok(v.glow !== 'none', 'Glass has no background glow');
+    await page.click('[data-style-opt=standard]');
+    v = await look();
+    ok(v.style === '' && v.saved === null && v.glow === 'none', `switching back to Standard left Glass behind: ${JSON.stringify(v)}`);
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Motion: rows new to the screen ease in, rows patched in place never do, and reduce-motion turns it all off
+  {
+    const { context, page } = await openLayout(browser, 'default', 390, { motion: true });
+    const ok = makeCheck('motion');
+    const anim = () => page.evaluate(() => { const w = document.querySelector('#feed .swipe'); return { cls: w.classList.contains('enter'), name: getComputedStyle(w).animationName }; });
+    await page.evaluate(() => { feedState.ids = new Set(); renderFeed(); });   // as if none of these rows had been on screen
+    let a = await anim();
+    ok(a.cls && a.name === 'rowIn', `rows new to the screen should ease in (${JSON.stringify(a)})`);
+    await page.evaluate(() => renderFeed());                                     // same rows again: they stay put
+    a = await anim();
+    ok(!a.cls, 'rows that were already on screen animated again on a re-render');
+    await page.waitForTimeout(900);
+    await page.evaluate(() => document.querySelector('#feed .swipe[data-new="1"] .badge.new').click());   // patched in place
+    await page.waitForFunction(() => document.querySelectorAll('#feed .badge.new').length === 2);
+    ok(await page.evaluate(() => !document.querySelector('#feed .swipe.enter')), 'a row patched in place animated (it should just change)');
+    await context.close();
+    const quiet = await openLayout(browser, 'default', 390);   // reduced motion
+    ok(await quiet.page.evaluate(() => getComputedStyle(document.querySelector('#feed .swipe')).animationName) === 'none', 'reduce-motion did not stop the animations');
+    await quiet.context.close();
     process.stdout.write('.');
   }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass'}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -326,7 +326,7 @@ body.profile-open header{margin-bottom:.7rem}
  .disco-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (prefers-reduced-motion:reduce){
- *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 button.badge{font-family:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;position:relative;z-index:1;touch-action:manipulation}
 button.badge.new::after{content:"";position:absolute;inset:-12px -8px}   /* invisible: grows the tap target to about 44px */
@@ -474,6 +474,73 @@ input::placeholder{color:var(--muted);opacity:1}
 }
 .suggest-chip:hover{border-color:var(--accent);color:var(--accent)}
 .ob-actions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
+/* ---- Motion (all of it stops under "reduce motion") ---- */
+@keyframes rowIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes panelIn{from{opacity:0;transform:translateY(6px)}}
+@keyframes dropIn{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+@keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
+/* Rows that are new to the screen ease in, a few at a time (--i is set by enter() in the script). Rows replaced in place never do. */
+.enter{animation:rowIn .42s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 30ms)}
+.tab-panel:not([hidden]){animation:panelIn .28s cubic-bezier(.2,.8,.2,1) backwards}
+#filterPanel:not([hidden]){animation:dropIn .24s cubic-bezier(.2,.8,.2,1) backwards}
+.toast:not([hidden]){animation:toastIn .32s cubic-bezier(.34,1.56,.64,1) backwards}
+.tab{transition:color .2s}
+.tab svg{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.tab.active svg{transform:translateY(-2px) scale(1.12)}
+.subtab{transition:color .2s,border-color .2s}
+#feed .row,#upcomingFeed .row{transition:border-color .15s,transform .35s cubic-bezier(.34,1.56,.64,1)}   /* springy press */
+
+/* ---- Glass style (Menu > Appearance > Style). Blur is limited to the few big surfaces; release cards are only tinted,
+   because blurring dozens of cards makes scrolling stutter. ---- */
+:root[data-style="glass"]{--glass:color-mix(in srgb,var(--card) 56%,transparent);--glass-edge:rgba(255,255,255,.7);--glass-shadow:0 8px 26px rgba(20,32,58,.10);--blur:blur(18px) saturate(170%)}
+@media (prefers-color-scheme:dark){
+ :root[data-style="glass"]:not([data-theme="light"]){--glass-edge:rgba(255,255,255,.10);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
+}
+:root[data-style="glass"][data-theme="dark"]{--glass-edge:rgba(255,255,255,.10);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
+:root[data-style="glass"] body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(60vmax 50vmax at 8% -8%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 62%),
+    radial-gradient(50vmax 45vmax at 100% 22%,color-mix(in srgb,var(--c-ep) 30%,transparent),transparent 62%),
+    radial-gradient(56vmax 50vmax at 28% 112%,color-mix(in srgb,var(--c-single) 28%,transparent),transparent 62%);
+}
+:root[data-style="glass"] .tabs,:root[data-style="glass"] .toast,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,
+:root[data-style="glass"] .artist-search,:root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,
+:root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding,
+:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,:root[data-style="glass"] .artist-library,
+:root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding{
+  background:var(--glass);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-edge),var(--glass-shadow)}
+:root[data-style="glass"] .tabs{background:color-mix(in srgb,var(--card) 60%,transparent);border-top-color:var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-edge),0 -6px 24px rgba(20,32,58,.08)}
+:root[data-style="glass"] .toast{background:color-mix(in srgb,var(--ink) 80%,transparent)}
+:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{
+  justify-self:start;background:color-mix(in srgb,var(--bg) 52%,transparent);border-radius:12px;padding:.35rem .75rem}
+:root[data-style="glass"] #feed .row,:root[data-style="glass"] #upcomingFeed .row{
+  background:var(--glass);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-edge),var(--glass-shadow)}
+:root[data-style="glass"][data-layout="condensed"] #feed .row,:root[data-style="glass"][data-layout="condensed"] #upcomingFeed .row{box-shadow:inset 0 1px 0 var(--glass-edge)}
+:root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty{background:var(--glass);border-color:var(--glass-edge)}
+:root[data-style="glass"] input[type=search],:root[data-style="glass"] select,:root[data-style="glass"] #filterBtn,:root[data-style="glass"] .stat,
+:root[data-style="glass"] .disco-group summary,:root[data-style="glass"] .chip{background:color-mix(in srgb,var(--card) 45%,transparent)}
+/* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
+@media (prefers-reduced-transparency:reduce){
+  :root[data-style="glass"] body::before{display:none}
+  :root[data-style="glass"] .tabs,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,
+  :root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding,
+  :root[data-style="glass"] #feed .row,:root[data-style="glass"] #upcomingFeed .row,:root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty{background:var(--card)!important}
+  :root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{background:var(--bg)!important}
+  :root[data-style="glass"] .toast{background:var(--ink)!important}
+  :root[data-style="glass"] .tabs,:root[data-style="glass"] .toast,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,
+  :root[data-style="glass"] .artist-search,:root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,
+  :root[data-style="glass"] .onboarding,:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root[data-style="glass"] body::before{display:none}
+  :root[data-style="glass"] .tabs,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,
+  :root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding,
+  :root[data-style="glass"] #feed .row,:root[data-style="glass"] #upcomingFeed .row,:root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty{background:var(--card)!important}
+  :root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{background:var(--bg)!important}
+  :root[data-style="glass"] .toast{background:var(--ink)!important}
+}
 </style>
 </head>
 <body>
@@ -562,6 +629,10 @@ input::placeholder{color:var(--muted);opacity:1}
           <div class="menu-row">
             <h3>App theme</h3><p class="panel-sub">Follow your device, or always use light or dark.</p>
             <div class="seg" role="group" aria-label="App theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button></div>
+          </div>
+          <div class="menu-row">
+            <h3>Style</h3><p class="panel-sub">Standard is the flat look. Glass adds frosted, see-through surfaces over a soft colored background. It switches to solid surfaces if your device asks for reduced transparency.</p>
+            <div class="seg" role="group" aria-label="Style"><button class="btn" type="button" data-style-opt="standard" aria-pressed="true">Standard</button><button class="btn" type="button" data-style-opt="glass" aria-pressed="false">Glass</button></div>
           </div>
           <div class="menu-row">
             <h3>App icon</h3><p class="panel-sub">Used when you add Artist Tracker to your Home Screen. To change the icon of a copy you already added, you have to remove it and add it again.</p>
@@ -1132,13 +1203,20 @@ function renderFeed() {
   // Draw the first `shown` rows (Past week group first, then the months). "Show more" appends the next batch to
   // this same list instead of rebuilding it, using the rows and header state kept in feedState.
   const rows = [...recentWeek, ...list];
+  const prevIds = feedState.ids;
   feedState = { rows, weekRows: new Set(recentWeek), grp: null, month: null, ids: new Set() };
-  drawFeedRows(feed, rows.slice(0, shown));
+  drawFeedRows(feed, rows.slice(0, shown), prevIds);
   appendMoreButton(feed);
 }
 let feedState = { rows: [], weekRows: new Set(), grp: null, month: null, ids: new Set() };
-function drawFeedRows(feed, batch) {
-  const st = feedState;
+// Rows that were not on screen before ease in (a few at a time); rows already shown, or patched in place, do not.
+function enter(node, i) {
+  node.classList.add('enter'); node.setAttribute('style', '--i:' + Math.min(i, 10));
+  node.addEventListener('animationend', () => { node.classList.remove('enter'); node.removeAttribute('style'); }, { once: true });
+  return node;
+}
+function drawFeedRows(feed, batch, prev) {
+  const st = feedState; let n = 0;
   for (const r of batch) {
     if (st.weekRows.has(r)) {
       const n = -daysUntil(r.release_date), g = n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : 'This week';
@@ -1152,7 +1230,8 @@ function drawFeedRows(feed, batch) {
       }
     }
     st.ids.add(r.collection_id);
-    feed.append(releaseRow(r));
+    const node = releaseRow(r);
+    feed.append(prev && prev.has(r.collection_id) ? node : enter(node, n++));
   }
 }
 function appendMoreButton(feed) {
@@ -1241,13 +1320,14 @@ function renderUpcoming() {
         : 'No announced releases right now. New ones show up after a check.'));
     return;
   }
+  const prevIds = upState.ids;
   upState = { list, month: null, ids: new Set(), more: null };
-  drawUpcomingRows(feed, list.slice(0, upcomingShown));
+  drawUpcomingRows(feed, list.slice(0, upcomingShown), prevIds);
   appendUpcomingMore(feed);
 }
 let upState = { list: [], month: null, ids: new Set(), more: null };
-function drawUpcomingRows(feed, batch) {
-  const st = upState;
+function drawUpcomingRows(feed, batch, prev) {
+  const st = upState; let n = 0;
   for (const r of batch) {
     const m = r.release_date.slice(0, 7);
     if (m !== st.month) {
@@ -1256,7 +1336,8 @@ function drawUpcomingRows(feed, batch) {
         .toLocaleString('en-US', { month: 'long', year: 'numeric' })));
     }
     st.ids.add(r.collection_id);
-    feed.append(releaseRow(r, { upcoming: true }));
+    const node = releaseRow(r, { upcoming: true });
+    feed.append(prev && prev.has(r.collection_id) ? node : enter(node, n++));
   }
 }
 function appendUpcomingMore(feed) {
@@ -1884,6 +1965,20 @@ document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('c
   applyTheme(mode);
 }));
 applyTheme(savedTheme());
+// Style: Standard (flat) or Glass. Like the theme, a device setting kept in localStorage; the <head> script applies it before first paint.
+const STYLE_KEY = 'artistTracker.style';
+function applyStyle(mode) {
+  const glass = mode === 'glass', root = document.documentElement;
+  if (root) { if (glass) root.dataset.style = 'glass'; else delete root.dataset.style; }
+  document.querySelectorAll('[data-style-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.styleOpt === (glass ? 'glass' : 'standard'))));
+}
+function savedStyle() { try { return localStorage.getItem(STYLE_KEY) === 'glass' ? 'glass' : 'standard'; } catch { return 'standard'; } }
+document.querySelectorAll('[data-style-opt]').forEach(b => b.addEventListener('click', () => {
+  const mode = b.dataset.styleOpt;
+  try { mode === 'glass' ? localStorage.setItem(STYLE_KEY, 'glass') : localStorage.removeItem(STYLE_KEY); } catch {}
+  applyStyle(mode);
+}));
+applyStyle(savedStyle());
 
 // Release layout: Default (card list), Condensed (compact list) or Grid (two per row, larger artwork).
 // Applies to Releases and Upcoming; the CSS does the work, keyed on <html data-layout>.
