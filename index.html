@@ -529,6 +529,9 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty{background:var(--glass);border-color:var(--glass-edge)}
 :root[data-style="glass"] input[type=search],:root[data-style="glass"] select,:root[data-style="glass"] #filterBtn,:root[data-style="glass"] .stat,
 :root[data-style="glass"] .disco-group summary,:root[data-style="glass"] .chip{background:color-mix(in srgb,var(--card) 45%,transparent)}
+/* Opaque status-bar strip (see detectSolidBar): the glow fades in below it instead of starting at the top edge. */
+:root[data-style="glass"][data-bar="solid"] body::before{
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 170px);mask-image:linear-gradient(to bottom,transparent 0,#000 170px)}
 /* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
 @media (prefers-reduced-transparency:reduce){
   body::after,:root[data-style="glass"] body::after{background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1995,6 +1998,19 @@ document.querySelectorAll('[data-style-opt]').forEach(b => b.addEventListener('c
   applyStyle(mode);
 }));
 applyStyle(savedStyle());
+// A Home Screen copy added before the translucent status bar setting existed (or a device that ignores it) keeps an opaque strip that
+// iOS paints above the page, in the page's plain background color. The page cannot draw there, so in that case Glass's glow fades out
+// toward the top edge and the strip and the page meet without a visible seam. (Standalone with a safe-area inset of 0 = opaque strip.)
+function detectSolidBar() {
+  try {
+    const standalone = navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);height:0;visibility:hidden';
+    document.body.append(probe); const inset = probe.getBoundingClientRect().top; probe.remove();
+    if (standalone && inset === 0) document.documentElement.dataset.bar = 'solid'; else delete document.documentElement.dataset.bar;
+  } catch {}
+}
+detectSolidBar(); addEventListener('pageshow', detectSolidBar);
 
 // Release layout: Default (card list), Condensed (compact list) or Grid (two per row, larger artwork).
 // Applies to Releases and Upcoming; the CSS does the work, keyed on <html data-layout>.

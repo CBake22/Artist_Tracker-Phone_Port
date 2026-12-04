@@ -249,6 +249,27 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
+  // ---- Opaque status-bar strip (an older Home Screen copy): Glass's glow must fade out at the top edge so no seam shows
+  for (const scheme of ['light', 'dark']) {
+    const ok = makeCheck(`opaque strip ${scheme}`);
+    const { context, page } = await openLayout(browser, 'default', 390, { style: 'glass', scheme });
+    await page.evaluate(() => { document.documentElement.dataset.bar = 'solid'; document.querySelector('.wrap').style.visibility = 'hidden'; });
+    await page.waitForTimeout(150);
+    const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 260 } })).toString('base64');
+    const px = await page.evaluate(async b64 => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3);
+      const hex = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+      return { top: at(40, 1), deep: at(40, 230), bg: [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) };
+    }, shot);
+    const gap = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+    ok(gap(px.top, px.bg) <= 6, `the top edge is rgb ${px.top}, not the plain page color ${px.bg}: a seam would show against the solid status strip`);
+    ok(gap(px.deep, px.bg) >= 12, `the glow never appears below the fade (rgb ${px.deep})`);
+    await context.close();
+    process.stdout.write('.');
+  }
+
   // ---- Motion: rows new to the screen ease in, rows patched in place never do, and reduce-motion turns it all off
   {
     const { context, page } = await openLayout(browser, 'default', 390, { motion: true });
