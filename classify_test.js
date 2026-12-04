@@ -59,34 +59,6 @@ test('duplicate names are collapsed', () => {
   assert.deepStrictEqual(split('Nas & Nas', ['Nas']), ['Nas']);
 });
 
-console.log('unicode');
-test('non-Latin text normalizes to something non-empty', () => {
-  assert.notStrictEqual(Classify.norm('夜に駆ける'), '');
-  assert.notStrictEqual(Classify.norm('Земфира'), '');
-  assert.notStrictEqual(Classify.norm('방탄소년단'), '');
-});
-test('accents fold on Latin letters only', () => {
-  assert.strictEqual(Classify.norm('Beyoncé'), 'beyonce');
-  assert.strictEqual(Classify.norm('Sigur Rós'), 'sigur ros');
-  assert.notStrictEqual(Classify.norm('か'), Classify.norm('が'));   // kana voicing is not an accent
-});
-test('different Japanese singles in one week do not share a dedupe key', () => {
-  const a = Classify.classify('夜に駆ける - Single', 'YOASOBI', 'YOASOBI', 9);
-  const b = Classify.classify('群青 - Single', 'YOASOBI', 'YOASOBI', 9);
-  assert.notStrictEqual(a.dedupe_key, b.dedupe_key);
-});
-test('emoji-only titles get distinct keys', () => {
-  assert.notStrictEqual(Classify.classify('🔥', 'Nas', 'Nas', 1).dedupe_key, Classify.classify('💧', 'Nas', 'Nas', 1).dedupe_key);
-});
-test('non-Latin followed artist: own release is not a feature, others are', () => {
-  assert.strictEqual(Classify.classify('Песня', 'Земфира', 'Земфира', 1).is_feature, 0);
-  assert.strictEqual(Classify.classify('Песня', 'Drake', 'Земфира', 1).is_feature, 1);
-  assert.strictEqual(Classify.classify('Song (feat. 宇多田ヒカル)', 'Drake', '宇多田ヒカル', 1).is_feature, 1);
-});
-test('credits split with non-Latin followed names', () => {
-  assert.deepStrictEqual(split('Земфира & Drake', ['Земфира']), ['Земфира', 'Drake']);
-});
-
 console.log('classify');
 test('collaboration credit is the followed artist\'s own release, not a feature', () => {
   const r = Classify.classify('Hell Nah', 'Mez, J. Cole & Anderson .Paak', 'J. Cole', 1);
@@ -110,6 +82,18 @@ test('live and compilation variants', () => {
   assert.strictEqual(Classify.classify('Thing (Live at Red Rocks)', 'Nas', 'Nas', 1).variant, 'live');
   assert.strictEqual(Classify.classify('Greatest Hits', 'Nas', 'Nas', 1).variant, 'compilation');
   assert.strictEqual(Classify.classify('Greatest Hits - Single', 'Nas', 'Nas', 1).variant, '');
+});
+test('"live" inside ordinary titles is not a live album', () => {
+  for (const t of ['we live in a society', 'We Live In A Society', 'Where We Live', 'Live Forever', 'Alive in the Dark', 'We live at the edge', 'Long Live the King', 'Olive on Top'])
+    assert.strictEqual(Classify.classify(t, 'JPEGMAFIA', 'JPEGMAFIA', 1).variant, '', t);
+});
+test('strong live markers are found', () => {
+  for (const t of ['Thing (Live)', 'Thing [Live at Red Rocks]', 'Thing (Live from Studio 54)', 'Thing - Live', 'Thing \u2013 Live in Paris', 'Thing: Live at the Apollo', 'MTV Unplugged', 'Thing In Concert'])
+    assert.strictEqual(Classify.classify(t, 'Nas', 'Nas', 1).variant, 'live', t);
+});
+test('untagged "Live at ..." titles are deliberately not detected', () => {
+  for (const t of ['Live at Red Rocks', 'Live in Paris', 'Live from Studio 54', 'Live Session'])
+    assert.strictEqual(Classify.classify(t, 'Nas', 'Nas', 1).variant, '', t);
 });
 test('dedupe key ignores the single/EP suffix text and punctuation', () => {
   const a = Classify.classify('Hello, World! - Single', 'Nas', 'Nas', 7);

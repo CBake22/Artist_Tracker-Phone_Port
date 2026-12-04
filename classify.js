@@ -1,9 +1,11 @@
 // Port of Classify.py: pure rules, no network, no storage.
 const Classify = (() => {
-  const VERSION = 11, RECENT_DAYS = 30, NEW_FLAG_DAYS = 7, DUP_DAYS = 7;
+  const VERSION = 13, RECENT_DAYS = 30, NEW_FLAG_DAYS = 7, DUP_DAYS = 7;
   const SUFFIX = /\s-\s(single|ep)$/i;
   const FEAT = /[\(\[]\s*(?:feat\.?|featuring|ft\.?|with)\s+([^\)\]]+)[\)\]]/gi;
-  const LIVE = /[\(\[]\s*live\b|\s-\s*live\b|\blive\s+(?:at|in|from|on|session|sessions)\b|\bunplugged\b|\bin concert\b/i;
+  // Only strong markers count: "Live" in brackets, after a dash or colon, plus "unplugged" and "in concert". A bare
+  // "live at/in/on/from" is ordinary English ("we live in a society"), so a plain "Live at Red Rocks" is not detected.
+  const LIVE = /[\(\[]\s*live\b|(?:\s[-\u2013\u2014]|:)\s*live\b|\bunplugged\b|\bin concert\b/i;
   const COMP = /\b(?:greatest hits|best of|the essentials?|anthology|the collection|very best|retrospective|b-sides)\b/i;
 
   // Letters and digits of every script are kept (Japanese, Korean, Cyrillic... must not normalize to ''),
