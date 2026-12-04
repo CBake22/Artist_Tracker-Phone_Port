@@ -190,26 +190,27 @@ a.hist-title:hover{color:var(--accent)}
 .info{min-width:0}
 .row .title{display:flex;align-items:flex-start;gap:.4rem;min-width:0}
 .title-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-.flags{display:flex;align-items:center;justify-content:center;flex:none;gap:.3rem;min-height:1.22rem}
+:root{--flag-h:calc(.68rem * 1.3 + .2rem + 2px)}   /* height of the NEW pill; the favorite star is drawn at the same height */
+.flags{display:flex;align-items:center;justify-content:center;flex:none;gap:.3rem;min-height:var(--flag-h)}
 /* Default: the date column is as tall as the artwork. Flags (star, New) on top, centered over the date number;
    the date number and weekday in the middle; the type pill at the bottom, centered under the weekday. */
-:root:not([data-layout]) :is(#feed,#upcomingFeed) .row .day{display:flex;flex-direction:column;align-items:center;width:3.65rem;height:var(--dart);text-align:center}
-:root:not([data-layout]) .row .day .flags{min-height:.9rem}   /* the row is reserved even with no flag, so the date never moves up */
+:root:not([data-layout]) :is(#feed,#upcomingFeed) .row .day{display:flex;flex-direction:column;align-items:center;width:4.6rem;height:var(--dart);text-align:center}
+:root:not([data-layout]) .row .day .flags{min-height:var(--flag-h)}   /* the row is reserved even with no flag, so the date never moves up */
 :root:not([data-layout]) .row .day .slot:empty{display:none}
 :root:not([data-layout]) .row .day .dnum{margin-top:auto}
 :root:not([data-layout]) .row .day small{margin-top:.2rem}
 :root:not([data-layout]) .row .day .pill{margin:auto 0 0}
 /* Condensed: a fixed right-hand column. Flags are always its first row and the type pill its second, centered on
    each other, whatever the title and credits do. The column is as tall as the card, so wrapping never moves it. */
-:root[data-layout="condensed"] .row .side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;width:3.65rem}
-:root[data-layout="condensed"] .row .side .flags{min-height:.9rem}   /* the row is reserved even with no flag, so the pill never moves up */
+:root[data-layout="condensed"] .row .side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;width:4.6rem}
+:root[data-layout="condensed"] .row .side .flags{min-height:var(--flag-h)}   /* the row is reserved even with no flag, so the pill never moves up */
 :root[data-layout="condensed"] .row .side .slot:empty{display:none}  /* an empty slot takes no room, so a lone star or dot is truly centered */
 :root[data-layout="condensed"] .row .side .pill{margin:0}
 .slot{display:inline-flex;align-items:center;justify-content:center}
-.slot.fav{width:.7rem}
-.slot.new{width:.7rem}
+.slot.fav{width:var(--flag-h)}
+.slot.new{width:auto}
 .slot .badge{margin:0}
-.flag-star{display:block;width:.7rem;height:.7rem;background:var(--gold);clip-path:polygon(50% 0%,61.8% 33.8%,97.6% 34.5%,69% 56.2%,79.4% 90.5%,50% 70%,20.6% 90.5%,31% 56.2%,2.4% 34.5%,38.2% 33.8%)}   /* a star the size of the New dot */
+.flag-star{display:block;width:var(--flag-h);height:var(--flag-h);background:var(--gold);clip-path:polygon(50% 0%,61.8% 33.8%,97.6% 34.5%,69% 56.2%,79.4% 90.5%,50% 70%,20.6% 90.5%,31% 56.2%,2.4% 34.5%,38.2% 33.8%)}   /* a star the size of the New dot */
 .row .meta{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
 .row .meta.when{display:block;margin-top:.1rem}
 .credits{flex:1 1 auto;min-width:0}
@@ -252,7 +253,7 @@ a.hist-title:hover{color:var(--accent)}
   font-size:.95rem;font-weight:750;letter-spacing:-.015em;margin:1.15rem 0 .2rem;padding:.35rem 0;background:var(--bg);
 }
 #feed .row,#upcomingFeed .row{
-  --dart:92px;display:grid;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.85rem;align-items:center;min-width:0;padding:.85rem;
+  --dart:92px;display:grid;grid-template-columns:4.6rem var(--dart) minmax(0,1fr);gap:.85rem;align-items:center;min-width:0;padding:.85rem;
   contain-intrinsic-size:auto calc(var(--dart) + 1.7rem + 2px);   /* artwork + padding + border = the real card height */
   background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
   transition:border-color .15s,transform .15s;
@@ -304,7 +305,7 @@ body.profile-open header{margin-bottom:.7rem}
 @media (max-width:700px){
  .artist-menu-grid{grid-template-columns:minmax(0,1fr);gap:.8rem}
  #feed,#upcomingFeed{grid-template-columns:minmax(0,1fr);row-gap:.45rem}
- #feed .row,#upcomingFeed .row{--dart:88px;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.8rem;padding:.75rem;contain-intrinsic-size:auto calc(var(--dart) + 1.5rem + 2px)}
+ #feed .row,#upcomingFeed .row{--dart:88px;grid-template-columns:4.6rem var(--dart) minmax(0,1fr);gap:.8rem;padding:.75rem;contain-intrinsic-size:auto calc(var(--dart) + 1.5rem + 2px)}
  .period-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
  .period-field{min-width:0}
  .profile-head{grid-template-columns:84px minmax(0,1fr);gap:.8rem;padding:.8rem;margin:.35rem 0 .9rem}
@@ -321,7 +322,7 @@ body.profile-open header{margin-bottom:.7rem}
  header{gap:.5rem}
  h1{font-size:1.55rem}
  #checkBtn{padding:.55rem .7rem;font-size:.85rem}
- #feed .row,#upcomingFeed .row{--dart:80px;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.65rem;padding:.65rem;contain-intrinsic-size:auto calc(var(--dart) + 1.3rem + 2px)}
+ #feed .row,#upcomingFeed .row{--dart:84px;grid-template-columns:4.6rem var(--dart) minmax(0,1fr);gap:.65rem;padding:.65rem;contain-intrinsic-size:auto calc(var(--dart) + 1.3rem + 2px)}
  .disco-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (prefers-reduced-motion:reduce){
@@ -329,9 +330,8 @@ body.profile-open header{margin-bottom:.7rem}
 }
 button.badge{font-family:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;position:relative;z-index:1;touch-action:manipulation}
 button.badge.new::after{content:"";position:absolute;inset:-12px -8px}   /* invisible: grows the tap target to about 44px */
-/* New is a blue dot in every layout; it sits in the flags cell with the favorite star. */
-.flags .badge.new{width:.7rem;height:.7rem;padding:0;gap:0;font-size:0;line-height:0;border-radius:50%}
-.flags .badge.new::after{inset:-17px -14px}   /* invisible: grows the tap target */
+/* New is a pill beside the favorite star (same height). Grid on phones has no room for it and uses a dot and a small star. */
+.flags .badge.new{height:var(--flag-h);box-sizing:border-box;padding:0 .5rem}   /* the New pill is the reference height */
 button.badge.new:hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink))}
 .filter-bar[hidden]{display:none}
 input[type=search],select,.btn.quiet,.favorite-btn,#filterBtn{border-color:var(--line-strong)}
@@ -384,7 +384,7 @@ input::placeholder{color:var(--muted);opacity:1}
 /* ---- Release layouts (Menu > Release format > Layout). Default is the card list defined above. ---- */
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed){row-gap:.3rem}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .month{margin-top:.8rem}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .row{grid-template-columns:2.1rem 46px minmax(0,1fr) 3.65rem;gap:.6rem;padding:.4rem .65rem;border-radius:10px;box-shadow:none;contain-intrinsic-size:auto 61px}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .row{grid-template-columns:2.1rem 46px minmax(0,1fr) 4.6rem;gap:.6rem;padding:.4rem .65rem;border-radius:10px;box-shadow:none;contain-intrinsic-size:auto 61px}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .row-link{border-radius:10px}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .day{font-size:1.2rem}
 :root[data-layout="condensed"] :is(#feed,#upcomingFeed) .day small{font-size:.5rem;margin-top:.1rem}
@@ -434,6 +434,12 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-layout="grid"] .strip .pill{flex:none;margin:0}
 :root[data-layout="grid"] .strip .flags{margin-left:0;min-height:0;gap:.3rem}
 :root[data-layout="grid"] .strip .slot:empty{display:none}   /* an empty flag cell takes no room, so the row stays tight */
+@media (max-width:700px){
+  :root[data-layout="grid"] .flags .badge.new{width:.7rem;height:.7rem;padding:0;gap:0;font-size:0;line-height:0;border-radius:50%}
+  :root[data-layout="grid"] .flags .badge.new::after{inset:-17px -14px}   /* invisible: grows the tap target */
+  :root[data-layout="grid"] .flag-star{width:.7rem;height:.7rem}
+  :root[data-layout="grid"] .slot.fav,:root[data-layout="grid"] .slot.new{width:.7rem}
+}
 /* ---- Check progress ---- */
 .progress{margin:0 0 .9rem}
 .progress[hidden]{display:none}
