@@ -130,9 +130,9 @@ function checkRows(label, layout, data, { feed }) {
   for (const r of plain) if (r.placeholder) ok(near(r.placeholder, natural, layout === 'grid' ? 15 : 3), `${r.title.slice(0, 24)}: placeholder ${f(r.placeholder)}px vs real ${f(natural)}px`);
 }
 
-async function openLayout(browser, layout, width, { style = 'standard', motion = false } = {}) {
+async function openLayout(browser, layout, width, { style = 'standard', motion = false, scheme = 'light' } = {}) {
   // Motion is off for the geometry checks (an easing-in row is measured mid-animation otherwise).
-  const context = await browser.newContext({ viewport: { width, height: 3000 }, reducedMotion: motion ? 'no-preference' : 'reduce' });
+  const context = await browser.newContext({ viewport: { width, height: 3000 }, reducedMotion: motion ? 'no-preference' : 'reduce', colorScheme: scheme });
   await context.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());   // offline: no fonts, no Apple
   const page = await context.newPage();
   const label = `${style} ${layout}@${width}`;
@@ -199,6 +199,35 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     await page.click('[data-style-opt=standard]');
     v = await look();
     ok(v.style === '' && v.saved === null && v.glow === 'none', `switching back to Standard left Glass behind: ${JSON.stringify(v)}`);
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Status bar / Dynamic Island strip: with a notch (safe-area inset), the top of the page must look like the rest of it.
+  // The pull-to-refresh bar once painted a solid strip there, hiding Glass's background glow. Compares a pixel inside the
+  // strip (where that bar sat) with one just below it, on the bare background.
+  for (const style of STYLES) for (const scheme of ['light', 'dark']) {
+    const ok = makeCheck(`top strip ${style}/${scheme}`);
+    const { context, page } = await openLayout(browser, 'default', 390, { style, scheme });
+    const cdp = await context.newCDPSession(page);
+    try { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59 } }); }
+    catch (e) { console.log('\n  (skipped: this Chromium cannot emulate a notch)'); await context.close(); break; }
+    await page.evaluate(() => { document.querySelector('.wrap').style.visibility = 'hidden'; });   // only the background (and anything painted over it) is left
+    await page.waitForTimeout(150);
+    const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 120 } })).toString('base64');
+    const px = await page.evaluate(async b64 => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3);
+      const hex = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), bg = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+      return { inside: at(40, 40), below: at(40, 66), bg, pull: getComputedStyle(document.querySelector('.ptr')).opacity };
+    }, shot);
+    const diff = Math.max(...px.inside.map((v, i) => Math.abs(v - px.below[i])));
+    ok(px.pull === '0', `the pull-to-refresh bar is visible while idle (opacity ${px.pull})`);
+    const glow = Math.max(...px.below.map((v, i) => Math.abs(v - px.bg[i])));
+    if (style === 'glass') ok(glow >= 15, `Glass's background glow is not visible (rgb ${px.below} vs plain ${px.bg})`);
+    else ok(glow <= 2, `Standard should be a flat color (rgb ${px.below} vs ${px.bg})`);
+    ok(diff <= 20, `the strip by the status bar differs from the page below it by ${diff} (rgb ${px.inside} vs ${px.below})`);
     await context.close();
     process.stdout.write('.');
   }

@@ -7,7 +7,8 @@
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#2F4BFF">
+<meta name="theme-color" content="#ECEFF3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1218" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tracker">
@@ -217,8 +218,8 @@ a.hist-title:hover{color:var(--accent)}
 .row .meta .pill{flex:none;margin:0}
 .ptr{
   position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:30;padding:.6rem;text-align:center;
-  font-size:.85rem;color:var(--muted);background:var(--bg);transform:translateY(-100%);transition:transform .2s;
-  pointer-events:none;
+  font-size:.85rem;color:var(--muted);background:var(--bg);transform:translateY(-100%);transition:transform .2s,opacity .2s;
+  pointer-events:none;opacity:0;   /* idle: invisible. Its box ends at the safe-area edge, so it used to paint a solid strip over the status bar / Dynamic Island area, hiding Glass's background there */
 }
 .tbadge{
   position:absolute;top:.25rem;left:calc(50% + .55rem);min-width:1.1rem;padding:0 .3rem;border-radius:99px;
@@ -1898,13 +1899,13 @@ setInterval(refreshUpdated, 60000);
   addEventListener('touchmove', e => {
     if (y0 === null) return;
     dy = Math.max(0, e.touches[0].clientY - y0);
-    bar.style.transition = 'none';
+    bar.style.transition = 'none'; bar.style.opacity = dy > 8 ? '1' : '';
     bar.style.transform = `translateY(calc(-100% + ${Math.min(dy / 2, 60)}px))`;
     bar.textContent = dy > 110 ? '↑ Release to check' : '↓ Pull to check for new releases';
   }, { passive: true });
   addEventListener('touchend', () => {
     const go = y0 !== null && dy > 110;
-    bar.style.transition = ''; bar.style.transform = ''; y0 = null; dy = 0;
+    bar.style.transition = ''; bar.style.transform = ''; bar.style.opacity = ''; y0 = null; dy = 0;
     if (go && !$('#checkBtn').disabled) $('#checkBtn').click();
   });
 })();
@@ -1957,6 +1958,12 @@ function applyTheme(mode) {
   const forced = mode === 'light' || mode === 'dark', root = document.documentElement;
   if (root) { if (forced) root.dataset.theme = mode; else delete root.dataset.theme; }
   document.querySelectorAll('[data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === (forced ? mode : 'system'))));
+  // Browser/status-bar color: follow the device by default, or the page's own choice when Light or Dark is forced.
+  const bg = { light: '#ECEFF3', dark: '#0F1218' };
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+    const own = /dark/.test(m.getAttribute('media') || '') ? 'dark' : 'light';
+    m.setAttribute('content', bg[forced ? mode : own]);
+  });
 }
 function savedTheme() { try { return localStorage.getItem(THEME_KEY) || 'system'; } catch { return 'system'; } }
 document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('click', () => {
