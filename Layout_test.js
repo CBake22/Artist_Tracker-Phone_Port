@@ -357,15 +357,19 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
   {
     const ok = makeCheck('cover glow');
     const { context, page } = await openLayout(browser, 'default', 390, { style: 'glass', art: true, height: 700, motion: true });
-    const glowImage = () => page.evaluate(() => { const on = document.querySelector('#glowArt .glow-layer.on'); return on ? on.style.backgroundImage : ''; });
-    await page.waitForFunction(() => document.querySelector('#glowArt .glow-layer.on'), null, { timeout: 4000 }).catch(() => {});
-    const first = await glowImage();
-    ok(/data:image\/svg/.test(first), `no cover glow at the top of the feed (${first.slice(0, 40)})`);
-    await page.waitForTimeout(1200);
-    const look = await page.evaluate(() => { const cs = getComputedStyle(document.querySelector('#glowArt .glow-layer.on')); return { op: parseFloat(cs.opacity), filter: cs.filter }; });
-    ok(look.op > 0.15 && /blur/.test(look.filter), `the glow is not visible or not blurred (opacity ${look.op}, filter ${look.filter})`);
+    const shown = () => page.evaluate(() => ({ url: glowState.url, on: document.querySelectorAll('#glowArt .glow-layer.on').length }));
+    await page.waitForFunction(() => glowState.url, null, { timeout: 4000 }).catch(() => {});
+    const first = await shown();
+    ok(/data:image\/svg/.test(first.url) && first.on === 1, `no cover glow at the top of the feed (${JSON.stringify(first).slice(0, 80)})`);
+    await page.waitForTimeout(1000);
+    const look = await page.evaluate(() => { const on = document.querySelector('#glowArt .glow-layer.on'), cs = getComputedStyle(on), art = getComputedStyle(document.querySelector('#glowArt'));
+      return { op: parseFloat(cs.opacity), tag: on.tagName, size: on.width + 'x' + on.height, filter: cs.filter, willChange: cs.willChange, mask: art.maskImage + art.webkitMaskImage }; });
+    ok(look.op > 0.15, `the glow is not visible (opacity ${look.op})`);
+    ok(look.tag === 'CANVAS' && look.size === '40x40', `the glow layer is ${look.tag} ${look.size}, not a tiny canvas`);
+    ok(look.filter === 'none' && !/gradient|url/.test(look.mask), `the glow uses a filter or a mask (filter ${look.filter}, mask ${look.mask}): these are what made scrolling choppy`);
+    ok(/opacity/.test(look.willChange), `the glow layers are not promoted for opacity fades (will-change ${look.willChange})`);
     await page.evaluate(() => window.scrollTo(0, 520));
-    await page.waitForFunction(first => { const on = document.querySelector('#glowArt .glow-layer.on'); return on && on.style.backgroundImage !== first; }, first, { timeout: 3000 })
+    await page.waitForFunction(first => glowState.url !== first, first.url, { timeout: 3000 })
       .catch(() => failures.push('cover glow: the glow did not change after scrolling to a different cover'));
     checks++;
     await page.evaluate(() => applyStyle('standard')); await page.waitForTimeout(150);
@@ -373,6 +377,36 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     await page.evaluate(() => applyStyle('glass')); await page.waitForTimeout(200);
     await page.evaluate("goTab('artists')"); await page.waitForTimeout(200);
     ok(await page.evaluate(() => document.querySelectorAll('#glowArt .glow-layer.on').length === 0), 'the cover glow stays on the Artists tab');
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Smooth while scrolling fast: a flick across many covers must not make the glow flicker or do heavy work
+  {
+    const ok = makeCheck('glow while scrolling fast');
+    const { context, page } = await openLayout(browser, 'default', 390, { style: 'glass', art: true, height: 700, motion: true });
+    await page.waitForFunction(() => glowState.url, null, { timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(1000);
+    const r = await page.evaluate(() => new Promise(done => {
+      const hits = { n: 0 }; const orig = document.elementFromPoint.bind(document);
+      document.elementFromPoint = (x, y) => { hits.n++; return orig(x, y); };
+      let maxOn = 0; const t0 = performance.now(), swaps0 = glowState.swaps, times0 = glowState.times.length, frames = [];
+      const max = document.documentElement.scrollHeight - innerHeight; let last = t0;
+      const tick = now => {
+        frames.push(now - last); last = now;
+        window.scrollTo(0, Math.round((0.5 + 0.5 * Math.sin((now - t0) / 140)) * max));   // sweeps the whole feed about 4 times a second
+        maxOn = Math.max(maxOn, document.querySelectorAll('#glowArt .glow-layer.on').length);
+        if (now - t0 < 2400) requestAnimationFrame(tick);
+        else done({ swaps: glowState.swaps - swaps0, times: glowState.times.slice(times0), probes: hits.n, maxOn, frames: frames.length, worst: Math.max(...frames.slice(1)) });
+      };
+      requestAnimationFrame(tick);
+    }));
+    ok(r.swaps <= 3, `the glow changed ${r.swaps} times in 2.4 s of fast scrolling (it should change at most about once every 0.9 s)`);
+    for (let i = 1; i < r.times.length; i++) ok(r.times[i] - r.times[i - 1] >= 850, `two glow changes ${Math.round(r.times[i] - r.times[i - 1])} ms apart: the first fade had not finished`);
+    ok(r.maxOn <= 1, `${r.maxOn} glow layers were fully on at once during a swap`);
+    ok(r.probes <= 12 * (2400 / 120 + 2), `${r.probes} hit tests while scrolling: the card lookup is running on every frame`);
+    ok(r.frames > 10, `only ${r.frames} frames ran`);
+    console.log(`\n  (fast scroll in headless Chromium: ${r.swaps} glow changes, ${r.probes} hit tests, ${r.frames} frames, slowest frame ${Math.round(r.worst)} ms)`);
     await context.close();
     process.stdout.write('.');
   }

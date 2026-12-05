@@ -537,12 +537,15 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 170px);mask-image:linear-gradient(to bottom,transparent 0,#000 170px)}
 
 /* ---- Glass: cover-driven glow and the sliding tab pill ---- */
-.glow-art{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
-  -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.4) 0,#000 240px);mask-image:linear-gradient(to bottom,rgba(0,0,0,.4) 0,#000 240px)}
+.glow-art{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 :root[data-style="glass"] .glow-art{display:block}
-.glow-layer{position:absolute;inset:-25%;background-size:cover;background-position:center;filter:blur(54px) saturate(1.7);opacity:0;transition:opacity 1s ease;transform:translateZ(0)}
-.glow-layer.on{opacity:var(--glow-op,.46)}
-:root[data-style="glass"][data-bar="solid"] .glow-art{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 170px);mask-image:linear-gradient(to bottom,transparent 0,#000 170px)}
+/* Smooth by construction: each layer is a 40x40 canvas holding a softened copy of the cover, stretched over the screen (the browser's own
+   upscaling is the blur), and a swap is nothing but an opacity change. No filter, no mask, no huge blurred layer to redraw while you scroll. */
+.glow-layer{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s ease;will-change:opacity}
+.glow-layer.on{opacity:var(--glow-op,.24)}
+/* Quieter behind the header, where the small gray text sits directly on the glow (a veil in the page color, not a mask) */
+.glow-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 60%,transparent) 0,transparent 240px)}
+:root[data-style="glass"][data-bar="solid"] .glow-art::after{background:linear-gradient(to bottom,var(--bg) 0,transparent 170px)}
 .tab-pill{display:none;position:absolute;left:0;top:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));width:var(--pill-w,0);transform:translateX(var(--pill-x,0));
   border-radius:18px;pointer-events:none;background:color-mix(in srgb,var(--accent) 13%,transparent);
   border:1px solid color-mix(in srgb,var(--accent) 28%,var(--glass-edge,transparent));
@@ -626,7 +629,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 </style>
 </head>
 <body>
-<div class="glow-art" id="glowArt" aria-hidden="true"><div class="glow-layer"></div><div class="glow-layer"></div></div>
+<div class="glow-art" id="glowArt" aria-hidden="true"><canvas class="glow-layer" width="40" height="40"></canvas><canvas class="glow-layer" width="40" height="40"></canvas></div>
 <div class="wrap">
   <header><div><h1>Artist Tracker</h1><p class="sub" id="count">Loading…</p><p class="sub updated" id="updated"></p></div><button class="btn primary" id="checkBtn" type="button" aria-label="Check for new releases">↻ Check</button></header>
   <nav class="tabs" aria-label="Main navigation" role="tablist">
@@ -1628,31 +1631,66 @@ function placeTabPill() {
     if (pill.classList.contains('off')) { pill.style.transition = 'none'; pill.classList.remove('off'); void pill.offsetWidth; pill.style.transition = ''; }   // appears in place; only moves between tabs animate
   } catch {}
 }
-// ---- Glass: the background glow takes its color from the cover art near the top of the feed, and crossfades as you scroll
-const glowState = { url: '', active: 0, queued: false };
-function setGlow(url) {
+// ---- Glass: the background glow takes its color from the cover near the top of the feed and crossfades as you scroll.
+// Built to stay smooth while scrolling fast: the cover is softened once into a tiny canvas (the stretch to full screen is the blur), a swap is only
+// an opacity crossfade, the card under the focal point is looked up at most every 120 ms, and the glow changes at most once every 0.9 s, so a
+// fade has finished before the next one starts and a quick flick across many covers does not flicker.
+const GLOW_EVAL_MS = 120, GLOW_MIN_GAP = 900;
+const glowState = { url: '', active: 0, queued: false, timer: 0, evalAt: -1e9, last: -1e9, swaps: 0, times: [] };
+function drawSoft(img, canvas) {   // reduce in halves so every source pixel is averaged in (a single big downscale would skip most of them)
+  const T = canvas.width; let src = img, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  while (w / 2 > T && h / 2 > T) {
+    w = Math.round(w / 2); h = Math.round(h / 2);
+    const step = document.createElement('canvas'); step.width = w; step.height = h;
+    const sg = step.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(src, 0, 0, w, h); src = step;
+  }
+  const g = canvas.getContext('2d'); g.clearRect(0, 0, T, T); g.imageSmoothingQuality = 'high';
+  if ('filter' in g) g.filter = 'saturate(165%)';   // richer color where the browser supports it (not Safari); harmless elsewhere
+  g.drawImage(src, 0, 0, T, T);
+}
+function commitGlow(want) {   // want: {url, img} to show that cover, or '' to fade the glow out
   const layers = document.querySelectorAll('#glowArt .glow-layer');
-  if (layers.length < 2 || url === glowState.url) return;
-  glowState.url = url;
-  const cur = layers[glowState.active], next = layers[1 - glowState.active];
-  if (url) { next.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`; next.classList.add('on'); glowState.active = 1 - glowState.active; }
-  cur.classList.remove('on');
+  if (layers.length < 2) return;
+  const cur = layers[glowState.active];
+  if (!want) { cur.classList.remove('on'); glowState.url = ''; glowState.last = performance.now(); return; }   // (the next glow still waits for this fade to finish)
+  const next = layers[1 - glowState.active];
+  drawSoft(want.img, next);
+  next.classList.add('on'); cur.classList.remove('on');
+  glowState.active = 1 - glowState.active; glowState.url = want.url; glowState.swaps++;
+  glowState.last = (typeof performance !== 'undefined' ? performance.now() : 0); glowState.times.push(glowState.last);
+}
+function pickGlow() {   // the cover to show now: {url, img}; '' for none; null to keep what is showing
+  const root = document.documentElement;
+  if (!root || root.dataset.style !== 'glass' || (activeView !== 'tracker' && activeView !== 'upcoming')) return '';
+  const feed = activeView === 'upcoming' ? '#upcomingFeed' : '#feed';
+  let row = null;
+  probe: for (const fy of [.28, .33, .23, .38]) for (const fx of [.5, .25, .75]) {   // the card under a point near the top of the screen; more probes get past the gaps between cards
+    const hit = document.elementFromPoint(innerWidth * fx, innerHeight * fy);
+    row = hit && hit.closest ? hit.closest(feed + ' .row') : null;
+    if (row) break probe;
+  }
+  if (!row && scrollY < 300) row = document.querySelector(feed + ' .row');   // at the top of the page the header is there: use the first card
+  if (!row) return null;
+  const img = row.querySelector('img.art');
+  if (!img) return '';   // a card with no artwork has no cover to borrow
+  if (!img.complete || !img.naturalWidth) { img.addEventListener('load', scheduleGlow, { once: true }); return null; }   // not loaded yet: try again when it is
+  return { url: img.currentSrc || img.src, img };
 }
 function updateGlow() {
   glowState.queued = false;
   try {
-    const root = document.documentElement;
-    if (!root || root.dataset.style !== 'glass' || (activeView !== 'tracker' && activeView !== 'upcoming')) { setGlow(''); return; }
-    const feed = activeView === 'upcoming' ? '#upcomingFeed' : '#feed';
-    let row = null;
-    probe: for (const fy of [.28, .33, .23, .38]) for (const fx of [.5, .25, .75]) {   // the card under a point near the top of the screen; more probes get past the gaps between cards
-      const hit = document.elementFromPoint(innerWidth * fx, innerHeight * fy);
-      row = hit && hit.closest ? hit.closest(feed + ' .row') : null;
-      if (row) break probe;
-    }
-    if (!row && scrollY < 300) row = document.querySelector(feed + ' .row');   // at the top of the page the header is there: use the first card
-    const img = row && row.querySelector('img.art');
-    if (img) setGlow(img.currentSrc || img.src); else if (row) setGlow('');   // a card with no artwork has no cover to borrow
+    const now = performance.now();
+    const rearm = ms => { if (!glowState.timer) glowState.timer = setTimeout(() => { glowState.timer = 0; updateGlow(); }, Math.max(16, ms)); };
+    const evalWait = GLOW_EVAL_MS - (now - glowState.evalAt);
+    if (evalWait > 0) { rearm(evalWait); return; }   // looked a moment ago: look again shortly, not on every scroll frame
+    glowState.evalAt = now;
+    const want = pickGlow();
+    if (want === null) return;
+    if (!want) { if (glowState.url) commitGlow(''); return; }   // fading out (tab or style change) is never held back
+    if (want.url === glowState.url) return;
+    const gapWait = GLOW_MIN_GAP - (now - glowState.last);
+    if (gapWait > 0) { rearm(gapWait); return; }   // the last fade is still running: wait, then look again (the cover may have changed by then)
+    commitGlow(want);
   } catch {}
 }
 function scheduleGlow() { if (glowState.queued || typeof requestAnimationFrame !== 'function') return; glowState.queued = true; requestAnimationFrame(updateGlow); }
