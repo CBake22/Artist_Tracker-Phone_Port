@@ -503,7 +503,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 
 /* ---- Glass style (Menu > Appearance > Style). Blur is limited to the few big surfaces; release cards are only tinted,
    because blurring dozens of cards makes scrolling stutter. ---- */
-:root[data-style="glass"]{--a-glass:56%;--a-bar:60%;--a-chip:44%;--a-month:52%;--g1:38%;--g2:30%;--g3:28%;--glow-op:.46;--glass:color-mix(in srgb,var(--card) var(--a-glass),transparent);--glass-edge:rgba(255,255,255,.7);--edge-hi:rgba(255,255,255,.9);--edge-lo:rgba(255,255,255,.22);--glass-shadow:0 8px 26px rgba(20,32,58,.10);--blur:blur(18px) saturate(170%)}
+:root[data-style="glass"]{--muted:#3A4352;--c-album:#1f30c0;--c-ep:#5326b8;--c-single:#075f4f;--c-feature:#963a09;--c-live:#9c1f47;--a-glass:56%;--a-bar:60%;--a-chip:44%;--a-month:52%;--g1:34%;--g2:26%;--g3:24%;--glow-op:.24;--glass:color-mix(in srgb,var(--card) var(--a-glass),transparent);--glass-edge:rgba(255,255,255,.7);--edge-hi:rgba(255,255,255,.9);--edge-lo:rgba(255,255,255,.22);--glass-shadow:0 8px 26px rgba(20,32,58,.10);--blur:blur(18px) saturate(170%)}
 @media (prefers-color-scheme:dark){
  :root[data-style="glass"]:not([data-theme="light"]){--glass-edge:rgba(255,255,255,.10);--edge-hi:rgba(255,255,255,.26);--edge-lo:rgba(255,255,255,.05);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
 }
@@ -537,7 +537,8 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 170px);mask-image:linear-gradient(to bottom,transparent 0,#000 170px)}
 
 /* ---- Glass: cover-driven glow and the sliding tab pill ---- */
-.glow-art{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.glow-art{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.4) 0,#000 240px);mask-image:linear-gradient(to bottom,rgba(0,0,0,.4) 0,#000 240px)}
 :root[data-style="glass"] .glow-art{display:block}
 .glow-layer{position:absolute;inset:-25%;background-size:cover;background-position:center;filter:blur(54px) saturate(1.7);opacity:0;transition:opacity 1s ease;transform:translateZ(0)}
 .glow-layer.on{opacity:var(--glow-op,.46)}
@@ -550,19 +551,19 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
   transition:transform .5s cubic-bezier(.34,1.35,.64,1),width .5s cubic-bezier(.34,1.35,.64,1),opacity .2s}
 .tab-pill.off{opacity:0}
 :root[data-style="glass"] .tab-pill{display:block}
-:root[data-style="glass"] .tab.active{border-top-color:transparent}   /* the pill marks the active tab instead of the top line */
+:root[data-style="glass"] .tab.active{border-top-color:transparent;color:color-mix(in srgb,var(--accent) 78%,var(--ink))}   /* the pill marks the active tab instead of the top line */
 /* Glass intensity (Menu > Appearance > Style > Glass intensity): Medium is the default above; Subtle is more opaque with a lighter blur and glow
    (easiest to read, lightest on older phones); Strong is more see-through with a heavier blur and glow. */
-:root[data-style="glass"][data-glass-level="subtle"]{--a-glass:76%;--a-bar:80%;--a-chip:66%;--a-month:72%;--blur:blur(10px) saturate(130%);--g1:24%;--g2:19%;--g3:18%;--glow-op:.30}
-:root[data-style="glass"][data-glass-level="strong"]{--a-glass:40%;--a-bar:44%;--a-chip:30%;--a-month:36%;--blur:blur(28px) saturate(200%);--g1:50%;--g2:40%;--g3:38%;--glow-op:.62}
+:root[data-style="glass"][data-glass-level="subtle"]{--a-glass:76%;--a-bar:80%;--a-chip:66%;--a-month:72%;--blur:blur(10px) saturate(130%);--g1:22%;--g2:17%;--g3:16%;--glow-op:.14}
+:root[data-style="glass"][data-glass-level="strong"]{--a-glass:46%;--a-bar:50%;--a-chip:34%;--a-month:46%;--blur:blur(28px) saturate(200%);--g1:42%;--g2:34%;--g3:32%;--glow-op:.27}
 @media (prefers-color-scheme:dark){
-  :root[data-style="glass"]:not([data-theme="light"]){--glow-op:.58}
-  :root[data-style="glass"][data-glass-level="subtle"]:not([data-theme="light"]){--glow-op:.40}
-  :root[data-style="glass"][data-glass-level="strong"]:not([data-theme="light"]){--glow-op:.72}
+  :root[data-style="glass"]:not([data-theme="light"]){--glow-op:.26;--muted:#C3CAD6;--c-album:#A9B8FF;--c-ep:#C7B3FF;--c-single:#6EE0C8;--c-feature:#FFB083;--c-live:#FF9CC1}
+  :root[data-style="glass"][data-glass-level="subtle"]:not([data-theme="light"]){--glow-op:.16}
+  :root[data-style="glass"][data-glass-level="strong"]:not([data-theme="light"]){--glow-op:.28}
 }
-:root[data-style="glass"][data-theme="dark"]{--glow-op:.58}
-:root[data-style="glass"][data-glass-level="subtle"][data-theme="dark"]{--glow-op:.40}
-:root[data-style="glass"][data-glass-level="strong"][data-theme="dark"]{--glow-op:.72}
+:root[data-style="glass"][data-theme="dark"]{--glow-op:.26;--muted:#C3CAD6;--c-album:#A9B8FF;--c-ep:#C7B3FF;--c-single:#6EE0C8;--c-feature:#FFB083;--c-live:#FF9CC1}
+:root[data-style="glass"][data-glass-level="subtle"][data-theme="dark"]{--glow-op:.16}
+:root[data-style="glass"][data-glass-level="strong"][data-theme="dark"]{--glow-op:.28}
 .menu-row[hidden]{display:none}
 
 /* ---- Glass finishing: a light edge on the big panels, and the controls that were still flat ---- */

@@ -29,7 +29,7 @@ const ROWS = [  // id, owner, title, credit, daysAgo (negative = upcoming), dete
   [17, 1, 'Up Soon', 'Alpha', -5, 0],                      // upcoming, star only
 ];
 
-async function seed(page, art = false) {   // art: give every release a (different, flat-color) cover instead of the initial tile
+async function seed(page, art = false) {   // art: give every release a (different, flat-color) cover instead of the initial tile; 'dark' or 'bright' sets the lightness of the cover at the top of the feed, the one the glow borrows
   await page.evaluate(async ({ rows, dates, art }) => {
     const db = await new Promise((res, rej) => {
       const q = indexedDB.open('release-tracker', 3);
@@ -40,7 +40,7 @@ async function seed(page, art = false) {   // art: give every release a (differe
     for (const id of [1, 2]) t.objectStore('artists').put({ artist_id: id, name: names[id], url: 'https://a' });
     for (const [id, owner, name, credit, , detected] of rows) {
       t.objectStore('releases').put({ collection_id: id, artist_id: owner, artist_ids: [owner], name, primary_artist_credit: credit,
-        credited_artist: credit, featured_artists: [], release_date: dates[id], artwork_url: art ? 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="hsl(${id * 47 % 360},80%,50%)"/></svg>`) : '', url: 'https://c/' + id, track_count: 5,
+        credited_artist: credit, featured_artists: [], release_date: dates[id], artwork_url: art ? 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="hsl(${id * 47 % 360},80%,${id === 11 && art === 'dark' ? 6 : id === 11 && art === 'bright' ? 94 : 50}%)"/></svg>`) : '', url: 'https://c/' + id, track_count: 5,
         genre: 'Pop', detected, first_seen_at: Date.now(), ...Classify.classify(name, credit, names[owner], owner) });
     }
     const meta = (key, value) => t.objectStore('meta').put({ key, value });
@@ -282,6 +282,77 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
+  // ---- Glass intensity: Subtle / Medium / Strong change the blur and transparency, only exist in Glass, and are remembered
+  {
+    const ok = makeCheck('glass intensity');
+    const { context, page } = await openLayout(browser, 'default', 390, { style: 'glass' });
+    await page.evaluate("goTab('menu')");
+    const read = () => page.evaluate(() => { const r = document.documentElement, cs = getComputedStyle(r);
+      return { level: r.dataset.glassLevel || '', saved: localStorage.getItem('artistTracker.glassLevel'), alpha: cs.getPropertyValue('--a-glass').trim(), glow: cs.getPropertyValue('--glow-op').trim(),
+        blur: getComputedStyle(document.querySelector('.menu-card')).backdropFilter, row: !document.querySelector('#glassLevelRow').hidden,
+        pressed: [...document.querySelectorAll('[data-glass-opt]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.glassOpt).join() }; });
+    let v = await read();
+    ok(v.row && v.level === '' && v.pressed === 'medium' && v.alpha === '56%', `Medium should be the default: ${JSON.stringify(v)}`);
+    await page.click('[data-glass-opt=subtle]'); v = await read();
+    ok(v.level === 'subtle' && v.saved === 'subtle' && v.pressed === 'subtle' && v.alpha === '76%' && /blur\(10px\)/.test(v.blur), `Subtle did not apply: ${JSON.stringify(v)}`);
+    await page.click('[data-glass-opt=strong]'); v = await read();
+    ok(v.level === 'strong' && v.saved === 'strong' && v.pressed === 'strong' && v.alpha === '46%' && /blur\(28px\)/.test(v.blur), `Strong did not apply: ${JSON.stringify(v)}`);
+    await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+    ok((await read()).level === 'strong', 'the chosen intensity was not remembered after a reload');
+    await page.evaluate("goTab('menu')");
+    await page.click('[data-glass-opt=medium]'); v = await read();
+    ok(v.level === '' && v.saved === null && v.alpha === '56%', `Medium did not restore the default: ${JSON.stringify(v)}`);
+    await page.click('[data-style-opt=standard]');
+    ok(await page.evaluate(() => document.querySelector('#glassLevelRow').hidden), 'the intensity setting is still shown in Standard');
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Readability: text on Glass is measured against what is actually drawn behind it (the glass, the glow, the cover color),
+  // at every intensity, in light and dark. The text is hidden, the page is photographed, and every sampled background pixel behind each
+  // piece of text must keep 4.5:1 against that text's color. The seeded covers are flat saturated colors, a worst case for the glow.
+  const FEED_TEXT = ['.title-text', '.meta .credits', '.day .dnum', '.day small', '.month', '.tab .tl', '#count', '#updated', '#filterBtn', '.pill'];
+  const MENU_TEXT = ['.menu-card h3', '.menu-card .panel-sub', '.menu-section > h2', '.seg .btn', '.tab .tl', '#count'];
+  async function contrastReport(page, selectors) {
+    const items = await page.evaluate(sels => sels.flatMap(sel => [...document.querySelectorAll(sel)].slice(0, 4).map(el => {
+      const r = el.getBoundingClientRect(); return { sel, x: r.x, y: r.y, w: r.width, h: r.height, color: getComputedStyle(el).color,
+        vis: r.width > 4 && r.height > 4 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; })).filter(i => i.vis), selectors);
+    await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration:none!important}' });
+    await page.waitForTimeout(120);
+    const shot = (await page.screenshot()).toString('base64');
+    return page.evaluate(async ({ b64, items }) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+      const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g1 = cv.getContext('2d', { willReadFrequently: true });
+      const rgb = col => { g1.clearRect(0, 0, 1, 1); g1.fillStyle = col; g1.fillRect(0, 0, 1, 1); return [...g1.getImageData(0, 0, 1, 1).data]; };
+      const lum = ([r, gg, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(gg) + 0.0722 * f(b); };
+      const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      const out = {};
+      for (const it of items) {
+        const fg = rgb(it.color); let worst = 99;
+        for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) {
+          const px = g.getImageData(Math.round(it.x + 2 + (it.w - 4) * i / 7), Math.round(it.y + 2 + (it.h - 4) * j / 2), 1, 1).data;
+          worst = Math.min(worst, contrast(fg, [px[0], px[1], px[2]]));
+        }
+        if (!out[it.sel] || worst < out[it.sel]) out[it.sel] = worst;
+      }
+      return out;
+    }, { b64: shot, items });
+  }
+  for (const scheme of ['light', 'dark']) for (const mode of [['standard', ''], ['glass', 'subtle'], ['glass', 'medium'], ['glass', 'strong']]) for (const [view, cover] of [['feed', 'vivid'], ['feed', 'dark'], ['feed', 'bright'], ['menu', 'vivid']]) {
+    const [style, level] = mode, label = `${style}${level ? ' ' + level : ''}/${scheme}/${view}${view === 'feed' ? '/' + cover + ' top cover' : ''}`;
+    const ok = makeCheck('readability ' + label);
+    const { context, page } = await openLayout(browser, 'default', 390, { style, scheme, art: cover, height: 780 });
+    if (level) await page.evaluate(l => { localStorage.setItem('artistTracker.glassLevel', l); applyGlassLevel(l); }, level);
+    if (view === 'menu') await page.evaluate("goTab('menu')"); else await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(1500);   // the cover glow fades in over a second
+    const rep = await contrastReport(page, view === 'feed' ? FEED_TEXT : MENU_TEXT);
+    for (const [sel, c] of Object.entries(rep)) ok(c >= 4.5, `${sel} reaches only ${c.toFixed(2)}:1 against what is drawn behind it`);
+    ok(Object.keys(rep).length >= (view === 'feed' ? 8 : 4), `only ${Object.keys(rep).length} kinds of text were measurable`);
+    await context.close();
+    process.stdout.write('.');
+  }
+
   // ---- Glass: the glow takes its color from the cover near the top of the feed and changes as you scroll
   {
     const ok = makeCheck('cover glow');
@@ -292,7 +363,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     ok(/data:image\/svg/.test(first), `no cover glow at the top of the feed (${first.slice(0, 40)})`);
     await page.waitForTimeout(1200);
     const look = await page.evaluate(() => { const cs = getComputedStyle(document.querySelector('#glowArt .glow-layer.on')); return { op: parseFloat(cs.opacity), filter: cs.filter }; });
-    ok(look.op > 0.3 && /blur/.test(look.filter), `the glow is not visible or not blurred (opacity ${look.op}, filter ${look.filter})`);
+    ok(look.op > 0.15 && /blur/.test(look.filter), `the glow is not visible or not blurred (opacity ${look.op}, filter ${look.filter})`);
     await page.evaluate(() => window.scrollTo(0, 520));
     await page.waitForFunction(first => { const on = document.querySelector('#glowArt .glow-layer.on'); return on && on.style.backgroundImage !== first; }, first, { timeout: 3000 })
       .catch(() => failures.push('cover glow: the glow did not change after scrolling to a different cover'));
