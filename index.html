@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass'}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -503,17 +503,17 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 
 /* ---- Glass style (Menu > Appearance > Style). Blur is limited to the few big surfaces; release cards are only tinted,
    because blurring dozens of cards makes scrolling stutter. ---- */
-:root[data-style="glass"]{--glass:color-mix(in srgb,var(--card) 56%,transparent);--glass-edge:rgba(255,255,255,.7);--glass-shadow:0 8px 26px rgba(20,32,58,.10);--blur:blur(18px) saturate(170%)}
+:root[data-style="glass"]{--a-glass:56%;--a-bar:60%;--a-chip:44%;--a-month:52%;--g1:38%;--g2:30%;--g3:28%;--glow-op:.46;--glass:color-mix(in srgb,var(--card) var(--a-glass),transparent);--glass-edge:rgba(255,255,255,.7);--edge-hi:rgba(255,255,255,.9);--edge-lo:rgba(255,255,255,.22);--glass-shadow:0 8px 26px rgba(20,32,58,.10);--blur:blur(18px) saturate(170%)}
 @media (prefers-color-scheme:dark){
- :root[data-style="glass"]:not([data-theme="light"]){--glass-edge:rgba(255,255,255,.10);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
+ :root[data-style="glass"]:not([data-theme="light"]){--glass-edge:rgba(255,255,255,.10);--edge-hi:rgba(255,255,255,.26);--edge-lo:rgba(255,255,255,.05);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
 }
-:root[data-style="glass"][data-theme="dark"]{--glass-edge:rgba(255,255,255,.10);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
+:root[data-style="glass"][data-theme="dark"]{--glass-edge:rgba(255,255,255,.10);--edge-hi:rgba(255,255,255,.26);--edge-lo:rgba(255,255,255,.05);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
 :root[data-style="glass"] body::before{
   content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(60vmax 50vmax at 8% -8%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 62%),
-    radial-gradient(50vmax 45vmax at 100% 22%,color-mix(in srgb,var(--c-ep) 30%,transparent),transparent 62%),
-    radial-gradient(56vmax 50vmax at 28% 112%,color-mix(in srgb,var(--c-single) 28%,transparent),transparent 62%);
+    radial-gradient(60vmax 50vmax at 8% -8%,color-mix(in srgb,var(--accent) var(--g1),transparent),transparent 62%),
+    radial-gradient(50vmax 45vmax at 100% 22%,color-mix(in srgb,var(--c-ep) var(--g2),transparent),transparent 62%),
+    radial-gradient(56vmax 50vmax at 28% 112%,color-mix(in srgb,var(--c-single) var(--g3),transparent),transparent 62%);
 }
 :root[data-style="glass"] .tabs,:root[data-style="glass"] .toast,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,
 :root[data-style="glass"] .artist-search,:root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,
@@ -521,22 +521,83 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
 :root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,:root[data-style="glass"] .artist-library,
 :root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding{
-  background:var(--glass);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-edge),var(--glass-shadow)}
-:root[data-style="glass"] .tabs{background:color-mix(in srgb,var(--card) 60%,transparent);border-top-color:var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-edge),0 -6px 24px rgba(20,32,58,.08)}
+  background:var(--glass);border-color:var(--edge-lo);box-shadow:var(--glass-shadow)}
+:root[data-style="glass"] .tabs{background:color-mix(in srgb,var(--card) var(--a-bar),transparent);border-top-color:var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-edge),0 -6px 24px rgba(20,32,58,.08)}
 :root[data-style="glass"] .toast{background:color-mix(in srgb,var(--ink) 80%,transparent)}
 :root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{
-  justify-self:start;background:color-mix(in srgb,var(--bg) 52%,transparent);border-radius:12px;padding:.35rem .75rem}
+  justify-self:start;background:color-mix(in srgb,var(--bg) var(--a-month),transparent);border-radius:12px;padding:.35rem .75rem}
 :root[data-style="glass"] #feed .row,:root[data-style="glass"] #upcomingFeed .row{
-  background:var(--glass);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-edge),var(--glass-shadow)}
-:root[data-style="glass"][data-layout="condensed"] #feed .row,:root[data-style="glass"][data-layout="condensed"] #upcomingFeed .row{box-shadow:inset 0 1px 0 var(--glass-edge)}
+  background:var(--glass);border-color:var(--edge-lo);box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
+:root[data-style="glass"][data-layout="condensed"] #feed .row,:root[data-style="glass"][data-layout="condensed"] #upcomingFeed .row{box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo)}
 :root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty{background:var(--glass);border-color:var(--glass-edge)}
 :root[data-style="glass"] input[type=search],:root[data-style="glass"] select,:root[data-style="glass"] #filterBtn,:root[data-style="glass"] .stat,
-:root[data-style="glass"] .disco-group summary,:root[data-style="glass"] .chip{background:color-mix(in srgb,var(--card) 45%,transparent)}
+:root[data-style="glass"] .disco-group summary,:root[data-style="glass"] .chip{background:color-mix(in srgb,var(--card) var(--a-chip),transparent)}
 /* Opaque status-bar strip (see detectSolidBar): the glow fades in below it instead of starting at the top edge. */
 :root[data-style="glass"][data-bar="solid"] body::before{
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 170px);mask-image:linear-gradient(to bottom,transparent 0,#000 170px)}
+
+/* ---- Glass: cover-driven glow and the sliding tab pill ---- */
+.glow-art{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+:root[data-style="glass"] .glow-art{display:block}
+.glow-layer{position:absolute;inset:-25%;background-size:cover;background-position:center;filter:blur(54px) saturate(1.7);opacity:0;transition:opacity 1s ease;transform:translateZ(0)}
+.glow-layer.on{opacity:var(--glow-op,.46)}
+:root[data-style="glass"][data-bar="solid"] .glow-art{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 170px);mask-image:linear-gradient(to bottom,transparent 0,#000 170px)}
+.tab-pill{display:none;position:absolute;left:0;top:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));width:var(--pill-w,0);transform:translateX(var(--pill-x,0));
+  border-radius:18px;pointer-events:none;background:color-mix(in srgb,var(--accent) 13%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 28%,var(--glass-edge,transparent));
+  box-shadow:inset 0 1px 0 var(--glass-edge,transparent),0 4px 16px color-mix(in srgb,var(--accent) 20%,transparent);
+  -webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);
+  transition:transform .5s cubic-bezier(.34,1.35,.64,1),width .5s cubic-bezier(.34,1.35,.64,1),opacity .2s}
+.tab-pill.off{opacity:0}
+:root[data-style="glass"] .tab-pill{display:block}
+:root[data-style="glass"] .tab.active{border-top-color:transparent}   /* the pill marks the active tab instead of the top line */
+/* Glass intensity (Menu > Appearance > Style > Glass intensity): Medium is the default above; Subtle is more opaque with a lighter blur and glow
+   (easiest to read, lightest on older phones); Strong is more see-through with a heavier blur and glow. */
+:root[data-style="glass"][data-glass-level="subtle"]{--a-glass:76%;--a-bar:80%;--a-chip:66%;--a-month:72%;--blur:blur(10px) saturate(130%);--g1:24%;--g2:19%;--g3:18%;--glow-op:.30}
+:root[data-style="glass"][data-glass-level="strong"]{--a-glass:40%;--a-bar:44%;--a-chip:30%;--a-month:36%;--blur:blur(28px) saturate(200%);--g1:50%;--g2:40%;--g3:38%;--glow-op:.62}
+@media (prefers-color-scheme:dark){
+  :root[data-style="glass"]:not([data-theme="light"]){--glow-op:.58}
+  :root[data-style="glass"][data-glass-level="subtle"]:not([data-theme="light"]){--glow-op:.40}
+  :root[data-style="glass"][data-glass-level="strong"]:not([data-theme="light"]){--glow-op:.72}
+}
+:root[data-style="glass"][data-theme="dark"]{--glow-op:.58}
+:root[data-style="glass"][data-glass-level="subtle"][data-theme="dark"]{--glow-op:.40}
+:root[data-style="glass"][data-glass-level="strong"][data-theme="dark"]{--glow-op:.72}
+.menu-row[hidden]{display:none}
+
+/* ---- Glass finishing: a light edge on the big panels, and the controls that were still flat ---- */
+/* Panels get a thin gradient ring: bright at the top-left, fading, catching light again at the bottom-right. (Cards use a pair of inset shadows
+   instead; a masked ring on every card would cost too much while scrolling.) */
+:root[data-style="glass"] :is(.menu-card,.artist-search,.artist-library,.profile-head,.profile-section,.onboarding,#filterPanel){position:relative}
+:root[data-style="glass"] :is(.menu-card,.artist-search,.artist-library,.profile-head,.profile-section,.onboarding,#filterPanel)::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(135deg,var(--edge-hi),var(--edge-lo) 38%,transparent 62%,var(--edge-hi));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+/* The status box ("Checking for new releases...") and the progress track */
+:root[data-style="glass"] .status:not(:empty){background:color-mix(in srgb,var(--accent) 9%,var(--glass));border-color:var(--edge-lo);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 1px 1px 0 var(--edge-hi),var(--glass-shadow)}
+:root[data-style="glass"] .status.err:not(:empty){background:color-mix(in srgb,var(--err) 9%,var(--glass))}
+:root[data-style="glass"] .progress-bar{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+/* Buttons: the primary ones are glossy accent glass (88% opaque so white text keeps 4.5:1); the rest get a light tint and edge, no blur (there can be
+   dozens of them on screen). Selected, danger and quiet buttons keep their own colors. */
+:root[data-style="glass"] .btn.primary,:root[data-style="glass"] #checkBtn{background:color-mix(in srgb,var(--accent) 88%,transparent);border-color:var(--edge-hi);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px color-mix(in srgb,var(--accent) 28%,transparent);
+  -webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5)}
+:root[data-style="glass"] .btn:not(.primary):not(.danger):not([aria-pressed="true"]){background:color-mix(in srgb,var(--card) var(--a-chip),transparent);box-shadow:inset 1px 1px 0 var(--edge-hi)}
+:root[data-style="glass"] input[type=search],:root[data-style="glass"] select{box-shadow:inset 1px 1px 0 var(--edge-hi)}
+/* Filter chips, type pills and the New pill */
+:root[data-style="glass"] .filters label,:root[data-style="glass"] .format-chips label{background:color-mix(in srgb,var(--card) var(--a-chip),transparent);box-shadow:inset 1px 1px 0 var(--edge-hi)}
+:root[data-style="glass"] .filters label:has(input:checked),:root[data-style="glass"] .format-chips label:has(input:checked){background:color-mix(in srgb,var(--accent) 12%,var(--glass))}
+:root[data-style="glass"] .pill{box-shadow:inset 1px 1px 0 var(--edge-hi)}
+:root[data-style="glass"] .badge.new{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent)}
 /* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
 @media (prefers-reduced-transparency:reduce){
+  .glow-art{display:none!important}
+  :root[data-style="glass"] .status:not(:empty){background:color-mix(in srgb,var(--accent) 7%,var(--card))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  :root[data-style="glass"] .btn.primary,:root[data-style="glass"] #checkBtn{background:var(--accent)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  :root[data-style="glass"] .btn:not(.primary):not(.danger):not([aria-pressed="true"]),:root[data-style="glass"] .filters label,:root[data-style="glass"] .format-chips label{background:var(--bg)!important}
+  :root[data-style="glass"] .tab-pill{backdrop-filter:none;-webkit-backdrop-filter:none}
   body::after,:root[data-style="glass"] body::after{background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   :root[data-style="glass"] body::before{display:none}
   :root[data-style="glass"] .tabs,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,
@@ -549,6 +610,10 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
   :root[data-style="glass"] .onboarding,:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glow-art{display:none!important}
+  :root[data-style="glass"] .status:not(:empty){background:color-mix(in srgb,var(--accent) 7%,var(--card))!important}
+  :root[data-style="glass"] .btn.primary,:root[data-style="glass"] #checkBtn{background:var(--accent)!important}
+  :root[data-style="glass"] .btn:not(.primary):not(.danger):not([aria-pressed="true"]),:root[data-style="glass"] .filters label,:root[data-style="glass"] .format-chips label{background:var(--bg)!important}
   body::after,:root[data-style="glass"] body::after{background:var(--bg)!important}
   :root[data-style="glass"] body::before{display:none}
   :root[data-style="glass"] .tabs,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,
@@ -560,9 +625,11 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 </style>
 </head>
 <body>
+<div class="glow-art" id="glowArt" aria-hidden="true"><div class="glow-layer"></div><div class="glow-layer"></div></div>
 <div class="wrap">
   <header><div><h1>Artist Tracker</h1><p class="sub" id="count">Loading…</p><p class="sub updated" id="updated"></p></div><button class="btn primary" id="checkBtn" type="button" aria-label="Check for new releases">↻ Check</button></header>
   <nav class="tabs" aria-label="Main navigation" role="tablist">
+    <span class="tab-pill off" id="tabPill" aria-hidden="true"></span>
     <button class="tab active" id="musicTab" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel upcomingPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Music</span><span class="tbadge" id="newCount" hidden></span></button>
     <button class="tab" id="artistsTab" type="button" role="tab" aria-selected="false" aria-controls="artistsPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="tl">Artists</span></button>
     <button class="tab" id="menuTab" type="button" role="tab" aria-selected="false" aria-controls="menuPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="tl">Menu</span></button>
@@ -649,6 +716,10 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
           <div class="menu-row">
             <h3>Style</h3><p class="panel-sub">Standard is the flat look. Glass adds frosted, see-through surfaces over a soft colored background. It switches to solid surfaces if your device asks for reduced transparency.</p>
             <div class="seg" role="group" aria-label="Style"><button class="btn" type="button" data-style-opt="standard" aria-pressed="true">Standard</button><button class="btn" type="button" data-style-opt="glass" aria-pressed="false">Glass</button></div>
+          </div>
+          <div class="menu-row" id="glassLevelRow" hidden>
+            <h3>Glass intensity</h3><p class="panel-sub">Subtle is the easiest to read and the lightest on an older phone. Strong lets more of the colored background show through the glass.</p>
+            <div class="seg" role="group" aria-label="Glass intensity"><button class="btn" type="button" data-glass-opt="subtle" aria-pressed="false">Subtle</button><button class="btn" type="button" data-glass-opt="medium" aria-pressed="true">Medium</button><button class="btn" type="button" data-glass-opt="strong" aria-pressed="false">Strong</button></div>
           </div>
           <div class="menu-row">
             <h3>App icon</h3><p class="panel-sub">Used when you add Artist Tracker to your Home Screen. To change the icon of a copy you already added, you have to remove it and add it again.</p>
@@ -1523,7 +1594,7 @@ function updateChrome() {
   updateCounts(); updateNew(); updateUpcomingBadge();
   if (activeView !== 'tracker') updateHeader();   // the feed updates it itself when it is the visible view
 }
-function renderAll() { updateChrome(); for (const v of Object.keys(RENDER)) dirtyViews.add(v); flushDirty(); }
+function renderAll() { updateChrome(); for (const v of Object.keys(RENDER)) dirtyViews.add(v); flushDirty(); scheduleGlow(); }
 
 // Views: tracker (Music > Releases), upcoming (Music > Upcoming), artists, menu, and the profile page.
 // The bottom bar has three tabs (Music, Artists, Menu); Music holds the two sub-views.
@@ -1544,7 +1615,48 @@ function selectTab(which) {
   if (which !== 'profile') { currentTab = lastTab = which; if (MUSIC_VIEWS.has(which)) lastMusic = which; document.title = 'Release Tracker'; }
   activeView = which;
   flushDirty();
+  placeTabPill(); scheduleGlow();
 }
+// ---- Glass: the glass pill under the active tab
+function placeTabPill() {
+  try {
+    const pill = $('#tabPill'), tab = document.querySelector('.tab.active');
+    if (!pill) return;
+    if (!tab || !tab.offsetWidth) { pill.classList.add('off'); return; }   // no tab is active on the profile page
+    pill.style.setProperty('--pill-x', (tab.offsetLeft + 6) + 'px'); pill.style.setProperty('--pill-w', (tab.offsetWidth - 12) + 'px');
+    if (pill.classList.contains('off')) { pill.style.transition = 'none'; pill.classList.remove('off'); void pill.offsetWidth; pill.style.transition = ''; }   // appears in place; only moves between tabs animate
+  } catch {}
+}
+// ---- Glass: the background glow takes its color from the cover art near the top of the feed, and crossfades as you scroll
+const glowState = { url: '', active: 0, queued: false };
+function setGlow(url) {
+  const layers = document.querySelectorAll('#glowArt .glow-layer');
+  if (layers.length < 2 || url === glowState.url) return;
+  glowState.url = url;
+  const cur = layers[glowState.active], next = layers[1 - glowState.active];
+  if (url) { next.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`; next.classList.add('on'); glowState.active = 1 - glowState.active; }
+  cur.classList.remove('on');
+}
+function updateGlow() {
+  glowState.queued = false;
+  try {
+    const root = document.documentElement;
+    if (!root || root.dataset.style !== 'glass' || (activeView !== 'tracker' && activeView !== 'upcoming')) { setGlow(''); return; }
+    const feed = activeView === 'upcoming' ? '#upcomingFeed' : '#feed';
+    let row = null;
+    probe: for (const fy of [.28, .33, .23, .38]) for (const fx of [.5, .25, .75]) {   // the card under a point near the top of the screen; more probes get past the gaps between cards
+      const hit = document.elementFromPoint(innerWidth * fx, innerHeight * fy);
+      row = hit && hit.closest ? hit.closest(feed + ' .row') : null;
+      if (row) break probe;
+    }
+    if (!row && scrollY < 300) row = document.querySelector(feed + ' .row');   // at the top of the page the header is there: use the first card
+    const img = row && row.querySelector('img.art');
+    if (img) setGlow(img.currentSrc || img.src); else if (row) setGlow('');   // a card with no artwork has no cover to borrow
+  } catch {}
+}
+function scheduleGlow() { if (glowState.queued || typeof requestAnimationFrame !== 'function') return; glowState.queued = true; requestAnimationFrame(updateGlow); }
+addEventListener('scroll', scheduleGlow, { passive: true });
+addEventListener('resize', () => { placeTabPill(); scheduleGlow(); });
 selectTab('tracker');
 
 // ---- artist profile pages: #artist/<id> in the address bar, so Back and bookmarks work ----
@@ -1993,6 +2105,8 @@ function applyStyle(mode) {
   const glass = mode === 'glass', root = document.documentElement;
   if (root) { if (glass) root.dataset.style = 'glass'; else delete root.dataset.style; }
   document.querySelectorAll('[data-style-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.styleOpt === (glass ? 'glass' : 'standard'))));
+  const levelRow = $('#glassLevelRow'); if (levelRow) levelRow.hidden = !glass;   // the intensity only means something in Glass
+  scheduleGlow(); placeTabPill();
 }
 function savedStyle() { try { return localStorage.getItem(STYLE_KEY) === 'glass' ? 'glass' : 'standard'; } catch { return 'standard'; } }
 document.querySelectorAll('[data-style-opt]').forEach(b => b.addEventListener('click', () => {
@@ -2001,6 +2115,20 @@ document.querySelectorAll('[data-style-opt]').forEach(b => b.addEventListener('c
   applyStyle(mode);
 }));
 applyStyle(savedStyle());
+// Glass intensity: Subtle, Medium (default) or Strong. Also a device setting in localStorage; the CSS reads <html data-glass-level>.
+const GLASS_LEVEL_KEY = 'artistTracker.glassLevel';
+function applyGlassLevel(level) {
+  const root = document.documentElement, l = level === 'subtle' || level === 'strong' ? level : 'medium';
+  if (root) { if (l === 'medium') delete root.dataset.glassLevel; else root.dataset.glassLevel = l; }
+  document.querySelectorAll('[data-glass-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.glassOpt === l)));
+}
+function savedGlassLevel() { try { const v = localStorage.getItem(GLASS_LEVEL_KEY); return v === 'subtle' || v === 'strong' ? v : 'medium'; } catch { return 'medium'; } }
+document.querySelectorAll('[data-glass-opt]').forEach(b => b.addEventListener('click', () => {
+  const level = b.dataset.glassOpt;
+  try { level === 'medium' ? localStorage.removeItem(GLASS_LEVEL_KEY) : localStorage.setItem(GLASS_LEVEL_KEY, level); } catch {}
+  applyGlassLevel(level);
+}));
+applyGlassLevel(savedGlassLevel());
 // A Home Screen copy added before the translucent status bar setting existed (or a device that ignores it) keeps an opaque strip that
 // iOS paints above the page, in the page's plain background color. The page cannot draw there, so in that case Glass's glow fades out
 // toward the top edge and the strip and the page meet without a visible seam. (Standalone with a safe-area inset of 0 = opaque strip.)

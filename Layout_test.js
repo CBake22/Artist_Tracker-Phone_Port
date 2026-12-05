@@ -29,8 +29,8 @@ const ROWS = [  // id, owner, title, credit, daysAgo (negative = upcoming), dete
   [17, 1, 'Up Soon', 'Alpha', -5, 0],                      // upcoming, star only
 ];
 
-async function seed(page) {
-  await page.evaluate(async ({ rows, dates }) => {
+async function seed(page, art = false) {   // art: give every release a (different, flat-color) cover instead of the initial tile
+  await page.evaluate(async ({ rows, dates, art }) => {
     const db = await new Promise((res, rej) => {
       const q = indexedDB.open('release-tracker', 3);
       q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
@@ -40,14 +40,14 @@ async function seed(page) {
     for (const id of [1, 2]) t.objectStore('artists').put({ artist_id: id, name: names[id], url: 'https://a' });
     for (const [id, owner, name, credit, , detected] of rows) {
       t.objectStore('releases').put({ collection_id: id, artist_id: owner, artist_ids: [owner], name, primary_artist_credit: credit,
-        credited_artist: credit, featured_artists: [], release_date: dates[id], artwork_url: '', url: 'https://c/' + id, track_count: 5,
+        credited_artist: credit, featured_artists: [], release_date: dates[id], artwork_url: art ? 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="hsl(${id * 47 % 360},80%,50%)"/></svg>`) : '', url: 'https://c/' + id, track_count: 5,
         genre: 'Pop', detected, first_seen_at: Date.now(), ...Classify.classify(name, credit, names[owner], owner) });
     }
     const meta = (key, value) => t.objectStore('meta').put({ key, value });
     meta('favorites', '["1"]'); meta('seen_migrated', '1'); meta('classifier_version', String(Classify.VERSION));
     meta('last_attempt', String(Date.now())); meta('check_incomplete', '0'); meta('last_check', String(Date.now()));   // no network check on load
     await new Promise(r => { t.oncomplete = r; });
-  }, { rows: ROWS, dates: Object.fromEntries(ROWS.map(r => [r[0], ymd(-r[4])])) });
+  }, { rows: ROWS, dates: Object.fromEntries(ROWS.map(r => [r[0], ymd(-r[4])])), art });
 }
 
 // ---- what the page measures for every row (all numbers are CSS pixels)
@@ -130,16 +130,16 @@ function checkRows(label, layout, data, { feed }) {
   for (const r of plain) if (r.placeholder) ok(near(r.placeholder, natural, layout === 'grid' ? 15 : 3), `${r.title.slice(0, 24)}: placeholder ${f(r.placeholder)}px vs real ${f(natural)}px`);
 }
 
-async function openLayout(browser, layout, width, { style = 'standard', motion = false, scheme = 'light' } = {}) {
+async function openLayout(browser, layout, width, { style = 'standard', motion = false, scheme = 'light', art = false, height = 3000 } = {}) {
   // Motion is off for the geometry checks (an easing-in row is measured mid-animation otherwise).
-  const context = await browser.newContext({ viewport: { width, height: 3000 }, reducedMotion: motion ? 'no-preference' : 'reduce', colorScheme: scheme });
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion ? 'no-preference' : 'reduce', colorScheme: scheme });
   await context.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());   // offline: no fonts, no Apple
   const page = await context.newPage();
   const label = `${style} ${layout}@${width}`;
   page.on('pageerror', e => { if (!/ServiceWorker/.test(e.message)) failures.push(`${label}: page error: ${e.message}`); });   // a service worker cannot register on file://
   await page.goto(PAGE);
   await page.waitForFunction(() => document.querySelector('#count') && document.querySelector('#count').textContent !== 'Loading…');
-  await seed(page);
+  await seed(page, art);
   await page.evaluate(([l, st]) => { l === 'default' ? localStorage.removeItem('artistTracker.layout') : localStorage.setItem('artistTracker.layout', l); st === 'glass' ? localStorage.setItem('artistTracker.style', 'glass') : localStorage.removeItem('artistTracker.style'); }, [layout, style]);
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
@@ -245,6 +245,88 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     ok(gap(px.inside, beforeFlip) >= 20, `after switching the device to ${other}, the status bar strip did not change (still rgb ${px.inside})`);
     ok(gap(px.inside, px.below) <= 25, `after switching the device to ${other}, the strip (${px.inside}) no longer matches the page below it (${px.below})`);
     if (style === 'standard') ok(gap(px.below, px.bg) <= 2 && gap(px.inside, px.bg) <= 2, `after switching to ${other}, Standard is not one flat ${other} color (${px.inside} / ${px.below} vs ${px.bg})`);
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Glass finishing: light edges on panels and cards, and the controls that used to stay flat. Text on them must stay readable.
+  for (const scheme of ['light', 'dark']) for (const style of STYLES) {
+    const ok = makeCheck(`glass finishing ${style}/${scheme}`);
+    const { context, page } = await openLayout(browser, 'default', 390, { style, scheme });
+    await page.evaluate(() => status('Checking for new releases…'));
+    const r = await page.evaluate(() => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true });
+      const paint = (c, base) => { g.clearRect(0, 0, 1, 1); if (base) { g.fillStyle = base; g.fillRect(0, 0, 1, 1); } g.fillStyle = c; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; };
+      const lum = ([r, gg, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(gg) + 0.0722 * f(b); };
+      const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+      const cs = sel => getComputedStyle(document.querySelector(sel));
+      const measure = sel => { const c = cs(sel); return { alpha: paint(c.backgroundColor)[3] / 255, contrast: contrast(paint(c.color), paint(c.backgroundColor, bg)) }; };
+      const seg = [...document.querySelectorAll('[data-style-opt]')].map(b => getComputedStyle(b).backgroundColor);
+      return { check: measure('#checkBtn'), newPill: measure('.badge.new'), primary: measure('.btn.primary'), chip: measure('.filters label'), plain: measure('#filterBtn'),
+        panel: getComputedStyle(document.querySelector('.menu-card'), '::before').content, status: cs('.status').backdropFilter, pill: cs('.pill').boxShadow, row: cs('#feed .row').boxShadow,
+        pressedDiffers: seg[0] !== seg[1] };
+    });
+    const glass = style === 'glass';
+    ok(r.check.contrast >= 4.5 && r.newPill.contrast >= 4.5 && r.primary.contrast >= 4.5, `text on the primary buttons or the New pill is hard to read (Check ${r.check.contrast.toFixed(1)}, New ${r.newPill.contrast.toFixed(1)}, primary ${r.primary.contrast.toFixed(1)})`);
+    ok(r.plain.contrast >= 4.5, `text on a plain button is hard to read (${r.plain.contrast.toFixed(1)}:1)`);
+    ok(r.chip.contrast >= 4.5, `text on a filter chip is hard to read (${r.chip.contrast.toFixed(1)}:1)`);
+    ok(glass ? (r.check.alpha < 0.99 && r.check.alpha > 0.8) : r.check.alpha === 1, `the Check button's fill has alpha ${r.check.alpha.toFixed(2)} in ${style}`);
+    ok(glass ? r.chip.alpha < 0.99 : r.chip.alpha === 1, `filter chips have alpha ${r.chip.alpha.toFixed(2)} in ${style}`);
+    ok(glass ? r.panel !== 'none' : r.panel === 'none', `panel edge ring is ${r.panel} in ${style}`);
+    ok(glass ? /blur/.test(r.status) : r.status === 'none', `the status box has backdrop-filter "${r.status}" in ${style}`);
+    ok(glass ? /inset/.test(r.pill) : !/inset/.test(r.pill), `type pill shadow is "${r.pill}" in ${style}`);
+    ok(r.pressedDiffers, 'the selected Standard/Glass button looks the same as the unselected one')
+    ok(glass ? (r.row.match(/inset/g) || []).length === 2 : !/inset/.test(r.row), `card shadow is "${r.row}" in ${style}`);
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Glass: the glow takes its color from the cover near the top of the feed and changes as you scroll
+  {
+    const ok = makeCheck('cover glow');
+    const { context, page } = await openLayout(browser, 'default', 390, { style: 'glass', art: true, height: 700, motion: true });
+    const glowImage = () => page.evaluate(() => { const on = document.querySelector('#glowArt .glow-layer.on'); return on ? on.style.backgroundImage : ''; });
+    await page.waitForFunction(() => document.querySelector('#glowArt .glow-layer.on'), null, { timeout: 4000 }).catch(() => {});
+    const first = await glowImage();
+    ok(/data:image\/svg/.test(first), `no cover glow at the top of the feed (${first.slice(0, 40)})`);
+    await page.waitForTimeout(1200);
+    const look = await page.evaluate(() => { const cs = getComputedStyle(document.querySelector('#glowArt .glow-layer.on')); return { op: parseFloat(cs.opacity), filter: cs.filter }; });
+    ok(look.op > 0.3 && /blur/.test(look.filter), `the glow is not visible or not blurred (opacity ${look.op}, filter ${look.filter})`);
+    await page.evaluate(() => window.scrollTo(0, 520));
+    await page.waitForFunction(first => { const on = document.querySelector('#glowArt .glow-layer.on'); return on && on.style.backgroundImage !== first; }, first, { timeout: 3000 })
+      .catch(() => failures.push('cover glow: the glow did not change after scrolling to a different cover'));
+    checks++;
+    await page.evaluate(() => applyStyle('standard')); await page.waitForTimeout(150);
+    ok(await page.evaluate(() => document.querySelectorAll('#glowArt .glow-layer.on').length === 0 && getComputedStyle(document.querySelector('#glowArt')).display === 'none'), 'Standard still shows a cover glow');
+    await page.evaluate(() => applyStyle('glass')); await page.waitForTimeout(200);
+    await page.evaluate("goTab('artists')"); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => document.querySelectorAll('#glowArt .glow-layer.on').length === 0), 'the cover glow stays on the Artists tab');
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Glass: the glass pill slides under the active tab (and is absent in Standard)
+  {
+    const ok = makeCheck('tab pill');
+    const { context, page } = await openLayout(browser, 'default', 390, { style: 'glass', motion: true });
+    const where = async tabId => page.evaluate(id => { const p = document.querySelector('#tabPill').getBoundingClientRect(), t = document.querySelector(id).getBoundingClientRect(), nav = document.querySelector('.tabs').getBoundingClientRect();
+      const hit = document.elementFromPoint(t.x + t.width / 2, t.y + t.height / 2);
+      return { dx: Math.abs((p.x + p.width / 2) - (t.x + t.width / 2)), dw: Math.abs(p.width - (t.width - 12)), inside: p.top >= nav.top && p.bottom <= nav.bottom + 0.5, hitsPill: !!(hit && hit.closest('.tab-pill')),
+        opacity: parseFloat(getComputedStyle(document.querySelector('#tabPill')).opacity), shown: getComputedStyle(document.querySelector('#tabPill')).display !== 'none' }; }, tabId);
+    for (const [tab, name] of [['#musicTab', 'Music'], ['#artistsTab', 'Artists'], ['#menuTab', 'Menu'], ['#musicTab', 'Music again']]) {
+      if (name !== 'Music') await page.click(tab);
+      await page.waitForTimeout(750);   // the pill springs for half a second
+      const w = await where(tab);
+      ok(w.shown && w.opacity === 1, `${name}: the pill is not showing`);
+      ok(w.dx <= 1 && w.dw <= 1.5, `${name}: the pill is ${w.dx.toFixed(1)}px off-center and ${w.dw.toFixed(1)}px too wide/narrow for its tab`);
+      ok(w.inside, `${name}: the pill sticks out of the tab bar`);
+      ok(!w.hitsPill, `${name}: the pill is in front of the tab and would block taps`);
+    }
+    await page.evaluate("showProfile(1)"); await page.waitForTimeout(350);
+    ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#tabPill')).opacity)) === 0, 'the pill is still showing on the artist profile page (no tab is active there)');
+    await page.evaluate(() => applyStyle('standard'));
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector('#tabPill')).display) === 'none', 'Standard shows the glass pill');
     await context.close();
     process.stdout.write('.');
   }
