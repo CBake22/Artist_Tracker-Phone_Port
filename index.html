@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';if(localStorage.getItem('artistTracker.tabBar')==='attached')document.documentElement.dataset.tabbar='attached'}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached')}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -633,30 +633,30 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .glow-spots .s3{animation:drift3 73s ease-in-out infinite alternate}
 .glow-spots::after{content:"";position:absolute;inset:0;pointer-events:none}
 :root[data-style="glass"][data-bar="solid"] .glow-spots::after{background:linear-gradient(to bottom,var(--bg) 0,transparent 170px)}
-/* ---- Glass: floating capsule tab bar, slimming on scroll, draggable pill, press shimmer ---- */
-:root[data-style="glass"] .tabs{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 22px));padding:0;   /* sits just above the home indicator, not above the whole safe area */
-  
-  border:1px solid var(--edge-lo);border-radius:32px;touch-action:pan-y;box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
-:root[data-style="glass"] .tab-pill{bottom:6px;border-radius:26px;box-shadow:inset 1px 1px 0 var(--edge-hi),0 4px 16px color-mix(in srgb,var(--accent) 20%,transparent);
+/* ---- Floating tab bar (Menu > Appearance > Tab bar, both styles): a capsule inset from the screen edges that slims on scroll,
+   with a draggable selection pill. Attached is simply the bar defined above. Standard's capsule is solid; Glass's is see-through. ---- */
+:root[data-tabbar="floating"] .tabs{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 22px));   /* just above the home indicator */
+  padding:0;border:1px solid var(--line);border-radius:32px;touch-action:pan-y}
+:root[data-tabbar="floating"] .tab-pill{display:block;bottom:6px;border-radius:26px;
   transition:transform .5s cubic-bezier(.34,1.35,.64,1),width .5s cubic-bezier(.34,1.35,.64,1),opacity .2s,scale .25s cubic-bezier(.34,1.56,.64,1)}
-:root[data-style="glass"] .tab-pill.drag{scale:1.1;background:color-mix(in srgb,var(--accent) 22%,transparent)}   /* lifted while you drag it */
-:root[data-style="glass"] .tabs .tab{border-radius:26px;transition:color .2s,min-height .3s ease,padding .3s ease}
-:root[data-style="glass"] .tabs .tl{max-height:1.3em;overflow:hidden;transition:max-height .3s ease,opacity .2s,margin .3s ease}
-:root[data-style="glass"] .tabs.compact .tab{min-height:46px;padding-top:.3rem;padding-bottom:.3rem}
-:root[data-style="glass"] .tabs.compact .tl{max-height:0;opacity:0;margin-top:-.25rem}   /* labels fold away; the icons stay */
-:root[data-style="glass"] .wrap{padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}
-:root[data-style="glass"] .toast{bottom:5.6rem}
+.tab-pill.drag{scale:1.1}   /* lifted while you drag it */
+:root[data-tabbar="floating"] .tabs .tab{border-radius:26px;transition:color .2s,min-height .3s ease,padding .3s ease}
+:root[data-tabbar="floating"] .tab.active{border-top-color:transparent}   /* the pill marks the active tab instead of the top line */
+:root[data-tabbar="floating"] .tabs .tl{max-height:1.3em;overflow:hidden;transition:max-height .3s ease,opacity .2s,margin .3s ease}
+:root[data-tabbar="floating"] .tabs.compact .tab{min-height:46px;padding-top:.3rem;padding-bottom:.3rem}
+:root[data-tabbar="floating"] .tabs.compact .tl{max-height:0;opacity:0;margin-top:-.25rem}   /* labels fold away; the icons stay */
+:root[data-tabbar="floating"] .toast{bottom:5.6rem}
+:root[data-tabbar="floating"]:not([data-style="glass"]) .tabs{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--shadow)}
+:root[data-tabbar="floating"]:not([data-style="glass"]) .tab-pill{background:color-mix(in srgb,var(--accent) 14%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));
+  box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-tabbar="floating"]:not([data-style="glass"]) .tab-pill.drag{background:color-mix(in srgb,var(--accent) 24%,var(--card))}
+:root[data-style="glass"][data-tabbar="floating"] .tabs{border-color:var(--edge-lo);box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
+:root[data-style="glass"][data-tabbar="floating"] .tab-pill{box-shadow:inset 1px 1px 0 var(--edge-hi),0 4px 16px color-mix(in srgb,var(--accent) 20%,transparent)}
+:root[data-style="glass"][data-tabbar="floating"] .tab-pill.drag{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 @keyframes sheen{from{background-position:130% 0}to{background-position:-30% 0}}
 /* A light streak crosses a button while it is pressed (:not(#n) outranks the glass button backgrounds, which would reset it). */
 :root[data-style="glass"] :is(.btn,.favorite-btn,.suggest-chip,.layout-pick,.icon-pick,.tab):not(#n):active{
   background-image:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);background-size:260% 100%;background-repeat:no-repeat;animation:sheen .55s ease-out}
-/* Tab bar: Attached (Menu > Appearance > Tab bar) puts back the full-width bar fixed to the bottom edge. */
-:root[data-style="glass"][data-tabbar="attached"] .tabs{left:0;right:0;bottom:0;padding:0 0 env(safe-area-inset-bottom,0px);border:0;border-top:1px solid var(--glass-edge);border-radius:16px 16px 0 0;
-  box-shadow:inset 0 1px 0 var(--glass-edge),0 -6px 24px rgba(20,32,58,.08)}
-:root[data-style="glass"][data-tabbar="attached"] .tabs .tab{border-radius:0}
-:root[data-style="glass"][data-tabbar="attached"] .tab-pill{bottom:calc(6px + env(safe-area-inset-bottom,0px));border-radius:18px;
-  box-shadow:inset 0 1px 0 var(--glass-edge,transparent),0 4px 16px color-mix(in srgb,var(--accent) 20%,transparent)}
-:root[data-style="glass"][data-tabbar="attached"] .toast{bottom:calc(5.4rem + env(safe-area-inset-bottom,0px))}
 /* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
 @media (prefers-reduced-transparency:reduce){
   .glow-art,.glow-spots{display:none!important}
@@ -792,8 +792,8 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
             <h3>Glass intensity</h3><p class="panel-sub">Subtle is the easiest to read and the lightest on an older phone. Strong lets more of the colored background show through the glass.</p>
             <div class="seg" role="group" aria-label="Glass intensity"><button class="btn" type="button" data-glass-opt="subtle" aria-pressed="false">Subtle</button><button class="btn" type="button" data-glass-opt="medium" aria-pressed="true">Medium</button><button class="btn" type="button" data-glass-opt="strong" aria-pressed="false">Strong</button></div>
           </div>
-          <div class="menu-row" id="tabBarRow" hidden>
-            <h3>Tab bar</h3><p class="panel-sub">Floating is a rounded bar that hovers above the bottom edge and slims down as you scroll. Attached is the full-width bar fixed to the bottom of the screen.</p>
+          <div class="menu-row" id="tabBarRow">
+            <h3>Tab bar</h3><p class="panel-sub">Floating is a rounded bar that hovers above the bottom edge, slims down as you scroll and lets you drag the selection pill between tabs (solid in Standard, glass in Glass). Attached is the full-width bar fixed to the bottom of the screen.</p>
             <div class="seg" role="group" aria-label="Tab bar"><button class="btn" type="button" data-tabbar-opt="floating" aria-pressed="true">Floating</button><button class="btn" type="button" data-tabbar-opt="attached" aria-pressed="false">Attached</button></div>
           </div>
           <div class="menu-row">
@@ -1796,7 +1796,8 @@ addEventListener('scroll', () => {
   let d = null, blockUntil = 0;
   const spots = () => [...bar.querySelectorAll('.tab')].map(t => ({ t, x: t.offsetLeft + 6 }));
   bar.addEventListener('pointerdown', e => {
-    if (document.documentElement.dataset.style !== 'glass' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const root = document.documentElement;
+    if ((root.dataset.style !== 'glass' && root.dataset.tabbar !== 'floating') || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const active = bar.querySelector('.tab.active');
     if (!active || !active.contains(e.target)) return;   // a drag starts on the selected tab
     d = { id: e.pointerId, x0: e.clientX, base: active.offsetLeft + 6, x: active.offsetLeft + 6, locked: false, active };
@@ -2267,14 +2268,27 @@ document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('c
   applyTheme(mode);
 }));
 applyTheme(savedTheme());
+// Tab bar: Floating or Attached (Menu > Appearance > Tab bar). Unless chosen, Glass floats and Standard stays attached.
+// The effective value always sits on <html data-tabbar>, which the CSS reads. (Plain functions: applyStyle runs before the rest of the script.)
+function effectiveTabBar() {
+  let v = null; try { v = localStorage.getItem('artistTracker.tabBar'); } catch {}
+  const root = document.documentElement;
+  return v === 'floating' || v === 'attached' ? v : (root && root.dataset.style === 'glass' ? 'floating' : 'attached');
+}
+function applyTabBar() {
+  const mode = effectiveTabBar(), root = document.documentElement;
+  if (root) root.dataset.tabbar = mode;
+  document.querySelectorAll('[data-tabbar-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tabbarOpt === mode)));
+  placeTabPill(); syncTabBar(true);
+}
 // Style: Standard (flat) or Glass. Like the theme, a device setting kept in localStorage; the <head> script applies it before first paint.
 const STYLE_KEY = 'artistTracker.style';
 function applyStyle(mode) {
   const glass = mode === 'glass', root = document.documentElement;
   if (root) { if (glass) root.dataset.style = 'glass'; else delete root.dataset.style; }
   document.querySelectorAll('[data-style-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.styleOpt === (glass ? 'glass' : 'standard'))));
-  for (const id of ['#glassBgRow', '#glassLevelRow', '#tabBarRow']) { const row = $(id); if (row) row.hidden = !glass; }   // these only mean something in Glass
-  scheduleGlow(); placeTabPill();
+  for (const id of ['#glassBgRow', '#glassLevelRow']) { const row = $(id); if (row) row.hidden = !glass; }   // these only mean something in Glass
+  scheduleGlow(); applyTabBar();   // the tab bar's default follows the style, so refresh it too
 }
 function savedStyle() { try { return localStorage.getItem(STYLE_KEY) === 'glass' ? 'glass' : 'standard'; } catch { return 'standard'; } }
 document.querySelectorAll('[data-style-opt]').forEach(b => b.addEventListener('click', () => {
@@ -2312,21 +2326,12 @@ document.querySelectorAll('[data-glass-opt]').forEach(b => b.addEventListener('c
   applyGlassLevel(level);
 }));
 applyGlassLevel(savedGlassLevel());
-// Tab bar: Floating (default) or Attached. A device setting in localStorage; the CSS reads <html data-tabbar>. Only offered in Glass.
-const TABBAR_KEY = 'artistTracker.tabBar';
-function applyTabBar(mode) {
-  const attached = mode === 'attached', root = document.documentElement;
-  if (root) { if (attached) root.dataset.tabbar = 'attached'; else delete root.dataset.tabbar; }
-  document.querySelectorAll('[data-tabbar-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tabbarOpt === (attached ? 'attached' : 'floating'))));
-  placeTabPill(); syncTabBar(true);
-}
-function savedTabBar() { try { return localStorage.getItem(TABBAR_KEY) === 'attached' ? 'attached' : 'floating'; } catch { return 'floating'; } }
 document.querySelectorAll('[data-tabbar-opt]').forEach(b => b.addEventListener('click', () => {
   const mode = b.dataset.tabbarOpt;
-  try { mode === 'attached' ? localStorage.setItem(TABBAR_KEY, 'attached') : localStorage.removeItem(TABBAR_KEY); } catch {}
-  applyTabBar(mode);
+  try { localStorage.setItem('artistTracker.tabBar', mode); } catch {}
+  applyTabBar();
 }));
-applyTabBar(savedTabBar());
+applyTabBar();
 // A Home Screen copy added before the translucent status bar setting existed (or a device that ignores it) keeps an opaque strip that
 // iOS paints above the page, in the page's plain background color. The page cannot draw there, so in that case Glass's glow fades out
 // toward the top edge and the strip and the page meet without a visible seam. (Standalone with a safe-area inset of 0 = opaque strip.)
