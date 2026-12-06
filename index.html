@@ -634,7 +634,8 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .glow-spots::after{content:"";position:absolute;inset:0;pointer-events:none}
 :root[data-style="glass"][data-bar="solid"] .glow-spots::after{background:linear-gradient(to bottom,var(--bg) 0,transparent 170px)}
 /* ---- Glass: floating capsule tab bar, slimming on scroll, draggable pill, press shimmer ---- */
-:root[data-style="glass"] .tabs{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:0;
+:root[data-style="glass"] .tabs{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 22px));padding:0;   /* sits just above the home indicator, not above the whole safe area */
+  
   border:1px solid var(--edge-lo);border-radius:32px;touch-action:pan-y;box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
 :root[data-style="glass"] .tab-pill{bottom:6px;border-radius:26px;box-shadow:inset 1px 1px 0 var(--edge-hi),0 4px 16px color-mix(in srgb,var(--accent) 20%,transparent);
   transition:transform .5s cubic-bezier(.34,1.35,.64,1),width .5s cubic-bezier(.34,1.35,.64,1),opacity .2s,scale .25s cubic-bezier(.34,1.56,.64,1)}
@@ -643,8 +644,8 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"] .tabs .tl{max-height:1.3em;overflow:hidden;transition:max-height .3s ease,opacity .2s,margin .3s ease}
 :root[data-style="glass"] .tabs.compact .tab{min-height:46px;padding-top:.3rem;padding-bottom:.3rem}
 :root[data-style="glass"] .tabs.compact .tl{max-height:0;opacity:0;margin-top:-.25rem}   /* labels fold away; the icons stay */
-:root[data-style="glass"] .wrap{padding-bottom:calc(8.4rem + env(safe-area-inset-bottom,0px))}
-:root[data-style="glass"] .toast{bottom:calc(6.8rem + env(safe-area-inset-bottom,0px))}
+:root[data-style="glass"] .wrap{padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}
+:root[data-style="glass"] .toast{bottom:5.6rem}
 @keyframes sheen{from{background-position:130% 0}to{background-position:-30% 0}}
 /* A light streak crosses a button while it is pressed (:not(#n) outranks the glass button backgrounds, which would reset it). */
 :root[data-style="glass"] :is(.btn,.favorite-btn,.suggest-chip,.layout-pick,.icon-pick,.tab):not(#n):active{
