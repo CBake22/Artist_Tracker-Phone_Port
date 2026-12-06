@@ -2101,17 +2101,19 @@ async function refreshUpdated() {
 setInterval(refreshUpdated, 60000);
 (function pullToRefresh() {
   const bar = el('div', 'ptr', '↓ Pull to check for new releases'); document.body.append(bar);
-  let y0 = null, dy = 0;
-  addEventListener('touchstart', e => { y0 = (window.scrollY <= 0 && e.touches.length === 1) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  let y0 = null, x0 = 0, dy = 0;
+  const PULL_GO = 170;   // how far to pull before letting go refreshes (was 110: too easy to trigger by accident)
+  addEventListener('touchstart', e => { const ok = window.scrollY <= 0 && e.touches.length === 1; y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; dy = 0; }, { passive: true });
   addEventListener('touchmove', e => {
     if (y0 === null) return;
     dy = Math.max(0, e.touches[0].clientY - y0);
+    if (Math.abs(e.touches[0].clientX - x0) > dy) dy = 0;   // mostly sideways (e.g. swiping a release): not a pull
     bar.style.transition = 'none'; bar.style.opacity = String(Math.min(1, Math.max(0, (dy - 10) / 70)));
     bar.style.transform = `translate(-50%, ${Math.min(dy / 4, 26) - 12}px)`;
-    bar.textContent = dy > 110 ? '↑ Release to check' : '↓ Pull to check for new releases';
+    bar.textContent = dy > PULL_GO ? '↑ Release to check' : '↓ Pull to check for new releases';
   }, { passive: true });
   addEventListener('touchend', () => {
-    const go = y0 !== null && dy > 110;
+    const go = y0 !== null && dy > PULL_GO;
     bar.style.transition = ''; bar.style.transform = ''; bar.style.opacity = ''; y0 = null; dy = 0;
     if (go && !$('#checkBtn').disabled) $('#checkBtn').click();
   });
