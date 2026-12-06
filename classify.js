@@ -1,7 +1,7 @@
 // Port of Classify.py: pure rules, no network, no storage.
 const Classify = (() => {
-  const VERSION = 13, RECENT_DAYS = 30, NEW_FLAG_DAYS = 7, DUP_DAYS = 7;
-  const SUFFIX = /\s-\s(single|ep)$/i;
+  const VERSION = 14, RECENT_DAYS = 30, NEW_FLAG_DAYS = 7, DUP_DAYS = 7;
+  const SUFFIX = /\s[-\u2013\u2014]\s(single|ep)$/i;   // hyphen, en dash or em dash
   const FEAT = /[\(\[]\s*(?:feat\.?|featuring|ft\.?|with)\s+([^\)\]]+)[\)\]]/gi;
   // Only strong markers count: "Live" in brackets, after a dash or colon, plus "unplugged" and "in concert". A bare
   // "live at/in/on/from" is ordinary English ("we live in a society"), so a plain "Live at Red Rocks" is not detected.
@@ -71,10 +71,12 @@ const Classify = (() => {
     return [...new Map(parsed.map(x => [norm(x), x])).values()];
   }
 
-  function classify(name, credited, followed, artistId) {
+  function classify(name, credited, followed, artistId, trackCount = 0) {
     name = String(name ?? '');
     const m = SUFFIX.exec(name);
-    const kind = !m ? 'Album' : (m[1].toLowerCase() === 'ep' ? 'EP' : 'Single');
+    // Apple normally tags singles and EPs in the title. When it does not (it sometimes leaves the tag off collaborations),
+    // a release with exactly one track is still a single.
+    const kind = !m ? (Number(trackCount) === 1 ? 'Single' : 'Album') : (m[1].toLowerCase() === 'ep' ? 'EP' : 'Single');
     const base = m ? name.slice(0, m.index) : name;
     const fn = norm(followed), cn = norm(credited);
     const guests = [...base.matchAll(FEAT)].flatMap(x => splitCredits(x[1], [followed]));

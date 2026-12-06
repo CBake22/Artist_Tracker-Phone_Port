@@ -109,7 +109,7 @@ function parseRelease(x, followed, artistId, followedNames = []) {
     type: String(x.collectionType || 'Album'), credited_artist: credited,
     genre: String(x.primaryGenreName || ''), track_count: parseInt(x.trackCount, 10) || 0,
     explicit: String(x.collectionExplicitness || ''),
-    ...Classify.classify(name, credited, followed, artistId),
+    ...Classify.classify(name, credited, followed, artistId, parseInt(x.trackCount, 10) || 0),
   };
 }
 // Apple returns at most `limit` (200) albums per lookup. For full lookups, keep asking for the next page
@@ -344,7 +344,7 @@ const DB = {
       const credited = x.primary_artist_credit || x.credited_artist || '';
       const owners = new Set([Number(x.artist_id),
         ...creditedOwnerIds([credited, ...featured].filter(Boolean), followed)].filter(Number.isSafeInteger));
-      r.put({ ...x, ...Classify.classify(x.name, credited, ar.name, ar.artist_id),
+      r.put({ ...x, ...Classify.classify(x.name, credited, ar.name, ar.artist_id, x.track_count),
         primary_artist_credit: credited,
         primary_artists: credited ? [credited] : [],
         featured_artists: featured,

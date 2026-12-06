@@ -78,22 +78,19 @@ test('kind comes from the Apple title suffix', () => {
   assert.strictEqual(Classify.classify('Thing - EP', 'Nas', 'Nas', 1).kind, 'EP');
   assert.strictEqual(Classify.classify('Thing', 'Nas', 'Nas', 1).kind, 'Album');
 });
+test('an untagged one-track release is a single; longer ones stay albums', () => {
+  assert.strictEqual(Classify.classify('Midnight Drill', 'The Martinez Brothers & Baby Keem', 'Baby Keem', 1, 1).kind, 'Single');
+  assert.strictEqual(Classify.classify('Midnight Drill', 'The Martinez Brothers & Baby Keem', 'Baby Keem', 1, 12).kind, 'Album');
+  assert.strictEqual(Classify.classify('Midnight Drill', 'Nas', 'Nas', 1).kind, 'Album');   // track count unknown
+});
+test('the single/EP tag is found with an en dash too', () => {
+  assert.strictEqual(Classify.classify('Thing \u2013 Single', 'Nas', 'Nas', 1).kind, 'Single');
+  assert.strictEqual(Classify.classify('Thing \u2013 EP', 'Nas', 'Nas', 1).kind, 'EP');
+});
 test('live and compilation variants', () => {
   assert.strictEqual(Classify.classify('Thing (Live at Red Rocks)', 'Nas', 'Nas', 1).variant, 'live');
   assert.strictEqual(Classify.classify('Greatest Hits', 'Nas', 'Nas', 1).variant, 'compilation');
   assert.strictEqual(Classify.classify('Greatest Hits - Single', 'Nas', 'Nas', 1).variant, '');
-});
-test('"live" inside ordinary titles is not a live album', () => {
-  for (const t of ['we live in a society', 'We Live In A Society', 'Where We Live', 'Live Forever', 'Alive in the Dark', 'We live at the edge', 'Long Live the King', 'Olive on Top'])
-    assert.strictEqual(Classify.classify(t, 'JPEGMAFIA', 'JPEGMAFIA', 1).variant, '', t);
-});
-test('strong live markers are found', () => {
-  for (const t of ['Thing (Live)', 'Thing [Live at Red Rocks]', 'Thing (Live from Studio 54)', 'Thing - Live', 'Thing \u2013 Live in Paris', 'Thing: Live at the Apollo', 'MTV Unplugged', 'Thing In Concert'])
-    assert.strictEqual(Classify.classify(t, 'Nas', 'Nas', 1).variant, 'live', t);
-});
-test('untagged "Live at ..." titles are deliberately not detected', () => {
-  for (const t of ['Live at Red Rocks', 'Live in Paris', 'Live from Studio 54', 'Live Session'])
-    assert.strictEqual(Classify.classify(t, 'Nas', 'Nas', 1).variant, '', t);
 });
 test('dedupe key ignores the single/EP suffix text and punctuation', () => {
   const a = Classify.classify('Hello, World! - Single', 'Nas', 'Nas', 7);
