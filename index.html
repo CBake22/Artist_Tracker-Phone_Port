@@ -512,11 +512,11 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 
 /* ---- Glass style (Menu > Appearance > Style). Blur is limited to the few big surfaces; release cards are only tinted,
    because blurring dozens of cards makes scrolling stutter. ---- */
-:root[data-style="glass"]{--muted:#3A4352;--c-album:#1f30c0;--c-ep:#5326b8;--c-single:#075f4f;--c-feature:#963a09;--c-live:#9c1f47;--a-glass:56%;--a-bar:60%;--a-chip:44%;--a-month:88%;--g1:34%;--g2:26%;--g3:24%;--glow-op:.24;--glass:color-mix(in srgb,var(--card) var(--a-glass),transparent);--glass-edge:rgba(255,255,255,.7);--edge-hi:rgba(255,255,255,.9);--edge-lo:rgba(255,255,255,.22);--glass-shadow:0 8px 26px rgba(20,32,58,.10);--blur:blur(18px) saturate(170%)}
+:root[data-style="glass"]{--muted:#3A4352;--c-album:#1f30c0;--c-ep:#5326b8;--c-single:#075f4f;--c-feature:#963a09;--c-live:#9c1f47;--a-glass:56%;--a-bar:60%;--a-chip:44%;--a-month:88%;--g1:34%;--g2:26%;--g3:24%;--glow-op:.24;--glass:color-mix(in srgb,var(--card) var(--a-glass),transparent);--glass-edge:rgba(255,255,255,.95);--edge-hi:rgba(255,255,255,1);--edge-lo:rgba(255,255,255,.42);--glass-shadow:0 8px 26px rgba(20,32,58,.10);--blur:blur(18px) saturate(170%)}
 @media (prefers-color-scheme:dark){
- :root[data-style="glass"]:not([data-theme="light"]){--glass-edge:rgba(255,255,255,.10);--edge-hi:rgba(255,255,255,.26);--edge-lo:rgba(255,255,255,.05);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
+ :root[data-style="glass"]:not([data-theme="light"]){--glass-edge:rgba(255,255,255,.22);--edge-hi:rgba(255,255,255,.52);--edge-lo:rgba(255,255,255,.12);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
 }
-:root[data-style="glass"][data-theme="dark"]{--glass-edge:rgba(255,255,255,.10);--edge-hi:rgba(255,255,255,.26);--edge-lo:rgba(255,255,255,.05);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
+:root[data-style="glass"][data-theme="dark"]{--glass-edge:rgba(255,255,255,.22);--edge-hi:rgba(255,255,255,.52);--edge-lo:rgba(255,255,255,.12);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
 :root[data-style="glass"] body::before{
   content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
@@ -633,6 +633,22 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .glow-spots .s3{animation:drift3 73s ease-in-out infinite alternate}
 .glow-spots::after{content:"";position:absolute;inset:0;pointer-events:none}
 :root[data-style="glass"][data-bar="solid"] .glow-spots::after{background:linear-gradient(to bottom,var(--bg) 0,transparent 170px)}
+/* ---- Glass: floating capsule tab bar, slimming on scroll, draggable pill, press shimmer ---- */
+:root[data-style="glass"] .tabs{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:0;
+  border:1px solid var(--edge-lo);border-radius:32px;touch-action:pan-y;box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
+:root[data-style="glass"] .tab-pill{bottom:6px;border-radius:26px;box-shadow:inset 1px 1px 0 var(--edge-hi),0 4px 16px color-mix(in srgb,var(--accent) 20%,transparent);
+  transition:transform .5s cubic-bezier(.34,1.35,.64,1),width .5s cubic-bezier(.34,1.35,.64,1),opacity .2s,scale .25s cubic-bezier(.34,1.56,.64,1)}
+:root[data-style="glass"] .tab-pill.drag{scale:1.1;background:color-mix(in srgb,var(--accent) 22%,transparent)}   /* lifted while you drag it */
+:root[data-style="glass"] .tabs .tab{border-radius:26px;transition:color .2s,min-height .3s ease,padding .3s ease}
+:root[data-style="glass"] .tabs .tl{max-height:1.3em;overflow:hidden;transition:max-height .3s ease,opacity .2s,margin .3s ease}
+:root[data-style="glass"] .tabs.compact .tab{min-height:46px;padding-top:.3rem;padding-bottom:.3rem}
+:root[data-style="glass"] .tabs.compact .tl{max-height:0;opacity:0;margin-top:-.25rem}   /* labels fold away; the icons stay */
+:root[data-style="glass"] .wrap{padding-bottom:calc(8.4rem + env(safe-area-inset-bottom,0px))}
+:root[data-style="glass"] .toast{bottom:calc(6.8rem + env(safe-area-inset-bottom,0px))}
+@keyframes sheen{from{background-position:130% 0}to{background-position:-30% 0}}
+/* A light streak crosses a button while it is pressed (:not(#n) outranks the glass button backgrounds, which would reset it). */
+:root[data-style="glass"] :is(.btn,.favorite-btn,.suggest-chip,.layout-pick,.icon-pick,.tab):not(#n):active{
+  background-image:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);background-size:260% 100%;background-repeat:no-repeat;animation:sheen .55s ease-out}
 /* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
 @media (prefers-reduced-transparency:reduce){
   .glow-art,.glow-spots{display:none!important}
@@ -1668,7 +1684,7 @@ function selectTab(which) {
   activeView = which;
   flushDirty();
   window.scrollTo(0, which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
-  placeTabPill(); scheduleGlow();
+  placeTabPill(); scheduleGlow(); syncTabBar(true);   // a view comes back with the full-size bar
 }
 // ---- Glass: the glass pill under the active tab
 function placeTabPill() {
@@ -1745,6 +1761,55 @@ function updateGlow() {
 function scheduleGlow() { if (glowState.queued || typeof requestAnimationFrame !== 'function') return; glowState.queued = true; requestAnimationFrame(updateGlow); }
 addEventListener('scroll', scheduleGlow, { passive: true });
 addEventListener('resize', () => { placeTabPill(); scheduleGlow(); });
+// ---- Glass tab bar: slims down (labels fold away) while you scroll down, returns on scroll up or near the top
+let tabBarY = 0, tabBarQueued = false;
+function syncTabBar(reset) {
+  const bar = document.querySelector('.tabs'); if (!bar) return;
+  const y = Math.max(0, window.scrollY || 0);
+  if (reset) { tabBarY = y; bar.classList.remove('compact'); return; }
+  const d = y - tabBarY;
+  if (y < 40) { bar.classList.remove('compact'); tabBarY = y; }
+  else if (d > 14 && y > 90) { bar.classList.add('compact'); tabBarY = y; }
+  else if (d < -10) { bar.classList.remove('compact'); tabBarY = y; }
+}
+addEventListener('scroll', () => {
+  if (tabBarQueued || typeof requestAnimationFrame !== 'function') return;
+  tabBarQueued = true; requestAnimationFrame(() => { tabBarQueued = false; syncTabBar(); });
+}, { passive: true });
+// ---- Glass: drag the selection pill to another tab; it lifts while held and the nearest tab opens on release
+(function dragPill() {
+  const bar = document.querySelector('.tabs'), pill = $('#tabPill');
+  if (!bar || !pill) return;
+  let d = null, blockUntil = 0;
+  const spots = () => [...bar.querySelectorAll('.tab')].map(t => ({ t, x: t.offsetLeft + 6 }));
+  bar.addEventListener('pointerdown', e => {
+    if (document.documentElement.dataset.style !== 'glass' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const active = bar.querySelector('.tab.active');
+    if (!active || !active.contains(e.target)) return;   // a drag starts on the selected tab
+    d = { id: e.pointerId, x0: e.clientX, base: active.offsetLeft + 6, x: active.offsetLeft + 6, locked: false, active };
+  });
+  bar.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x0;
+    if (!d.locked) {
+      if (Math.abs(dx) < 8) return;
+      d.locked = true; pill.classList.add('drag'); pill.style.transition = 'scale .25s cubic-bezier(.34,1.56,.64,1),opacity .2s';   // follows the finger with no easing
+      try { bar.setPointerCapture(e.pointerId); } catch {}
+    }
+    const s = spots(); d.x = Math.max(s[0].x, Math.min(s[s.length - 1].x, d.base + dx));
+    pill.style.setProperty('--pill-x', d.x + 'px');
+  });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return;
+    const s = d; d = null; if (!s.locked) return;
+    pill.classList.remove('drag'); pill.style.transition = '';
+    const near = e.type === 'pointerup' ? spots().reduce((a, b) => Math.abs(b.x - s.x) < Math.abs(a.x - s.x) ? b : a).t : s.active;
+    if (near === s.active) placeTabPill(); else near.click();
+    blockUntil = Date.now() + 450;   // the click that ends a drag must not also press a tab
+  };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('click', e => { if (Date.now() < blockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
+})();
 selectTab('tracker');
 
 // ---- artist profile pages: #artist/<id> in the address bar, so Back and bookmarks work ----
