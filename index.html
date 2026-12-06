@@ -657,6 +657,14 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 /* A light streak crosses a button while it is pressed (:not(#n) outranks the glass button backgrounds, which would reset it). */
 :root[data-style="glass"] :is(.btn,.favorite-btn,.suggest-chip,.layout-pick,.icon-pick,.tab):not(#n):active{
   background-image:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);background-size:260% 100%;background-repeat:no-repeat;animation:sheen .55s ease-out}
+/* ---- Menu rows open and close (Menu > each row is a tab with a chevron) ---- */
+details.menu-row{padding:.15rem 0}
+details.menu-row+details.menu-row{margin-top:0;padding-top:.15rem}
+details.menu-row>summary{display:flex;align-items:center;justify-content:space-between;gap:.8rem;min-height:46px;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+details.menu-row>summary::-webkit-details-marker{display:none}
+details.menu-row>summary::after{content:"";flex:none;width:.55rem;height:.55rem;margin:-.2rem .3rem 0 .4rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .25s ease}
+details.menu-row[open]>summary::after{transform:rotate(-135deg);margin-top:.2rem}
+details.menu-row[open]>summary{margin-bottom:.1rem}
 /* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
 @media (prefers-reduced-transparency:reduce){
   .glow-art,.glow-spots{display:none!important}
@@ -776,38 +784,38 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
       <section class="menu-section" aria-labelledby="mhAppearance">
         <h2 id="mhAppearance">Appearance</h2>
         <div class="menu-card">
-          <div class="menu-row">
-            <h3>App theme</h3><p class="panel-sub">Follow your device, or always use light or dark.</p>
+          <details class="menu-row" data-menu="theme">
+            <summary><h3>App theme</h3></summary><p class="panel-sub">Follow your device, or always use light or dark.</p>
             <div class="seg" role="group" aria-label="App theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button></div>
-          </div>
-          <div class="menu-row">
-            <h3>Style</h3><p class="panel-sub">Standard is the flat look. Glass adds frosted, see-through surfaces over a soft colored background. It switches to solid surfaces if your device asks for reduced transparency.</p>
+          </details>
+          <details class="menu-row" data-menu="style">
+            <summary><h3>Style</h3></summary><p class="panel-sub">Standard is the flat look. Glass adds frosted, see-through surfaces over a soft colored background. It switches to solid surfaces if your device asks for reduced transparency.</p>
             <div class="seg" role="group" aria-label="Style"><button class="btn" type="button" data-style-opt="standard" aria-pressed="true">Standard</button><button class="btn" type="button" data-style-opt="glass" aria-pressed="false">Glass</button></div>
-          </div>
-          <div class="menu-row" id="glassBgRow" hidden>
-            <h3>Glass background</h3><p class="panel-sub">Album cover borrows its color from the release near the top of your feed and changes as you scroll. Color spots are soft spots of color that drift and slowly shift color by themselves (a still version if your device is set to reduce motion).</p>
+          </details>
+          <details class="menu-row" data-menu="glassbg" id="glassBgRow" hidden>
+            <summary><h3>Glass background</h3></summary><p class="panel-sub">Album cover borrows its color from the release near the top of your feed and changes as you scroll. Color spots are soft spots of color that drift and slowly shift color by themselves (a still version if your device is set to reduce motion).</p>
             <div class="seg" role="group" aria-label="Glass background"><button class="btn" type="button" data-bg-opt="album" aria-pressed="true">Album cover</button><button class="btn" type="button" data-bg-opt="spots" aria-pressed="false">Color spots</button></div>
-          </div>
-          <div class="menu-row" id="glassLevelRow" hidden>
-            <h3>Glass intensity</h3><p class="panel-sub">Subtle is the easiest to read and the lightest on an older phone. Strong lets more of the colored background show through the glass.</p>
+          </details>
+          <details class="menu-row" data-menu="glasslevel" id="glassLevelRow" hidden>
+            <summary><h3>Glass intensity</h3></summary><p class="panel-sub">Subtle is the easiest to read and the lightest on an older phone. Strong lets more of the colored background show through the glass.</p>
             <div class="seg" role="group" aria-label="Glass intensity"><button class="btn" type="button" data-glass-opt="subtle" aria-pressed="false">Subtle</button><button class="btn" type="button" data-glass-opt="medium" aria-pressed="true">Medium</button><button class="btn" type="button" data-glass-opt="strong" aria-pressed="false">Strong</button></div>
-          </div>
-          <div class="menu-row" id="tabBarRow">
-            <h3>Tab bar</h3><p class="panel-sub">Floating is a rounded bar that hovers above the bottom edge, slims down as you scroll and lets you drag the selection pill between tabs (solid in Standard, glass in Glass). Attached is the full-width bar fixed to the bottom of the screen.</p>
+          </details>
+          <details class="menu-row" data-menu="tabbar" id="tabBarRow">
+            <summary><h3>Tab bar</h3></summary><p class="panel-sub">Floating is a rounded bar that hovers above the bottom edge, slims down as you scroll and lets you drag the selection pill between tabs (solid in Standard, glass in Glass). Attached is the full-width bar fixed to the bottom of the screen.</p>
             <div class="seg" role="group" aria-label="Tab bar"><button class="btn" type="button" data-tabbar-opt="floating" aria-pressed="true">Floating</button><button class="btn" type="button" data-tabbar-opt="attached" aria-pressed="false">Attached</button></div>
-          </div>
-          <div class="menu-row">
-            <h3>App icon</h3><p class="panel-sub">Used when you add Artist Tracker to your Home Screen. To change the icon of a copy you already added, you have to remove it and add it again.</p>
+          </details>
+          <details class="menu-row" data-menu="icon">
+            <summary><h3>App icon</h3></summary><p class="panel-sub">Used when you add Artist Tracker to your Home Screen. To change the icon of a copy you already added, you have to remove it and add it again.</p>
             <div class="icon-picks" id="iconPicks" role="radiogroup" aria-label="App icon"></div>
             <p class="menu-note"><strong>Export a backup first.</strong> A re-added copy may not remember your followed artists, favorites or settings. Save a backup under Backups below, then import it into the new copy.</p>
-          </div>
+          </details>
         </div>
       </section>
       <section class="menu-section" aria-labelledby="mhFormat">
         <h2 id="mhFormat">Release format</h2>
         <div class="menu-card">
-          <div class="menu-row">
-            <h3>Show these formats</h3><p class="panel-sub">Applies to Releases and Upcoming. The Filters button on Releases can narrow it further.</p>
+          <details class="menu-row" data-menu="formats">
+            <summary><h3>Show these formats</h3></summary><p class="panel-sub">Applies to Releases and Upcoming. The Filters button on Releases can narrow it further.</p>
             <fieldset class="format-chips" aria-label="Release formats">
               <label><input type="checkbox" value="album" checked> Albums</label>
               <label><input type="checkbox" value="ep" checked> EPs</label>
@@ -815,43 +823,43 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
               <label><input type="checkbox" value="feature" checked> Features</label>
               <label><input type="checkbox" value="live" checked> Live</label>
             </fieldset>
-          </div>
-          <div class="menu-row">
-            <h3>Layout</h3><p class="panel-sub">How releases are listed on Releases and Upcoming.</p>
+          </details>
+          <details class="menu-row" data-menu="layout">
+            <summary><h3>Layout</h3></summary><p class="panel-sub">How releases are listed on Releases and Upcoming.</p>
             <div class="layout-picks" role="radiogroup" aria-label="Release layout">
               <button class="layout-pick" type="button" role="radio" aria-checked="true" data-layout-opt="default"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="3" width="50" height="15" rx="3"/><rect x="7" y="6.5" width="8" height="8" rx="1.5"/><path d="M20 8.5h22M20 12.5h14"/><rect x="3" y="22" width="50" height="15" rx="3"/><rect x="7" y="25.5" width="8" height="8" rx="1.5"/><path d="M20 27.5h22M20 31.5h14"/></svg><span>Default</span></button>
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="condensed"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="2.5" width="50" height="7" rx="2"/><rect x="6" y="4" width="4" height="4" rx="1"/><rect x="3" y="12" width="50" height="7" rx="2"/><rect x="6" y="13.5" width="4" height="4" rx="1"/><rect x="3" y="21.5" width="50" height="7" rx="2"/><rect x="6" y="23" width="4" height="4" rx="1"/><rect x="3" y="31" width="50" height="7" rx="2"/><rect x="6" y="32.5" width="4" height="4" rx="1"/></svg><span>Condensed</span></button>
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="grid"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="3" width="23" height="34" rx="3"/><rect x="6" y="6" width="17" height="17" rx="2"/><path d="M6 28.5h12M6 32.5h8"/><rect x="30" y="3" width="23" height="34" rx="3"/><rect x="33" y="6" width="17" height="17" rx="2"/><path d="M33 28.5h12M33 32.5h8"/></svg><span>Grid</span></button>
             </div>
-          </div>
-          <div class="menu-row">
-            <h3>Swipe a release</h3><p class="panel-sub">On Releases, swipe a release left to clear its New flag, or right to set it. An Undo appears at the bottom. Swiping is turned off in the Grid layout.</p>
-          </div>
+          </details>
+          <details class="menu-row" data-menu="swipe">
+            <summary><h3>Swipe a release</h3></summary><p class="panel-sub">On Releases, swipe a release left to clear its New flag, or right to set it. An Undo appears at the bottom. Swiping is turned off in the Grid layout.</p>
+          </details>
         </div>
       </section>
       <section class="menu-section" aria-labelledby="mhArtists">
         <h2 id="mhArtists">Artists</h2>
         <div class="menu-card">
-          <div class="menu-row">
-            <h3>Layout</h3><p class="panel-sub">How your followed artists are listed on the Artists tab. This is separate from the release layout.</p>
+          <details class="menu-row" data-menu="artistlayout">
+            <summary><h3>Layout</h3></summary><p class="panel-sub">How your followed artists are listed on the Artists tab. This is separate from the release layout.</p>
             <div class="layout-picks two" role="radiogroup" aria-label="Artist layout">
               <button class="layout-pick" type="button" role="radio" aria-checked="true" data-artist-layout-opt="default"><svg viewBox="0 0 56 40" aria-hidden="true"><circle cx="9" cy="10" r="5"/><path d="M18 8h22M18 12h14"/><rect x="45" y="7" width="8" height="6" rx="1.5"/><circle cx="9" cy="29" r="5"/><path d="M18 27h22M18 31h14"/><rect x="45" y="26" width="8" height="6" rx="1.5"/></svg><span>Default</span></button>
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-artist-layout-opt="grid"><svg viewBox="0 0 56 40" aria-hidden="true"><circle cx="10" cy="9" r="5"/><path d="M6 19h8"/><circle cx="28" cy="9" r="5"/><path d="M24 19h8"/><circle cx="46" cy="9" r="5"/><path d="M42 19h8"/><circle cx="10" cy="29" r="5"/><path d="M6 39h8"/><circle cx="28" cy="29" r="5"/><path d="M24 39h8"/><circle cx="46" cy="29" r="5"/><path d="M42 39h8"/></svg><span>Grid</span></button>
             </div>
-          </div>
+          </details>
         </div>
       </section>
       <section class="menu-section" aria-labelledby="mhBackups">
         <h2 id="mhBackups">Backups</h2>
         <div class="menu-card">
-          <div class="menu-row">
-            <h3>Export</h3><p class="panel-sub">Save your followed artists, favorites and releases to a file.</p>
+          <details class="menu-row" data-menu="export">
+            <summary><h3>Export</h3></summary><p class="panel-sub">Save your followed artists, favorites and releases to a file.</p>
             <div class="artist-tools"><button class="btn" id="exportBtn" type="button">Export backup</button></div>
-          </div>
-          <div class="menu-row">
-            <h3>Restore</h3><p class="panel-sub">Load a backup file after a reset. It is merged with what is already here.</p>
+          </details>
+          <details class="menu-row" data-menu="restore">
+            <summary><h3>Restore</h3></summary><p class="panel-sub">Load a backup file after a reset. It is merged with what is already here.</p>
             <div class="artist-tools"><button class="btn" id="importBtn" type="button">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
-          </div>
+          </details>
         </div>
       </section>
     </div>
@@ -1773,17 +1781,18 @@ function updateGlow() {
 function scheduleGlow() { if (glowState.queued || typeof requestAnimationFrame !== 'function') return; glowState.queued = true; requestAnimationFrame(updateGlow); }
 addEventListener('scroll', scheduleGlow, { passive: true });
 addEventListener('resize', () => { placeTabPill(); scheduleGlow(); });
-// ---- Glass tab bar: slims down (labels fold away) while you scroll down, returns on scroll up or near the top
-let tabBarY = 0, tabBarQueued = false;
+// ---- Floating tab bar: slims down (labels fold away) while you scroll up or down, and expands again when scrolling stops,
+// near the top, or when you touch the bar. Small movements never slim it.
+let tabBarY = 0, tabBarQueued = false, tabBarIdle = 0;
+const TABBAR_IDLE_MS = 450;
 function syncTabBar(reset) {
   const bar = document.querySelector('.tabs'); if (!bar) return;
-  if (document.documentElement && document.documentElement.dataset.tabbar === 'attached') { bar.classList.remove('compact'); return; }   // the attached bar never slims
+  clearTimeout(tabBarIdle);
   const y = Math.max(0, window.scrollY || 0);
-  if (reset) { tabBarY = y; bar.classList.remove('compact'); return; }
+  if (reset || y < 40 || (document.documentElement && document.documentElement.dataset.tabbar === 'attached')) { tabBarY = y; bar.classList.remove('compact'); return; }
   const d = y - tabBarY;
-  if (y < 40) { bar.classList.remove('compact'); tabBarY = y; }
-  else if (d > 14 && y > 90) { bar.classList.add('compact'); tabBarY = y; }
-  else if (d < -10) { bar.classList.remove('compact'); tabBarY = y; }
+  if ((d > 14 && y > 90) || d < -10) { bar.classList.add('compact'); tabBarY = y; }   // moved far enough, either way
+  tabBarIdle = setTimeout(() => { tabBarY = Math.max(0, window.scrollY || 0); bar.classList.remove('compact'); }, TABBAR_IDLE_MS);   // scrolling stopped
 }
 addEventListener('scroll', () => {
   if (tabBarQueued || typeof requestAnimationFrame !== 'function') return;
@@ -1822,6 +1831,7 @@ addEventListener('scroll', () => {
     blockUntil = Date.now() + 450;   // the click that ends a drag must not also press a tab
   };
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('pointerdown', () => syncTabBar(true));   // touching the bar always expands it
   bar.addEventListener('click', e => { if (Date.now() < blockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
 })();
 selectTab('tracker');
@@ -2398,6 +2408,15 @@ document.querySelectorAll('.format-chips input').forEach(box => box.addEventList
   shown = 40; upcomingShown = 40; applyFormatsUI(); renderAll();
 }));
 
+// Menu rows open and close; which ones are open is remembered on this device.
+(function menuRows() {
+  const KEY = 'artistTracker.menu', rows = [...document.querySelectorAll('#menuPanel details.menu-row')];
+  let saved = []; try { const v = localStorage.getItem(KEY); saved = v === '*' ? '*' : JSON.parse(v || '[]'); } catch {}   // '*' opens everything (used by the layout test)
+  for (const d of rows) d.open = saved === '*' || (Array.isArray(saved) && saved.includes(d.dataset.menu));
+  for (const d of rows) d.addEventListener('toggle', () => {
+    try { localStorage.setItem(KEY, JSON.stringify(rows.filter(x => x.open).map(x => x.dataset.menu))); } catch {}
+  });
+})();
 // App icon. A web app cannot change the icon of a copy already on the Home Screen; the choice sets the icon that
 // "Add to Home Screen" will use (the apple-touch-icon link, plus a generated manifest for browsers that read icons from it).
 const ICON_KEY = 'artistTracker.appIcon';
