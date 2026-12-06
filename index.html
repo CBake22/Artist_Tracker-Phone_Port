@@ -643,7 +643,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-tabbar="floating"] .tabs .tab{border-radius:26px;transition:color .2s,min-height .3s ease,padding .3s ease}
 :root[data-tabbar="floating"] .tab.active{border-top-color:transparent}   /* the pill marks the active tab instead of the top line */
 :root[data-tabbar="floating"] .tabs .tl{max-height:1.3em;overflow:hidden;transition:max-height .3s ease,opacity .2s,margin .3s ease}
-:root[data-tabbar="floating"] .tabs.compact .tab{min-height:46px;padding-top:.3rem;padding-bottom:.3rem}
+:root[data-tabbar="floating"] .tabs.compact .tab{min-height:46px;justify-content:center;padding-top:.3rem;padding-bottom:calc(.3rem + 3px)}   /* icon centered in the pill: the extra 3px offsets the tab's transparent top border */
 :root[data-tabbar="floating"] .tabs.compact .tl{max-height:0;opacity:0;margin-top:-.25rem}   /* labels fold away; the icons stay */
 :root[data-tabbar="floating"] .toast{bottom:5.6rem}
 :root[data-tabbar="floating"]:not([data-style="glass"]) .tabs{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--shadow)}
