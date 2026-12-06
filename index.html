@@ -429,6 +429,13 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-artist-layout="grid"] #following .artist-label{align-items:center}
 :root[data-artist-layout="grid"] #following .artist-name{font-size:.86rem;line-height:1.25;text-align:center}
 :root[data-artist-layout="grid"] #following small{font-size:.72rem}
+/* Whole artist entry opens the profile (both layouts). The name button's invisible ::after covers the entry;
+   the favorite and Remove buttons sit above it, so they keep working. */
+#following li:not(.artist-group):not(.empty){position:relative;cursor:pointer}
+#following .name-link::after{content:"";position:absolute;inset:0}
+#following .artist-actions{position:relative;z-index:1;cursor:auto}
+#following li:not(.artist-group):not(.empty):active{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+#following li:has(.name-link:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .btn.danger{color:var(--err);border-color:var(--err)}
 /* ---- Swipe a release: left clears New, right sets it ---- */
 .swipe{position:relative;display:grid;border-radius:14px;touch-action:pan-y}
