@@ -282,6 +282,57 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
+  // ---- Glass background: Album cover (the cover-driven glow, unchanged) or Color spots (slowly drifting spots of color)
+  {
+    const ok = makeCheck('glass background');
+    const { context, page } = await openLayout(browser, 'default', 390, { style: 'glass', art: true, height: 700, motion: true });
+    await page.waitForFunction(() => glowState.url, null, { timeout: 4000 }).catch(() => {});
+    const look = () => page.evaluate(() => { const r = document.documentElement;
+      return { bg: r.dataset.glassBg || '', saved: localStorage.getItem('artistTracker.glassBg'), spots: getComputedStyle(document.querySelector('#glowSpots')).display,
+        art: getComputedStyle(document.querySelector('#glowArt')).display, base: getComputedStyle(document.body, '::before').display, row: !document.querySelector('#glassBgRow').hidden,
+        cover: glowState.url, on: document.querySelectorAll('#glowArt .glow-layer.on').length,
+        pressed: [...document.querySelectorAll('[data-bg-opt]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.bgOpt).join() }; });
+    let v = await look();
+    ok(v.row && v.bg === '' && v.pressed === 'album' && v.spots === 'none' && v.art === 'block' && v.base === 'block' && /svg/.test(v.cover) && v.on === 1, `Album cover should be the default, exactly as before: ${JSON.stringify(v)}`);
+    await page.evaluate("goTab('menu')"); await page.click('[data-bg-opt=spots]'); await page.waitForTimeout(200);
+    v = await look();
+    ok(v.bg === 'spots' && v.saved === 'spots' && v.pressed === 'spots' && v.spots === 'block' && v.art === 'none' && v.base === 'none' && v.cover === '' && v.on === 0, `Color spots did not replace the cover glow cleanly: ${JSON.stringify(v)}`);
+    // they are slow, they change color, and they only move on the GPU
+    const anim = await page.evaluate(() => {
+      const a = document.getAnimations().filter(x => x.animationName && document.querySelector('#glowSpots').contains(x.effect.target));
+      const dur = n => Math.min(...a.filter(x => x.animationName === n).map(x => x.effect.getTiming().duration));
+      const props = [...new Set(a.flatMap(x => x.effect.getKeyframes().flatMap(k => Object.keys(k).filter(p => !['offset', 'easing', 'composite', 'computedOffset'].includes(p)))))].sort().join();
+      const pb = a.find(x => x.animationName === 'palB'), pa = a.find(x => x.animationName === 'palA');
+      pa.pause(); pb.pause(); pa.currentTime = 0; pb.currentTime = 0;
+      const opBefore = [getComputedStyle(document.querySelector('.glow-spots .pa')).opacity, getComputedStyle(document.querySelector('.glow-spots .pb')).opacity];
+      pa.currentTime = 40000; pb.currentTime = 40000;   // halfway through the 80 s cycle
+      const opMid = [getComputedStyle(document.querySelector('.glow-spots .pa')).opacity, getComputedStyle(document.querySelector('.glow-spots .pb')).opacity];
+      pa.play(); pb.play();
+      return { count: a.length, palette: dur('palA'), drift: Math.min(dur('drift1'), dur('drift2'), dur('drift3')), props, opBefore, opMid,
+        iterations: a.every(x => x.effect.getTiming().iterations === Infinity) };
+    });
+    ok(anim.count === 8 && anim.iterations, `expected 8 endless animations on the spots, found ${anim.count}`);
+    ok(anim.palette >= 60000 && anim.drift >= 40000, `the spots are not slow enough (palette crossfade ${anim.palette / 1000} s, drift ${anim.drift / 1000} s)`);
+    ok(anim.props === 'opacity,transform', `the spots animate "${anim.props}": only opacity and transform keep scrolling smooth`);
+    ok(anim.opBefore[0] === '1' && anim.opBefore[1] === '0', `the spots should start in the first palette (${anim.opBefore})`);
+    ok(anim.opMid[0] === '0' && anim.opMid[1] === '1', `halfway through, the color should have changed to the second palette (${anim.opMid})`);
+    await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+    ok((await look()).bg === 'spots', 'Color spots was not remembered after a reload');
+    await page.evaluate("goTab('menu')"); await page.click('[data-bg-opt=album]'); await page.evaluate("goTab('tracker')");
+    await page.waitForFunction(() => glowState.url, null, { timeout: 4000 }).catch(() => {});
+    v = await look();
+    ok(v.bg === '' && v.saved === null && v.spots === 'none' && v.art === 'block' && v.base === 'block' && /svg/.test(v.cover), `going back to Album cover did not restore it: ${JSON.stringify(v)}`);
+    await page.evaluate("goTab('menu')"); await page.click('[data-style-opt=standard]');
+    ok(await page.evaluate(() => document.querySelector('#glassBgRow').hidden), 'the background setting is still shown in Standard');
+    await context.close();
+    // reduce motion: the same spots, standing still
+    const still = await openLayout(browser, 'default', 390, { style: 'glass' });
+    await still.page.evaluate(() => applyGlassBg('spots'));
+    ok(await still.page.evaluate(() => getComputedStyle(document.querySelector('.glow-spots .s1')).animationName) === 'none', 'the spots still move under reduce motion');
+    await still.context.close();
+    process.stdout.write('.');
+  }
+
   // ---- Glass intensity: Subtle / Medium / Strong change the blur and transparency, only exist in Glass, and are remembered
   {
     const ok = makeCheck('glass intensity');
@@ -314,9 +365,10 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
   const FEED_TEXT = ['.title-text', '.meta .credits', '.day .dnum', '.day small', '.month', '.tab .tl', '#count', '#updated', '#filterBtn', '.pill'];
   const MENU_TEXT = ['.menu-card h3', '.menu-card .panel-sub', '.menu-section > h2', '.seg .btn', '.tab .tl', '#count'];
   async function contrastReport(page, selectors) {
+    // (text that has scrolled under the tab bar is covered on purpose, so it is skipped)
     const items = await page.evaluate(sels => sels.flatMap(sel => [...document.querySelectorAll(sel)].slice(0, 4).map(el => {
       const r = el.getBoundingClientRect(); return { sel, x: r.x, y: r.y, w: r.width, h: r.height, color: getComputedStyle(el).color,
-        vis: r.width > 4 && r.height > 4 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; })).filter(i => i.vis), selectors);
+        vis: r.width > 4 && r.height > 4 && r.top >= 0 && (el.closest('.tabs') || r.bottom <= document.querySelector('.tabs').getBoundingClientRect().top) && r.left >= 0 && r.right <= innerWidth }; })).filter(i => i.vis), selectors);
     await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration:none!important}' });
     await page.waitForTimeout(120);
     const shot = (await page.screenshot()).toString('base64');
@@ -339,11 +391,18 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
       return out;
     }, { b64: shot, items });
   }
-  for (const scheme of ['light', 'dark']) for (const mode of [['standard', ''], ['glass', 'subtle'], ['glass', 'medium'], ['glass', 'strong']]) for (const [view, cover] of [['feed', 'vivid'], ['feed', 'dark'], ['feed', 'bright'], ['menu', 'vivid']]) {
-    const [style, level] = mode, label = `${style}${level ? ' ' + level : ''}/${scheme}/${view}${view === 'feed' ? '/' + cover + ' top cover' : ''}`;
+  // Color spots (the drifting background) is measured in both of its palettes, frozen at each end of the slow crossfade.
+  const BG_MODES = [['standard', '', ''], ['glass', 'subtle', ''], ['glass', 'medium', ''], ['glass', 'strong', ''],
+    ['glass', 'medium', 'A'], ['glass', 'medium', 'B'], ['glass', 'strong', 'A'], ['glass', 'strong', 'B']];   // last column: '' = album cover, A / B = color spots palette
+  for (const scheme of ['light', 'dark']) for (const [style, level, spots] of BG_MODES) for (const [view, cover] of (spots ? [['feed', 'vivid'], ['menu', 'vivid']] : [['feed', 'vivid'], ['feed', 'dark'], ['feed', 'bright'], ['menu', 'vivid']])) {
+    const label = `${style}${level ? ' ' + level : ''}${spots ? ' spots ' + spots : ''}/${scheme}/${view}${view === 'feed' && !spots ? '/' + cover + ' top cover' : ''}`;
     const ok = makeCheck('readability ' + label);
     const { context, page } = await openLayout(browser, 'default', 390, { style, scheme, art: cover, height: 780 });
     if (level) await page.evaluate(l => { localStorage.setItem('artistTracker.glassLevel', l); applyGlassLevel(l); }, level);
+    if (spots) {
+      await page.evaluate(() => applyGlassBg('spots'));
+      await page.addStyleTag({ content: `.glow-spots .pal,.glow-spots i{animation:none!important}.glow-spots .pa{opacity:${spots === 'A' ? 1 : 0}!important}.glow-spots .pb{opacity:${spots === 'A' ? 0 : 1}!important}` });
+    }
     if (view === 'menu') await page.evaluate("goTab('menu')"); else await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(1500);   // the cover glow fades in over a second
     const rep = await contrastReport(page, view === 'feed' ? FEED_TEXT : MENU_TEXT);
