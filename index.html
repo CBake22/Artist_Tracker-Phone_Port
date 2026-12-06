@@ -436,6 +436,8 @@ input::placeholder{color:var(--muted);opacity:1}
 #following .artist-actions{position:relative;z-index:1;cursor:auto}
 #following li:not(.artist-group):not(.empty):active{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 #following li:has(.name-link:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+/* Grid tiles have their own background, which the rule above cannot override, so they get the same press tint here. */
+:root[data-artist-layout="grid"] #following li:not(.artist-group):not(.empty):active{background:color-mix(in srgb,var(--accent) 8%,var(--bg))}
 .btn.danger{color:var(--err);border-color:var(--err)}
 /* ---- Swipe a release: left clears New, right sets it ---- */
 .swipe{position:relative;display:grid;border-radius:14px;touch-action:pan-y}
@@ -1644,7 +1646,10 @@ function renderAll() { updateChrome(); for (const v of Object.keys(RENDER)) dirt
 // Views: tracker (Music > Releases), upcoming (Music > Upcoming), artists, menu, and the profile page.
 // The bottom bar has three tabs (Music, Artists, Menu); Music holds the two sub-views.
 const MUSIC_VIEWS = new Set(['tracker', 'upcoming']);
+// Each view remembers its own scroll position: the page is one long scroll, so without this, scrolling in one view moved the others.
+const scrollPos = {};
 function selectTab(which) {
+  scrollPos[activeView] = window.scrollY || 0;   // where the view we are leaving was scrolled to
   document.body.classList.toggle('profile-open', which === 'profile');
   for (const t of ['tracker', 'upcoming', 'artists', 'menu', 'profile']) $('#' + t + 'Panel').hidden = t !== which;
   $('#subTabs').hidden = !MUSIC_VIEWS.has(which);
@@ -1660,6 +1665,7 @@ function selectTab(which) {
   if (which !== 'profile') { currentTab = lastTab = which; if (MUSIC_VIEWS.has(which)) lastMusic = which; document.title = 'Release Tracker'; }
   activeView = which;
   flushDirty();
+  window.scrollTo(0, which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
   placeTabPill(); scheduleGlow();
 }
 // ---- Glass: the glass pill under the active tab
