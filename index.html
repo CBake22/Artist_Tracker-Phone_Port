@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached')}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d)}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact'}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -696,6 +696,42 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
   :root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{background:var(--bg)!important}
   :root[data-style="glass"] .toast{background:var(--ink)!important}
 }
+/* ---- Accent color, text size and density (Menu > Appearance). The accent has a light and a dark variant (computed in the script so white / dark
+   text on it keeps its contrast); with no custom accent the original blue tokens above stay in charge. ---- */
+:root[data-accent]{--accent:var(--accent-l);--on-accent:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"])[data-accent]{--accent:var(--accent-d);--on-accent:#0F1218}}
+:root[data-theme="dark"][data-accent]{--accent:var(--accent-d);--on-accent:#0F1218}
+.swatches{display:flex;flex-wrap:wrap;gap:.6rem}
+.swatch{position:relative;display:block;flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--sw,var(--accent));cursor:pointer;
+  box-shadow:inset 0 0 0 2px var(--card)}
+.swatch[aria-checked="true"],.swatch.on{outline:2px solid var(--ink);outline-offset:2px}
+.swatch[aria-checked="true"]::after,.swatch.on::after{content:"\2713";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.65)}
+.swatch-custom{background:conic-gradient(#e5484d,#f5a524,#f5d90a,#30a46c,#3e8ef7,#8e4ec6,#e5484d)}
+.swatch-custom.on{background:var(--sw)}
+.swatch-custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+:root[data-text-size="small"]{font-size:93.75%}
+:root[data-text-size="large"]{font-size:112.5%}
+/* Compact density: tighter cards, gaps and month headings in the Default and Grid layouts (Condensed is already compact), and a tighter artist list. */
+:root[data-density="compact"]:not([data-layout="condensed"]) :is(#feed,#upcomingFeed){row-gap:.35rem}
+:root[data-density="compact"][data-layout="grid"] :is(#feed,#upcomingFeed){row-gap:.5rem;column-gap:.45rem}
+:root[data-density="compact"]:not([data-layout="condensed"]) :is(#feed,#upcomingFeed) .month{margin-top:.75rem;padding:.25rem 0}
+:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed) .row{--dart:80px;gap:.65rem;padding:.55rem .65rem;contain-intrinsic-size:auto calc(var(--dart) + 1.1rem + 2px)}
+:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed) .day{font-size:1.45rem}
+:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed) .day small{font-size:.52rem;margin-top:.1rem}
+:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed) .title{font-size:.88rem;margin-bottom:.15rem}
+:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed) .meta{font-size:.74rem}
+:root[data-density="compact"][data-layout="grid"] :is(#feed,#upcomingFeed) .row{gap:.4rem;padding:.4rem .4rem .5rem}
+:root[data-density="compact"][data-layout="grid"] :is(#feed,#upcomingFeed) .title{font-size:.84rem}
+/* Large text: in the Grid layout the date, type pill and flags are drawn a little smaller (the same sizes as on the narrowest phones) so they still sit on one line, and the off-screen placeholder matches the taller card. */
+:root[data-text-size="large"][data-layout="grid"] :is(#feed,#upcomingFeed) .row{--type-w:3rem;--flag-h:1rem;--flag-gap:.2rem}
+:root[data-text-size="large"][data-layout="grid"] .strip .pill{height:1.25rem;font-size:.62rem}
+:root[data-text-size="large"][data-layout="grid"] .flags .badge.new{font-size:.55rem;letter-spacing:.02em}
+@media (min-width:701px){
+  :root[data-text-size="large"][data-layout="grid"] :is(#feed,#upcomingFeed) .row{contain-intrinsic-size:auto 328px}
+  :root[data-text-size="large"][data-layout="grid"] #upcomingFeed .row{contain-intrinsic-size:auto 354px}
+}
+:root[data-density="compact"] .artist-list li{padding-top:.35rem;padding-bottom:.35rem}
+:root[data-density="compact"]:not([data-artist-layout="grid"]) .artist-list .artist-avatar{flex-basis:40px;width:40px;height:40px}
 </style>
 </head>
 <body>
@@ -787,6 +823,18 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
           <details class="menu-row" data-menu="theme">
             <summary><h3>App theme</h3></summary><p class="panel-sub">Follow your device, or always use light or dark.</p>
             <div class="seg" role="group" aria-label="App theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button></div>
+          </details>
+          <details class="menu-row" data-menu="accent">
+            <summary><h3>Accent color</h3></summary><p class="panel-sub">The color of buttons, badges, highlights and the active tab. Pick one, or tap the rainbow circle for any color. A lighter shade is used automatically in dark mode, and a color that would make text hard to read is adjusted.</p>
+            <div class="swatches" id="accentPicks" role="radiogroup" aria-label="Accent color"></div>
+          </details>
+          <details class="menu-row" data-menu="textsize">
+            <summary><h3>Text size</h3></summary><p class="panel-sub">Scales all text and the spacing around it.</p>
+            <div class="seg" role="group" aria-label="Text size"><button class="btn" type="button" data-size-opt="small" aria-pressed="false">Small</button><button class="btn" type="button" data-size-opt="default" aria-pressed="true">Default</button><button class="btn" type="button" data-size-opt="large" aria-pressed="false">Large</button></div>
+          </details>
+          <details class="menu-row" data-menu="density">
+            <summary><h3>Card density</h3></summary><p class="panel-sub">Comfortable is the roomy look. Compact fits more releases and artists on screen by tightening cards and spacing in the Default and Grid layouts (Condensed is already compact).</p>
+            <div class="seg" role="group" aria-label="Card density"><button class="btn" type="button" data-density-opt="comfortable" aria-pressed="true">Comfortable</button><button class="btn" type="button" data-density-opt="compact" aria-pressed="false">Compact</button></div>
           </details>
           <details class="menu-row" data-menu="style">
             <summary><h3>Style</h3></summary><p class="panel-sub">Standard is the flat look. Glass adds frosted, see-through surfaces over a soft colored background. It switches to solid surfaces if your device asks for reduced transparency.</p>
@@ -2308,6 +2356,102 @@ document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('c
   applyTheme(mode);
 }));
 applyTheme(savedTheme());
+// ---- Accent color, text size and card density (Menu > Appearance). Device settings kept in localStorage; the <head> script applies them before first paint.
+// The accent is stored as its base color plus the two shades computed from it, so the head script needs no color math.
+const ACCENT_KEY = 'artistTracker.accent', TEXT_KEY = 'artistTracker.textSize', DENSITY_KEY = 'artistTracker.density';
+const ACCENTS = [{ label: 'Blue (default)', hex: '#2f4bff', def: true }, { label: 'Violet', hex: '#7b4dff' }, { label: 'Teal', hex: '#0e9f8e' },
+  { label: 'Green', hex: '#2e9e4f' }, { label: 'Orange', hex: '#e8630a' }, { label: 'Pink', hex: '#e0357a' }, { label: 'Red', hex: '#d6372f' }];
+const HEX_RX = /^#[0-9a-f]{6}$/i;
+const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgbToHex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const lumOf = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+const contrastOf = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+function rgbToHsl(c) {
+  const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  let h = 0, s = 0;
+  if (mx !== mn) {
+    const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6;
+  }
+  return [h, s, l];
+}
+function hslToRgb(h, s, l) {
+  if (!s) return [l * 255, l * 255, l * 255];
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = t => { if (t < 0) t += 1; if (t > 1) t -= 1; return (t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p) * 255; };
+  return [f(h + 1 / 3), f(h), f(h - 1 / 3)];
+}
+// Light mode: darken until white text on the accent (and the accent as text on the light cards) reads well. Dark mode: lighten until the accent
+// stands out from the dark page and the dark text on it reads well. The margins above 4.5:1 are for Glass, where fills are slightly see-through.
+function deriveAccent(hex) {
+  const hsl = rgbToHsl(hexToRgb(hex)), h = hsl[0], s = hsl[1], base = hsl[2];
+  let l = Math.min(base, 0.5), rgb = hslToRgb(h, s, l);
+  while (contrastOf(rgb, [255, 255, 255]) < 5.2 && l > 0.08) { l -= 0.01; rgb = hslToRgb(h, s, l); }
+  const light = rgbToHex(rgb);
+  l = Math.max(base, 0.62); rgb = hslToRgb(h, s, l);
+  while (contrastOf(rgb, [15, 18, 24]) < 7 && l < 0.97) { l += 0.01; rgb = hslToRgb(h, s, l); }
+  return { l: light, d: rgbToHex(rgb) };
+}
+function savedAccent() { try { const a = JSON.parse(localStorage.getItem(ACCENT_KEY) || 'null'); return a && HEX_RX.test(a.h || '') ? a.h.toLowerCase() : ''; } catch { return ''; } }
+function renderAccentPicks() {
+  const box = $('#accentPicks'); box.replaceChildren();
+  for (const a of ACCENTS) {
+    const b = el('button', 'swatch'); b.type = 'button'; b.setAttribute('role', 'radio'); b.title = a.label; b.setAttribute('aria-label', a.label);
+    b.dataset.accentOpt = a.def ? 'default' : a.hex; b.setAttribute('style', '--sw:' + a.hex);
+    b.onclick = () => applyAccent(a.def ? '' : a.hex, true);
+    box.append(b);
+  }
+  const c = el('label', 'swatch swatch-custom'); c.title = 'Custom color';
+  const inp = el('input'); inp.type = 'color'; inp.id = 'accentCustom'; inp.value = '#2f4bff'; inp.setAttribute('aria-label', 'Custom accent color');
+  inp.addEventListener('input', () => applyAccent(inp.value, true));
+  c.append(inp); box.append(c);
+}
+function syncAccentUI(cur) {
+  let preset = false;
+  document.querySelectorAll('#accentPicks button.swatch').forEach(b => {
+    const on = b.dataset.accentOpt === 'default' ? !cur : b.dataset.accentOpt === cur;
+    if (on) preset = true; b.setAttribute('aria-checked', String(on));
+  });
+  const custom = document.querySelector('.swatch-custom'), inp = $('#accentCustom');
+  if (custom) { const on = !!cur && !preset; custom.classList.toggle('on', on); if (on) custom.setAttribute('style', '--sw:' + cur); else custom.removeAttribute('style'); }
+  if (inp && cur && inp.value !== cur) inp.value = cur;
+}
+function applyAccent(hex, persist) {
+  const root = document.documentElement, ok = HEX_RX.test(hex || ''), v = ok ? deriveAccent(hex) : null;
+  if (root) {
+    if (v) { root.dataset.accent = 'custom'; root.style.setProperty('--accent-l', v.l); root.style.setProperty('--accent-d', v.d); }
+    else { delete root.dataset.accent; root.style.removeProperty('--accent-l'); root.style.removeProperty('--accent-d'); }
+  }
+  if (persist) { try { v ? localStorage.setItem(ACCENT_KEY, JSON.stringify({ h: hex.toLowerCase(), l: v.l, d: v.d })) : localStorage.removeItem(ACCENT_KEY); } catch {} }
+  syncAccentUI(ok ? hex.toLowerCase() : '');
+}
+renderAccentPicks(); applyAccent(savedAccent(), false);
+// Text size: Small, Default or Large (the root font size; everything is in rem). Card density: Comfortable or Compact (CSS keyed on <html data-density>).
+function applyTextSize(v) {
+  const s = v === 'small' || v === 'large' ? v : 'default', root = document.documentElement;
+  if (root) { if (s === 'default') delete root.dataset.textSize; else root.dataset.textSize = s; }
+  document.querySelectorAll('[data-size-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sizeOpt === s)));
+  placeTabPill(); syncTabBar(true);
+}
+function savedTextSize() { try { const v = localStorage.getItem(TEXT_KEY); return v === 'small' || v === 'large' ? v : 'default'; } catch { return 'default'; } }
+document.querySelectorAll('[data-size-opt]').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.sizeOpt;
+  try { v === 'default' ? localStorage.removeItem(TEXT_KEY) : localStorage.setItem(TEXT_KEY, v); } catch {}
+  applyTextSize(v);
+}));
+applyTextSize(savedTextSize());
+function applyDensity(v) {
+  const compact = v === 'compact', root = document.documentElement;
+  if (root) { if (compact) root.dataset.density = 'compact'; else delete root.dataset.density; }
+  document.querySelectorAll('[data-density-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.densityOpt === (compact ? 'compact' : 'comfortable'))));
+}
+function savedDensity() { try { return localStorage.getItem(DENSITY_KEY) === 'compact' ? 'compact' : 'comfortable'; } catch { return 'comfortable'; } }
+document.querySelectorAll('[data-density-opt]').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.densityOpt;
+  try { v === 'compact' ? localStorage.setItem(DENSITY_KEY, 'compact') : localStorage.removeItem(DENSITY_KEY); } catch {}
+  applyDensity(v);
+}));
+applyDensity(savedDensity());
 // Tab bar: Floating or Attached (Menu > Appearance > Tab bar). Unless chosen, Glass floats and Standard stays attached.
 // The effective value always sits on <html data-tabbar>, which the CSS reads. (Plain functions: applyStyle runs before the rest of the script.)
 function effectiveTabBar() {

@@ -130,7 +130,7 @@ function checkRows(label, layout, data, { feed }) {
   for (const r of plain) if (r.placeholder) ok(near(r.placeholder, natural, layout === 'grid' ? 15 : 3), `${r.title.slice(0, 24)}: placeholder ${f(r.placeholder)}px vs real ${f(natural)}px`);
 }
 
-async function openLayout(browser, layout, width, { style = 'standard', motion = false, scheme = 'light', art = false, height = 3000 } = {}) {
+async function openLayout(browser, layout, width, { style = 'standard', motion = false, scheme = 'light', art = false, height = 3000, density = '', textSize = '', accent = '' } = {}) {
   // Motion is off for the geometry checks (an easing-in row is measured mid-animation otherwise).
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion: motion ? 'no-preference' : 'reduce', colorScheme: scheme });
   await context.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());   // offline: no fonts, no Apple
@@ -140,7 +140,10 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
   await page.goto(PAGE);
   await page.waitForFunction(() => document.querySelector('#count') && document.querySelector('#count').textContent !== 'Loading…');
   await seed(page, art);
-  await page.evaluate(([l, st]) => { l === 'default' ? localStorage.removeItem('artistTracker.layout') : localStorage.setItem('artistTracker.layout', l); st === 'glass' ? localStorage.setItem('artistTracker.style', 'glass') : localStorage.removeItem('artistTracker.style'); }, [layout, style]);
+  await page.evaluate(([l, st, extra]) => { l === 'default' ? localStorage.removeItem('artistTracker.layout') : localStorage.setItem('artistTracker.layout', l); st === 'glass' ? localStorage.setItem('artistTracker.style', 'glass') : localStorage.removeItem('artistTracker.style');
+    localStorage.setItem('artistTracker.menu', '*');   // every Menu row open, so the tests can click inside them
+    for (const [k, v] of Object.entries(extra)) v ? localStorage.setItem(k, v) : localStorage.removeItem(k); },
+    [layout, style, { 'artistTracker.density': density, 'artistTracker.textSize': textSize, 'artistTracker.accent': accent }]);
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
   return { context, page };
@@ -541,6 +544,91 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     ok(gap(px.top, px.bg) <= 6, `the top edge is rgb ${px.top}, not the plain page color ${px.bg}: a seam would show against the solid status strip`);
     ok(gap(px.deep, px.bg) >= 12, `the glow never appears below the fade (rgb ${px.deep})`);
     await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Density and text size: the same geometry rules hold in every combination
+  for (const [density, textSize] of [['compact', ''], ['', 'small'], ['', 'large'], ['compact', 'large']]) for (const layout of ['default', 'grid']) for (const width of [360, 390, 1000]) {
+    const label = `${density || 'comfortable'} ${textSize || 'normal text'} ${layout}@${width}px`;
+    const { context, page } = await openLayout(browser, layout, width, { density, textSize });
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    checkRows(label, layout, await page.evaluate(MEASURE), { feed: true });
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Density and text size settings: the buttons work, are remembered, and actually change the size of things
+  {
+    const ok = makeCheck('density and text size settings');
+    const { context, page } = await openLayout(browser, 'default', 390);
+    const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const rowH = async () => { await settle(); return page.evaluate(() => Math.round(document.querySelector('#feed .row').getBoundingClientRect().height)); };
+    const titleSize = async () => { await settle(); return page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#feed .title-text')).fontSize)); };
+    const press = sel => page.evaluate(s => document.querySelector(s).getAttribute('aria-pressed'), sel);
+    const h0 = await rowH();
+    await page.evaluate("goTab('menu')");
+    ok(await press('[data-density-opt=comfortable]') === 'true' && await press('[data-size-opt=default]') === 'true', 'Comfortable and Default should be selected to begin with');
+    await page.click('[data-density-opt=compact]');
+    ok(await press('[data-density-opt=compact]') === 'true' && await page.evaluate(() => localStorage.getItem('artistTracker.density')) === 'compact' && await page.evaluate(() => document.documentElement.dataset.density) === 'compact', 'Compact did not apply');
+    await page.evaluate("goTab('tracker')");
+    const h1 = await rowH();
+    const t0 = await titleSize();   // the Compact title size is the baseline for the text-size checks below
+    ok(h1 < h0 - 6, `a Compact card is ${h1}px, not clearly shorter than a Comfortable one (${h0}px)`);
+    await page.evaluate("goTab('menu')"); await page.click('[data-size-opt=large]'); await page.evaluate("goTab('tracker')");
+    ok(await titleSize() > t0 * 1.1, `Large text did not grow the title (${await titleSize()}px vs ${t0}px)`);
+    await page.evaluate("goTab('menu')"); await page.click('[data-size-opt=small]'); await page.evaluate("goTab('tracker')");
+    ok(await titleSize() < t0 * 0.95, `Small text did not shrink the title (${await titleSize()}px vs ${t0}px)`);
+    await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+    ok(await page.evaluate(() => document.documentElement.dataset.density + '/' + document.documentElement.dataset.textSize) === 'compact/small', 'density or text size not remembered after a reload');
+    await page.evaluate("goTab('menu')"); await page.click('[data-density-opt=comfortable]'); await page.click('[data-size-opt=default]');
+    ok(await page.evaluate(() => !document.documentElement.dataset.density && !document.documentElement.dataset.textSize && localStorage.getItem('artistTracker.density') === null && localStorage.getItem('artistTracker.textSize') === null), 'going back to Comfortable / Default left something behind');
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Accent color: presets and a custom color apply in light and dark, keep text readable, and are remembered
+  {
+    const ok = makeCheck('accent color');
+    const read = page => page.evaluate(() => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d', { willReadFrequently: true });
+      const rgb = c => { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const lum = ([r, gg, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(gg) + 0.0722 * f(b); };
+      const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      const cs = getComputedStyle(document.documentElement), accent = cs.getPropertyValue('--accent').trim(), on = cs.getPropertyValue('--on-accent').trim(), card = cs.getPropertyValue('--card').trim();
+      return { accent, on, data: document.documentElement.dataset.accent || '', saved: localStorage.getItem('artistTracker.accent'),
+        pill: contrast(rgb(accent), rgb(on)), asText: contrast(rgb(accent), rgb(card)),
+        checked: [...document.querySelectorAll('#accentPicks .swatch[aria-checked=true]')].map(b => b.dataset.accentOpt).join(),
+        customOn: document.querySelector('.swatch-custom').classList.contains('on') };
+    });
+    for (const scheme of ['light', 'dark']) {
+      const { context, page } = await openLayout(browser, 'default', 390, { scheme });
+      await page.evaluate("goTab('menu')");
+      let v = await read(page);
+      ok(v.data === '' && v.checked === 'default' && v.saved === null, `the default accent should be selected to begin with (${scheme}): ${JSON.stringify(v)}`);
+      const baseAccent = v.accent;
+      await page.click('#accentPicks [data-accent-opt="#7b4dff"]');
+      v = await read(page);
+      ok(v.data === 'custom' && v.checked === '#7b4dff' && !!v.saved && v.accent !== baseAccent, `Violet did not apply (${scheme}): ${JSON.stringify(v)}`);
+      ok(v.pill >= 4.5 && v.asText >= 4.5, `Violet is hard to read in ${scheme} (on-accent ${v.pill.toFixed(1)}:1, as text ${v.asText.toFixed(1)}:1)`);
+      for (const hex of ['#ffff00', '#00ffff', '#ffffff', '#000000', '#808080', '#ff00ff']) {   // colors that are hard to keep readable
+        await page.fill('#accentCustom', hex);
+        v = await read(page);
+        ok(v.pill >= 4.5 && v.asText >= 4.5, `custom ${hex} is hard to read in ${scheme} (on-accent ${v.pill.toFixed(1)}:1, as text ${v.asText.toFixed(1)}:1)`);
+      }
+      await page.fill('#accentCustom', '#d35400');
+      v = await read(page);
+      ok(v.customOn && v.checked === '' && JSON.parse(v.saved).h === '#d35400', `a custom color did not stick (${scheme}): ${JSON.stringify(v)}`);
+      await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+      v = await read(page);
+      ok(v.data === 'custom' && v.customOn, `the custom accent was not remembered after a reload (${scheme})`);
+      // the New pill and the primary button really use it
+      const painted = await page.evaluate(() => { const c = el => getComputedStyle(el).backgroundColor; return [c(document.querySelector('#feed .badge.new')), c(document.querySelector('#checkBtn')), getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()]; });
+      ok(painted[0] === painted[1], `the New pill (${painted[0]}) and the Check button (${painted[1]}) do not share the accent`);
+      await page.evaluate("goTab('menu')"); await page.click('#accentPicks [data-accent-opt="default"]');
+      v = await read(page);
+      ok(v.data === '' && v.saved === null && v.accent === baseAccent && v.checked === 'default', `going back to the default accent left something behind (${scheme}): ${JSON.stringify(v)}`);
+      await context.close();
+    }
     process.stdout.write('.');
   }
 
