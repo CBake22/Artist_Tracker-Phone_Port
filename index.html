@@ -808,6 +808,10 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
             <summary><h3>Shrink on scroll</h3></summary><p class="panel-sub">Whether the floating tab bar folds its labels away while you scroll. Off keeps it full size, so every tab is always one tap away.</p>
             <div class="seg" role="group" aria-label="Shrink on scroll"><button class="btn" type="button" data-tabshrink-opt="on" aria-pressed="true">On</button><button class="btn" type="button" data-tabshrink-opt="off" aria-pressed="false">Off</button></div>
           </details>
+          <details class="menu-row" data-menu="badge" id="badgeRow" hidden>
+            <summary><h3>App badge</h3></summary><p class="panel-sub">Shows the number of New releases on the app's Home Screen icon. It needs the app added to the Home Screen and notification permission, and the number updates whenever the app opens, finishes a check, or you mark releases as seen. It cannot update while the app is closed.</p>
+            <div class="seg" role="group" aria-label="App badge"><button class="btn" type="button" data-badge-opt="on" aria-pressed="false">On</button><button class="btn" type="button" data-badge-opt="off" aria-pressed="true">Off</button></div>
+          </details>
           <details class="menu-row" data-menu="icon">
             <summary><h3>App icon</h3></summary><p class="panel-sub">Used when you add Artist Tracker to your Home Screen. To change the icon of a copy you already added, you have to remove it and add it again.</p>
             <div class="icon-picks" id="iconPicks" role="radiogroup" aria-label="App icon"></div>
@@ -1431,6 +1435,7 @@ function updateNew() {
   badge.textContent = n > 99 ? '99+' : (n || ''); badge.hidden = !n;
   const sb = $('#subNewCount'); sb.textContent = n > 99 ? '99+' : (n || ''); sb.hidden = !n;   // same count on the Releases sub-heading
   $('#markSeenBtn').hidden = !n;
+  applyBadge(n);
 }
 async function markSeen(ids) {
   try { await DB.markSeen(ids); }
@@ -1789,6 +1794,7 @@ addEventListener('resize', () => { placeTabPill(); scheduleGlow(); });
 // near the top, or when you touch the bar. Small movements never slim it.
 let tabBarY = 0, tabBarQueued = false, tabBarIdle = 0, tabBarHold = 0;   // tabBarHold: until this time (ms) the bar is being used and stays expanded
 const TABBAR_IDLE_MS = 450;
+let badgeOn = false; try { badgeOn = localStorage.getItem('artistTracker.badge') === 'on'; } catch {}   // Menu > App badge
 let tabShrinkOn = true; try { if (localStorage.getItem('artistTracker.tabShrink') === 'off') tabShrinkOn = false; } catch {}   // Menu > Tab bar > Shrink on scroll
 function syncTabBar(reset) {
   const bar = document.querySelector('.tabs'); if (!bar) return;
@@ -2448,6 +2454,31 @@ document.querySelectorAll('.format-chips input').forEach(box => box.addEventList
     try { localStorage.setItem(KEY, JSON.stringify(rows.filter(x => x.open).map(x => x.dataset.menu))); } catch {}
   });
 })();
+// App badge: the New count on the Home Screen icon (Badging API). Off by default; turning it on asks for notification permission, which iOS requires.
+const badgeSupported = () => typeof navigator !== 'undefined' && typeof navigator.setAppBadge === 'function';
+function applyBadge(n) {
+  try {
+    if (!badgeSupported()) return;
+    if (badgeOn && n > 0) navigator.setAppBadge(n).catch(() => {});
+    else if (typeof navigator.clearAppBadge === 'function') navigator.clearAppBadge().catch(() => {});
+  } catch {}
+}
+function syncBadgeUI() {
+  const row = $('#badgeRow'); if (row) row.hidden = !badgeSupported();   // browsers without the Badging API do not show the option
+  document.querySelectorAll('[data-badge-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.badgeOpt === (badgeOn ? 'on' : 'off'))));
+}
+document.querySelectorAll('[data-badge-opt]').forEach(b => b.addEventListener('click', async () => {
+  const on = b.dataset.badgeOpt === 'on';
+  if (on && typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+    let perm = Notification.permission;
+    if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch {} }
+    if (perm !== 'granted') { status('Allow notifications for Artist Tracker in your device settings to show the badge.', true); return; }
+  }
+  badgeOn = on;
+  try { on ? localStorage.setItem('artistTracker.badge', 'on') : localStorage.removeItem('artistTracker.badge'); } catch {}
+  syncBadgeUI(); updateNew();
+}));
+syncBadgeUI();
 // App icon. A web app cannot change the icon of a copy already on the Home Screen; the choice sets the icon that
 // "Add to Home Screen" will use (the apple-touch-icon link, plus a generated manifest for browsers that read icons from it).
 const ICON_KEY = 'artistTracker.appIcon';
