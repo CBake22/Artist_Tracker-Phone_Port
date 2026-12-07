@@ -732,6 +732,17 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
 }
 :root[data-density="compact"] .artist-list li{padding-top:.35rem;padding-bottom:.35rem}
 :root[data-density="compact"]:not([data-artist-layout="grid"]) .artist-list .artist-avatar{flex-basis:40px;width:40px;height:40px}
+/* ---- Jump button: appears in long feeds, takes you back to the top ("Today" = the newest / soonest end of the list) ---- */
+.jump{position:fixed;right:1rem;bottom:calc(5.6rem + env(safe-area-inset-bottom,0px));z-index:21;min-height:44px;padding:.5rem 1rem;border-radius:99px;font-weight:650;
+  color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:var(--shadow),0 4px 14px rgba(20,32,58,.12);
+  opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility 0s .2s}
+.jump.show{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s,visibility 0s}
+.jump.show:active{transform:scale(.96)}
+body:has(#toast:not([hidden])) .jump{bottom:calc(9rem + env(safe-area-inset-bottom,0px))}   /* clear of the Undo toast */
+:root[data-style="glass"] .jump{background:color-mix(in srgb,var(--card) var(--a-bar),transparent);border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
+@media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .jump{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-style="glass"] .jump{background:var(--card)!important}}
 </style>
 </head>
 <body>
@@ -922,6 +933,7 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
   </section>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
+<button class="btn jump" id="jumpBtn" type="button" aria-label="Jump to today">↑ Today</button>
 <script src="classify.js"></script>
 <script src="store.js"></script>
 <script>
@@ -1396,7 +1408,7 @@ function releaseRow(r, { upcoming = false } = {}) {
 }
 function renderFeed() {
   const feed = $('#feed'); feed.replaceChildren();
-  updateFilterBadge();
+  updateFilterBadge(); updateJump();   // (the jump button's label depends on the period)
   const today = localDateString();
   const weekAgoDate = new Date(); weekAgoDate.setDate(weekAgoDate.getDate() - 7);
   const weekAgo = localDateString(weekAgoDate);
@@ -1736,7 +1748,7 @@ function updateChrome() {
   updateCounts(); updateNew(); updateUpcomingBadge();
   if (activeView !== 'tracker') updateHeader();   // the feed updates it itself when it is the visible view
 }
-function renderAll() { updateChrome(); for (const v of Object.keys(RENDER)) dirtyViews.add(v); flushDirty(); scheduleGlow(); }
+function renderAll() { updateChrome(); for (const v of Object.keys(RENDER)) dirtyViews.add(v); flushDirty(); scheduleGlow(); updateJump(); }
 
 // Views: tracker (Music > Releases), upcoming (Music > Upcoming), artists, menu, and the profile page.
 // The bottom bar has three tabs (Music, Artists, Menu); Music holds the two sub-views.
@@ -1761,7 +1773,7 @@ function selectTab(which) {
   activeView = which;
   flushDirty();
   window.scrollTo(0, which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
-  placeTabPill(); scheduleGlow(); syncTabBar(true);   // a view comes back with the full-size bar
+  placeTabPill(); scheduleGlow(); syncTabBar(true); updateJump();   // a view comes back with the full-size bar
 }
 // ---- Glass: the glass pill under the active tab
 function placeTabPill() {
@@ -2105,11 +2117,26 @@ function renderProfile(artist) {
   box.append(manage);
 }
 
-$('#musicTab').addEventListener('click', () => goTab(lastMusic));   // back to whichever of Releases / Upcoming you were on
-$('#releasesSub').addEventListener('click', () => goTab('tracker'));
-$('#upcomingSub').addEventListener('click', () => goTab('upcoming'));
-$('#artistsTab').addEventListener('click', () => goTab('artists'));
-$('#menuTab').addEventListener('click', () => goTab('menu'));
+// Jump controls. Tapping the tab you are already on scrolls its view back to the top (smooth, or instant under reduce motion).
+// The round button in long feeds does the same; it says "Today" where the top of the list is the present (Releases' Most Recent, Upcoming).
+function reduceMotion() { try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } }
+function scrollToTop() { try { window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); } catch { window.scrollTo(0, 0); } }
+function updateJump() {
+  const b = $('#jumpBtn'); if (!b) return;
+  const feedView = activeView === 'tracker' || activeView === 'upcoming';
+  const long = (window.scrollY || 0) > (window.innerHeight || 800) * 1.5;   // about a screen and a half down
+  const today = activeView === 'upcoming' || selectedPeriod === 'recent', label = today ? 'Today' : 'Top';
+  if (b.dataset.label !== label) { b.dataset.label = label; b.textContent = '\u2191 ' + label; b.setAttribute('aria-label', today ? 'Jump to today' : 'Back to top'); }
+  b.classList.toggle('show', feedView && long);
+}
+let jumpQueued = false;
+addEventListener('scroll', () => { if (jumpQueued || typeof requestAnimationFrame !== 'function') return; jumpQueued = true; requestAnimationFrame(() => { jumpQueued = false; updateJump(); }); }, { passive: true });
+$('#jumpBtn').addEventListener('click', scrollToTop);
+$('#musicTab').addEventListener('click', () => MUSIC_VIEWS.has(activeView) ? scrollToTop() : goTab(lastMusic));   // already on Music: top; otherwise back to whichever of Releases / Upcoming you were on
+$('#releasesSub').addEventListener('click', () => activeView === 'tracker' ? scrollToTop() : goTab('tracker'));
+$('#upcomingSub').addEventListener('click', () => activeView === 'upcoming' ? scrollToTop() : goTab('upcoming'));
+$('#artistsTab').addEventListener('click', () => activeView === 'artists' ? scrollToTop() : goTab('artists'));
+$('#menuTab').addEventListener('click', () => activeView === 'menu' ? scrollToTop() : goTab('menu'));
 // Leave the profile the way Back does, then remove the artist (the usual Undo toast follows).
 function removeFromProfile(artist) {
   profileArtist = null;

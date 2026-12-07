@@ -632,6 +632,59 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
+  // ---- Jump controls: the Today / Top button in long feeds, and re-tapping the tab you are on scrolls to the top
+  {
+    const ok = makeCheck('jump controls');
+    const { context, page } = await openLayout(browser, 'default', 390, { height: 400 });
+    const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const state = () => page.evaluate(() => { const b = document.querySelector('#jumpBtn'), r = b.getBoundingClientRect(), bar = document.querySelector('.tabs').getBoundingClientRect(), cs = getComputedStyle(b);
+      return { shown: b.classList.contains('show'), visible: cs.visibility === 'visible' && parseFloat(cs.opacity) > 0.9, text: b.textContent, label: b.getAttribute('aria-label'), y: scrollY, bottom: r.bottom, barTop: bar.top, right: innerWidth - r.right }; });
+    const scrollTo = async y => { await page.evaluate(y => window.scrollTo(0, y), y); await page.waitForTimeout(350); };
+    ok(await page.evaluate(() => document.documentElement.scrollHeight) > 400 * 1.5 + 400, 'the test page is not long enough to scroll past the threshold');
+    let v = await state();
+    ok(!v.shown && !v.visible, 'the jump button is showing at the top of the feed');
+    await scrollTo(300); v = await state();
+    ok(!v.shown, `the jump button shows after only ${Math.round(v.y)}px of scrolling`);
+    await scrollTo(900); v = await state();
+    ok(v.shown && v.visible && v.text === '\u2191 Today' && v.label === 'Jump to today', `the jump button is not showing in a long feed: ${JSON.stringify(v)}`);
+    ok(v.bottom <= v.barTop - 4, `the jump button (bottom ${Math.round(v.bottom)}px) overlaps the tab bar (top ${Math.round(v.barTop)}px)`);
+    ok(v.right >= 8, `the jump button is ${Math.round(v.right)}px from the right edge`);
+    await page.click('#jumpBtn'); await page.waitForTimeout(300); v = await state();
+    ok(v.y === 0 && !v.shown, `the jump button did not take the feed to the top (scrollY ${v.y})`);
+    // a different period has no "today": the same button says Top
+    await scrollTo(900);
+    await page.evaluate(() => { selectedPeriod = 'decade'; updateJump(); }); v = await state();
+    ok(v.text === '\u2191 Top' && v.label === 'Back to top', `outside Most Recent the button should say Top: ${JSON.stringify(v)}`);
+    await page.evaluate(() => { selectedPeriod = 'recent'; updateJump(); });
+    // re-tapping Music (and the Releases sub-tab) scrolls to the top and stays on the same view
+    for (const sel of ['#musicTab', '#releasesSub']) {
+      await scrollTo(900);
+      await page.click(sel); await page.waitForTimeout(300);
+      v = await state();
+      ok(v.y === 0 && await page.evaluate(() => activeView) === 'tracker', `tapping ${sel} again did not scroll to the top (scrollY ${v.y})`);
+    }
+    // a tap on a different tab still switches view, and the button is not offered outside the feeds
+    await page.click('#menuTab'); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => activeView) === 'menu' && !(await state()).shown, 'the Menu tab did not open, or the jump button shows there');
+    await scrollTo(600);
+    await page.click('#menuTab'); await page.waitForTimeout(300);
+    ok((await state()).y === 0 && await page.evaluate(() => activeView) === 'menu', 're-tapping Menu did not scroll it to the top');
+    await page.click('#musicTab'); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => activeView) === 'tracker', 'the Music tab did not come back from the Menu');
+    await context.close();
+    // with motion allowed, the scroll is animated rather than instant
+    const mo = await openLayout(browser, 'default', 390, { height: 400, motion: true });
+    await mo.page.evaluate(() => window.scrollTo(0, 900)); await mo.page.waitForTimeout(350);
+    await mo.page.click('#jumpBtn');
+    await mo.page.waitForTimeout(40);
+    const mid = await mo.page.evaluate(() => scrollY);
+    ok(mid > 0, `with motion on the scroll should animate, but it was already at ${mid} after 40 ms`);
+    await mo.page.waitForFunction(() => scrollY === 0, null, { timeout: 3000 }).catch(() => failures.push('jump controls: the animated scroll never reached the top'));
+    checks++;
+    await mo.context.close();
+    process.stdout.write('.');
+  }
+
   // ---- Motion: rows new to the screen ease in, rows patched in place never do, and reduce-motion turns it all off
   {
     const { context, page } = await openLayout(browser, 'default', 390, { motion: true });
