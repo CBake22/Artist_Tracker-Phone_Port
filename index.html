@@ -804,6 +804,10 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
             <summary><h3>Tab bar</h3></summary><p class="panel-sub">Floating is a rounded bar that hovers above the bottom edge, slims down as you scroll and lets you drag the selection pill between tabs (solid in Standard, glass in Glass). Attached is the full-width bar fixed to the bottom of the screen.</p>
             <div class="seg" role="group" aria-label="Tab bar"><button class="btn" type="button" data-tabbar-opt="floating" aria-pressed="true">Floating</button><button class="btn" type="button" data-tabbar-opt="attached" aria-pressed="false">Attached</button></div>
           </details>
+          <details class="menu-row" data-menu="tabshrink" id="tabShrinkRow" hidden>
+            <summary><h3>Shrink on scroll</h3></summary><p class="panel-sub">Whether the floating tab bar folds its labels away while you scroll. Off keeps it full size, so every tab is always one tap away.</p>
+            <div class="seg" role="group" aria-label="Shrink on scroll"><button class="btn" type="button" data-tabshrink-opt="on" aria-pressed="true">On</button><button class="btn" type="button" data-tabshrink-opt="off" aria-pressed="false">Off</button></div>
+          </details>
           <details class="menu-row" data-menu="icon">
             <summary><h3>App icon</h3></summary><p class="panel-sub">Used when you add Artist Tracker to your Home Screen. To change the icon of a copy you already added, you have to remove it and add it again.</p>
             <div class="icon-picks" id="iconPicks" role="radiogroup" aria-label="App icon"></div>
@@ -1783,13 +1787,15 @@ addEventListener('scroll', scheduleGlow, { passive: true });
 addEventListener('resize', () => { placeTabPill(); scheduleGlow(); });
 // ---- Floating tab bar: slims down (labels fold away) while you scroll up or down, and expands again when scrolling stops,
 // near the top, or when you touch the bar. Small movements never slim it.
-let tabBarY = 0, tabBarQueued = false, tabBarIdle = 0;
+let tabBarY = 0, tabBarQueued = false, tabBarIdle = 0, tabBarHold = 0;   // tabBarHold: until this time (ms) the bar is being used and stays expanded
 const TABBAR_IDLE_MS = 450;
+let tabShrinkOn = true; try { if (localStorage.getItem('artistTracker.tabShrink') === 'off') tabShrinkOn = false; } catch {}   // Menu > Tab bar > Shrink on scroll
 function syncTabBar(reset) {
   const bar = document.querySelector('.tabs'); if (!bar) return;
   clearTimeout(tabBarIdle);
   const y = Math.max(0, window.scrollY || 0);
-  if (reset || y < 40 || (document.documentElement && document.documentElement.dataset.tabbar === 'attached')) { tabBarY = y; bar.classList.remove('compact'); return; }
+  if (reset || y < 40 || !tabShrinkOn || (document.documentElement && document.documentElement.dataset.tabbar === 'attached')) { tabBarY = y; bar.classList.remove('compact'); return; }
+  if (Date.now() < tabBarHold) { tabBarY = y; bar.classList.remove('compact'); return; }   // being touched: scrolling must not slim it again
   const d = y - tabBarY;
   if ((d > 14 && y > 90) || d < -10) { bar.classList.add('compact'); tabBarY = y; }   // moved far enough, either way
   tabBarIdle = setTimeout(() => { tabBarY = Math.max(0, window.scrollY || 0); bar.classList.remove('compact'); }, TABBAR_IDLE_MS);   // scrolling stopped
@@ -1802,7 +1808,7 @@ addEventListener('scroll', () => {
 (function dragPill() {
   const bar = document.querySelector('.tabs'), pill = $('#tabPill');
   if (!bar || !pill) return;
-  let d = null, blockUntil = 0;
+  let d = null, blockUntil = 0, tap = null;
   const spots = () => [...bar.querySelectorAll('.tab')].map(t => ({ t, x: t.offsetLeft + 6 }));
   bar.addEventListener('pointerdown', e => {
     const root = document.documentElement;
@@ -1822,7 +1828,18 @@ addEventListener('scroll', () => {
     const s = spots(); d.x = Math.max(s[0].x, Math.min(s[s.length - 1].x, d.base + dx));
     pill.style.setProperty('--pill-x', d.x + 'px');
   });
+  const tabUnder = x => [...bar.querySelectorAll('.tab')].find(t => { const r = t.getBoundingClientRect(); return x >= r.left && x <= r.right; });
   const end = e => {
+    tabBarHold = Date.now() + 700;   // keep the bar expanded just after the touch ends, even if scrolling carries on
+    if (tap && e.pointerId === tap.id) {
+      // A tap on another tab is handled here, not left to the browser's click: the click can be lost when the touch only stops a scroll,
+      // or land on the wrong element while the bar changes size. The tab under the finger now opens, and the pill moves to it.
+      const s = tap; tap = null;
+      if (e.type === 'pointerup' && Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < 10 && !(d && d.locked)) {
+        const target = tabUnder(e.clientX) || s.tab;
+        if (target !== bar.querySelector('.tab.active')) { d = null; target.click(); blockUntil = Date.now() + 450; return; }
+      }
+    }
     if (!d || e.pointerId !== d.id) return;
     const s = d; d = null; if (!s.locked) return;
     pill.classList.remove('drag'); pill.style.transition = '';
@@ -1831,7 +1848,14 @@ addEventListener('scroll', () => {
     blockUntil = Date.now() + 450;   // the click that ends a drag must not also press a tab
   };
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
-  bar.addEventListener('pointerdown', () => syncTabBar(true));   // touching the bar always expands it
+  bar.addEventListener('pointerdown', e => {   // touching the bar always expands it, and scrolling cannot slim it again while it is in use
+    const wasCompact = bar.classList.contains('compact');
+    tabBarHold = Date.now() + 3000; syncTabBar(true);
+    const t = e.target.closest ? e.target.closest('.tab') : null, root = document.documentElement;
+    tap = t && root && root.dataset.tabbar === 'floating' ? { id: e.pointerId, x0: e.clientX, y0: e.clientY, tab: t } : null;
+    // A shrunk bar means the page is moving or has only just stopped, when the browser may hold back the tap: a touch on another tab opens it at once.
+    if (wasCompact && tap && t !== bar.querySelector('.tab.active')) { tap = null; t.click(); blockUntil = Date.now() + 450; }   // (the guard against a drag's trailing click goes up after our own click)
+  });
   bar.addEventListener('click', e => { if (Date.now() < blockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
 })();
 selectTab('tracker');
@@ -2289,6 +2313,8 @@ function applyTabBar() {
   const mode = effectiveTabBar(), root = document.documentElement;
   if (root) root.dataset.tabbar = mode;
   document.querySelectorAll('[data-tabbar-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tabbarOpt === mode)));
+  const row = document.querySelector('#tabShrinkRow'); if (row) row.hidden = mode !== 'floating';   // only a floating bar shrinks
+  document.querySelectorAll('[data-tabshrink-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tabshrinkOpt === (tabShrinkOn ? 'on' : 'off'))));
   placeTabPill(); syncTabBar(true);
 }
 // Style: Standard (flat) or Glass. Like the theme, a device setting kept in localStorage; the <head> script applies it before first paint.
@@ -2336,6 +2362,11 @@ document.querySelectorAll('[data-glass-opt]').forEach(b => b.addEventListener('c
   applyGlassLevel(level);
 }));
 applyGlassLevel(savedGlassLevel());
+document.querySelectorAll('[data-tabshrink-opt]').forEach(b => b.addEventListener('click', () => {
+  tabShrinkOn = b.dataset.tabshrinkOpt === 'on';
+  try { tabShrinkOn ? localStorage.removeItem('artistTracker.tabShrink') : localStorage.setItem('artistTracker.tabShrink', 'off'); } catch {}
+  applyTabBar();
+}));
 document.querySelectorAll('[data-tabbar-opt]').forEach(b => b.addEventListener('click', () => {
   const mode = b.dataset.tabbarOpt;
   try { localStorage.setItem('artistTracker.tabBar', mode); } catch {}
