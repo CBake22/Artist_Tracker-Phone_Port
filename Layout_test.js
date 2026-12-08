@@ -371,7 +371,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     // (text that has scrolled under the tab bar is covered on purpose, so it is skipped)
     const items = await page.evaluate(sels => sels.flatMap(sel => [...document.querySelectorAll(sel)].slice(0, 4).map(el => {
       const r = el.getBoundingClientRect(); return { sel, x: r.x, y: r.y, w: r.width, h: r.height, color: getComputedStyle(el).color,
-        vis: r.width > 4 && r.height > 4 && r.top >= 0 && (el.closest('.tabs') || r.bottom <= document.querySelector('.tabs').getBoundingClientRect().top) && r.left >= 0 && r.right <= innerWidth }; })).filter(i => i.vis), selectors);
+        vis: r.width > 4 && r.height > 4 && r.top >= 0 && (el.closest('.dock') || r.bottom <= document.querySelector('.dock').getBoundingClientRect().top) && r.left >= 0 && r.right <= innerWidth }; })).filter(i => i.vis), selectors);
     await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration:none!important}' });
     await page.waitForTimeout(120);
     const shot = (await page.screenshot()).toString('base64');
@@ -637,7 +637,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     const ok = makeCheck('jump controls');
     const { context, page } = await openLayout(browser, 'default', 390, { height: 400 });
     const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const state = () => page.evaluate(() => { const b = document.querySelector('#jumpBtn'), r = b.getBoundingClientRect(), bar = document.querySelector('.tabs').getBoundingClientRect(), cs = getComputedStyle(b);
+    const state = () => page.evaluate(() => { const b = document.querySelector('#jumpBtn'), r = b.getBoundingClientRect(), bar = document.querySelector('#dock').getBoundingClientRect(), cs = getComputedStyle(b);
       return { shown: b.classList.contains('show'), visible: cs.visibility === 'visible' && parseFloat(cs.opacity) > 0.9, text: b.textContent, label: b.getAttribute('aria-label'), y: scrollY, bottom: r.bottom, barTop: bar.top, right: innerWidth - r.right }; });
     const scrollTo = async y => { await page.evaluate(y => window.scrollTo(0, y), y); await page.waitForTimeout(350); };
     ok(await page.evaluate(() => document.documentElement.scrollHeight) > 400 * 1.5 + 400, 'the test page is not long enough to scroll past the threshold');
@@ -647,7 +647,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     ok(!v.shown, `the jump button shows after only ${Math.round(v.y)}px of scrolling`);
     await scrollTo(900); v = await state();
     ok(v.shown && v.visible && v.text === '\u2191 Today' && v.label === 'Jump to today', `the jump button is not showing in a long feed: ${JSON.stringify(v)}`);
-    ok(v.bottom <= v.barTop - 4, `the jump button (bottom ${Math.round(v.bottom)}px) overlaps the tab bar (top ${Math.round(v.barTop)}px)`);
+    ok(v.bottom <= v.barTop - 4, `the jump button (bottom ${Math.round(v.bottom)}px) overlaps the tab bars (top ${Math.round(v.barTop)}px)`);
     ok(v.right >= 8, `the jump button is ${Math.round(v.right)}px from the right edge`);
     await page.click('#jumpBtn'); await page.waitForTimeout(300); v = await state();
     ok(v.y === 0 && !v.shown, `the jump button did not take the feed to the top (scrollY ${v.y})`);
@@ -685,6 +685,51 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
+  // ---- Bottom dock: Releases / Upcoming sit directly above the main tab bar (a capsule with its own pill when floating, a stacked full-width bar when attached)
+  for (const [style, bar] of [['standard', 'attached'], ['standard', 'floating'], ['glass', 'attached'], ['glass', 'floating']]) for (const width of [360, 390, 1000]) {
+    const ok = makeCheck(`dock ${style}/${bar}@${width}`);
+    const { context, page } = await openLayout(browser, 'default', width, { style, height: 700, motion: false });
+    await page.evaluate(b => { localStorage.setItem('artistTracker.tabBar', b); }, bar); await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await page.waitForTimeout(700);
+    const g = () => page.evaluate(() => { const b = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height, cx: r.x + r.width / 2 }; };
+      const sub = document.querySelector('#subTabs'), pill = document.querySelector('#subPill');
+      return { sub: b('#subTabs'), main: b('.tabs'), pill: b('#subPill'), act: b('.subtab.active'), subShown: getComputedStyle(sub).display !== 'none', pillShown: getComputedStyle(pill).display !== 'none' && !pill.classList.contains('off'),
+        vw: innerWidth, bodyMusic: document.body.classList.contains('music-view'), scrollW: document.documentElement.scrollWidth,
+        r1: (r => r ? r.getBoundingClientRect().bottom : null)(document.querySelector('#feed .row:last-of-type')) }; });
+    let v = await g();
+    ok(v.subShown && v.bodyMusic, 'the Releases / Upcoming bar is not showing on Music');
+    ok(v.scrollW <= v.vw + 1, `the page scrolls sideways (${v.scrollW} > ${v.vw})`);
+    ok(v.sub.b <= v.main.y + 1.5, `the sub bar (bottom ${v.sub.b.toFixed(1)}) is not above the main bar (top ${v.main.y.toFixed(1)})`);
+    if (bar === 'attached') {
+      ok(Math.abs(v.sub.b - v.main.y) <= 1.5, `attached: the two bars should touch (gap ${(v.main.y - v.sub.b).toFixed(1)}px)`);
+      ok(v.sub.x <= 0.5 && v.sub.r >= v.vw - 0.5, 'attached: the sub bar does not span the full width');
+    } else {
+      const gap = v.main.y - v.sub.b;
+      ok(gap >= 3 && gap <= 12, `floating: the gap between the capsules is ${gap.toFixed(1)}px`);
+      ok(Math.abs(v.sub.x - v.main.x) <= 1 && Math.abs(v.sub.r - v.main.r) <= 1, 'floating: the two capsules are not the same width');
+    }
+    if (bar === 'floating' || style === 'glass') {
+      ok(v.pillShown && Math.abs(v.pill.cx - v.act.cx) <= 1.5 && Math.abs(v.pill.w - (v.act.w - 12)) <= 1.5, `the selection pill is off its item: ${JSON.stringify([v.pill, v.act])}`);
+      ok(v.pill.y >= v.sub.y - 0.5 && v.pill.b <= v.sub.b + 0.5, 'the selection pill sticks out of the sub bar');
+    } else ok(!v.pillShown, 'attached Standard should mark the active item with a line, not a pill');
+    // switching: the pill follows, the content changes, and the bar goes away outside Music
+    await page.click('#upcomingSub'); await page.waitForTimeout(700);
+    v = await g();
+    ok(await page.evaluate(() => activeView) === 'upcoming' && (bar === 'attached' && style === 'standard' || Math.abs(v.pill.cx - v.act.cx) <= 1.5), 'Upcoming did not open, or the pill did not follow');
+    await page.click('#artistsTab'); await page.waitForTimeout(550);   // (the floating bar ignores a second tap within 450 ms)
+    v = await g(); ok(!v.subShown && !v.bodyMusic, 'the Releases / Upcoming bar is still showing on Artists');
+    await page.click('#musicTab'); await page.waitForTimeout(550);
+    ok((await g()).subShown && await page.evaluate(() => activeView) === 'upcoming', 'Music did not bring back the Upcoming view and its bar');
+    // the end of the feed is not hidden behind the bars
+    await page.click('#releasesSub'); await page.waitForTimeout(300);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(400);
+    v = await g();
+    ok(v.r1 === null || v.r1 <= v.sub.y + 0.5, `the last release (bottom ${v.r1 && v.r1.toFixed(0)}px) is hidden behind the bars (top ${v.sub.y.toFixed(0)}px)`);
+    await context.close();
+    process.stdout.write('.');
+  }
+
   // ---- Month headers: all of them stick to the top, so only the section you are in may show (they used to pile up, and in Glass the wider one showed through)
   for (const [style, scheme] of [['glass', 'dark'], ['glass', 'light'], ['standard', 'light']]) {
     const ok = makeCheck(`month headers ${style}/${scheme}`);
@@ -708,9 +753,10 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
       await page.evaluate(y => window.scrollTo(0, y), y); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
       const p = await page.evaluate(() => { const heads = [...document.querySelectorAll('#feed .month')], stick = parseFloat(getComputedStyle(heads[0]).top) || 0, band = stick + heads[0].getBoundingClientRect().height;
         const inBand = heads.filter(h => getComputedStyle(h).visibility !== 'hidden').filter(h => { const r = h.getBoundingClientRect(); return r.bottom > stick + 0.5 && r.top < band - 0.5; });
-        return { y: scrollY, n: inBand.length, t: inBand.map(h => h.textContent).join(' + ') }; });
+        const loose = heads.filter(h => getComputedStyle(h).visibility !== 'hidden').filter(h => { const r = h.getBoundingClientRect(); return r.bottom > stick + 0.5 && r.top < band + 2; });   // (the hand-over happens exactly where one header touches the next: allow a pixel or two)
+        return { y: scrollY, n: inBand.length, loose: loose.length, t: inBand.map(h => h.textContent).join(' + ') }; });
       if (p.n > 1) { overlap++; example = `${p.t} at scrollY ${p.y}`; }
-      if (p.y > firstTop + 4 && p.n < 1) missing++;
+      if (p.y > firstTop + 4 && p.loose < 1) missing++;
     }
     ok(!overlap, `${overlap} scroll positions show two month headers on top of each other (e.g. ${example})`);
     ok(!missing, `${missing} scroll positions show no month header at all`);

@@ -89,7 +89,7 @@ li small{display:block;color:var(--muted)}
 .filters .n{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
 /* ---- Bottom tab bar ---- */
 .tabs{
-  display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;gap:0;border-bottom:0;
+  display:flex;position:relative;z-index:20;margin:0;gap:0;border-bottom:0;
   border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom,0px);border-top-left-radius:16px;
   border-top-right-radius:16px;box-shadow:0 -5px 22px rgba(20,32,58,.055);backdrop-filter:blur(16px);
   background:color-mix(in srgb,var(--card) 94%,transparent);
@@ -365,10 +365,7 @@ input::placeholder{color:var(--muted);opacity:1}
 .seg{display:flex;flex-wrap:wrap;gap:.5rem}
 .seg .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
 /* ---- Music sub-headings and Menu tab ---- */
-.subtabs{display:flex;gap:.4rem;border-bottom:1px solid var(--line);margin:0 0 1.1rem}
 .subtabs[hidden]{display:none}
-.subtab{display:inline-flex;align-items:center;min-height:44px;font:inherit;font-weight:650;color:var(--muted);background:transparent;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:.6rem 1rem;cursor:pointer}
-.subtab.active{color:var(--accent);border-bottom-color:var(--accent)}
 .cnt{display:inline-block;margin-left:.45rem;min-width:1.15rem;padding:0 .35rem;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:.68rem;font-weight:700;line-height:1.15rem;text-align:center}
 .cnt[hidden]{display:none}
 .menu-grid{display:grid;align-items:start;gap:1.4rem;grid-template-columns:minmax(0,1fr);max-width:640px}
@@ -635,7 +632,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"][data-bar="solid"] .glow-spots::after{background:linear-gradient(to bottom,var(--bg) 0,transparent 170px)}
 /* ---- Floating tab bar (Menu > Appearance > Tab bar, both styles): a capsule inset from the screen edges that slims on scroll,
    with a draggable selection pill. Attached is simply the bar defined above. Standard's capsule is solid; Glass's is see-through. ---- */
-:root[data-tabbar="floating"] .tabs{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 22px));   /* just above the home indicator */
+:root[data-tabbar="floating"] .tabs{margin:0 max(12px,env(safe-area-inset-right,0px)) max(8px,calc(env(safe-area-inset-bottom,0px) - 22px)) max(12px,env(safe-area-inset-left,0px));   /* just above the home indicator */
   padding:0;border:1px solid var(--line);border-radius:32px;touch-action:pan-y}
 :root[data-tabbar="floating"] .tab-pill{display:block;bottom:6px;border-radius:26px;
   transition:transform .5s cubic-bezier(.34,1.35,.64,1),width .5s cubic-bezier(.34,1.35,.64,1),opacity .2s,scale .25s cubic-bezier(.34,1.56,.64,1)}
@@ -744,6 +741,36 @@ body:has(#toast:not([hidden])) .jump{bottom:calc(9rem + env(safe-area-inset-bott
   box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
 @media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .jump{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-style="glass"] .jump{background:var(--card)!important}}
+/* ---- Bottom dock: the Releases / Upcoming bar sits directly above the main tab bar, styled like it.
+   Attached: a full-width bar fixed to the bottom, stacked on the main bar. Floating: a second capsule with its own sliding selection pill. ---- */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;pointer-events:none}   /* the gaps around the bars stay tappable-through */
+.dock>*{pointer-events:auto}
+.subtabs{position:relative;display:flex;gap:0;margin:0;border-top:1px solid var(--line);border-top-left-radius:16px;border-top-right-radius:16px;
+  box-shadow:0 -5px 22px rgba(20,32,58,.055);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);background:color-mix(in srgb,var(--card) 94%,transparent)}
+.subtab{position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;margin:0;padding:.2rem .5rem;font:inherit;font-size:.88rem;font-weight:650;
+  color:var(--muted);background:transparent;border:0;border-top:3px solid transparent;cursor:pointer}
+.subtab.active{color:var(--accent);border-top-color:var(--accent)}
+#subTabs .tab-pill{bottom:6px}
+/* Attached: the two bars read as one stack. The main bar loses its rounded top corners and shadow while the sub bar is on top of it. */
+:root[data-tabbar="attached"] .dock:has(#subTabs:not([hidden])) .tabs{border-top-left-radius:0;border-top-right-radius:0;box-shadow:none}
+/* Floating: a capsule like the main one, with a slimmer selection pill. */
+:root[data-tabbar="floating"] .subtabs{margin:0 max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));border:1px solid var(--line);border-radius:26px}
+:root[data-tabbar="floating"] .subtab{border-radius:22px}
+:root[data-tabbar="floating"]:not([data-style="glass"]) .subtabs{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--shadow)}
+:root[data-style="glass"] .subtabs{background:color-mix(in srgb,var(--card) var(--a-bar),transparent);border-top-color:var(--glass-edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  box-shadow:inset 0 1px 0 var(--glass-edge),0 -6px 24px rgba(20,32,58,.08)}
+:root[data-style="glass"][data-tabbar="floating"] .subtabs{border-color:var(--edge-lo);box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
+/* Where the sliding pill marks the active item (Glass, or a floating bar), the top line is not used. */
+:root[data-style="glass"] .subtab,:root[data-tabbar="floating"] .subtab{border-top-width:0}
+:root[data-style="glass"] .subtab.active{color:color-mix(in srgb,var(--accent) 78%,var(--ink))}
+@media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .subtabs{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-style="glass"] .subtabs{background:var(--card)!important}}
+/* Room for the extra bar: the page's end padding, the Undo toast and the jump button all sit above the whole dock while Music is open. */
+body.music-view .wrap{padding-bottom:calc(10.8rem + env(safe-area-inset-bottom,0px))}
+body.music-view .toast{bottom:calc(8.8rem + env(safe-area-inset-bottom,0px))}
+:root[data-tabbar="floating"] body.music-view .toast{bottom:8.9rem}
+.jump{bottom:calc(9rem + env(safe-area-inset-bottom,0px))}
+body:has(#toast:not([hidden])) .jump{bottom:calc(12.4rem + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -751,19 +778,21 @@ body:has(#toast:not([hidden])) .jump{bottom:calc(9rem + env(safe-area-inset-bott
 <div class="glow-spots" id="glowSpots" aria-hidden="true"><div class="pal pa"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div><div class="pal pb"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div></div>
 <div class="wrap">
   <header><div><h1>Artist Tracker</h1><p class="sub" id="count">Loading…</p><p class="sub updated" id="updated"></p></div><button class="btn primary" id="checkBtn" type="button" aria-label="Check for new releases">↻ Check</button></header>
+  <div class="dock" id="dock">
+  <div class="subtabs" id="subTabs" role="tablist" aria-label="Music sections">
+    <span class="tab-pill off" id="subPill" aria-hidden="true"></span>
+    <button class="subtab active" id="releasesSub" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel">Releases<span class="cnt" id="subNewCount" hidden></span></button>
+    <button class="subtab" id="upcomingSub" type="button" role="tab" aria-selected="false" aria-controls="upcomingPanel">Upcoming<span class="cnt" id="upCount" hidden></span></button>
+  </div>
   <nav class="tabs" aria-label="Main navigation" role="tablist">
     <span class="tab-pill off" id="tabPill" aria-hidden="true"></span>
     <button class="tab active" id="musicTab" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel upcomingPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Music</span><span class="tbadge" id="newCount" hidden></span></button>
     <button class="tab" id="artistsTab" type="button" role="tab" aria-selected="false" aria-controls="artistsPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="tl">Artists</span></button>
     <button class="tab" id="menuTab" type="button" role="tab" aria-selected="false" aria-controls="menuPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="tl">Menu</span></button>
   </nav>
+  </div>
   <p class="status" id="status" role="status" aria-live="polite"></p>
   <div class="progress" id="progress" hidden><div class="progress-bar" role="progressbar" aria-label="Release check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill"></span></div><p class="progress-text" id="progressText"></p></div>
-
-  <div class="subtabs" id="subTabs" role="tablist" aria-label="Music sections">
-    <button class="subtab active" id="releasesSub" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel">Releases<span class="cnt" id="subNewCount" hidden></span></button>
-    <button class="subtab" id="upcomingSub" type="button" role="tab" aria-selected="false" aria-controls="upcomingPanel">Upcoming<span class="cnt" id="upCount" hidden></span></button>
-  </div>
 
   <section id="trackerPanel" class="tab-panel" role="tabpanel" aria-labelledby="releasesSub">
     
@@ -1763,6 +1792,7 @@ const scrollPos = {};
 function selectTab(which) {
   scrollPos[activeView] = window.scrollY || 0;   // where the view we are leaving was scrolled to
   document.body.classList.toggle('profile-open', which === 'profile');
+  document.body.classList.toggle('music-view', MUSIC_VIEWS.has(which));   // the Releases / Upcoming bar is showing
   for (const t of ['tracker', 'upcoming', 'artists', 'menu', 'profile']) $('#' + t + 'Panel').hidden = t !== which;
   $('#subTabs').hidden = !MUSIC_VIEWS.has(which);
   const tabOf = MUSIC_VIEWS.has(which) ? 'music' : which;   // the profile page has no tab
@@ -1781,7 +1811,17 @@ function selectTab(which) {
   placeTabPill(); scheduleGlow(); syncTabBar(true); refreshScrollUI(true);   // a view comes back with the full-size bar
 }
 // ---- Glass: the glass pill under the active tab
+function placeSubPill() {   // the selection pill under Releases / Upcoming (only drawn in Glass or with a floating bar)
+  try {
+    const pill = $('#subPill'), tab = document.querySelector('.subtab.active');
+    if (!pill) return;
+    if (!tab || !tab.offsetWidth) { pill.classList.add('off'); return; }
+    pill.style.setProperty('--pill-x', (tab.offsetLeft + 6) + 'px'); pill.style.setProperty('--pill-w', (tab.offsetWidth - 12) + 'px');
+    if (pill.classList.contains('off')) { pill.style.transition = 'none'; pill.classList.remove('off'); void pill.offsetWidth; pill.style.transition = ''; }
+  } catch {}
+}
 function placeTabPill() {
+  placeSubPill();
   try {
     const pill = $('#tabPill'), tab = document.querySelector('.tab.active');
     if (!pill) return;
