@@ -732,6 +732,7 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
 }
 :root[data-density="compact"] .artist-list li{padding-top:.35rem;padding-bottom:.35rem}
 :root[data-density="compact"]:not([data-artist-layout="grid"]) .artist-list .artist-avatar{flex-basis:40px;width:40px;height:40px}
+.month.under{visibility:hidden}   /* a month header that a later one has taken over (see syncMonths): all headers stick to the top, so without this they pile up, and in Glass the translucent ones show through each other */
 /* ---- Jump button: appears in long feeds, takes you back to the top ("Today" = the newest / soonest end of the list) ---- */
 .jump{position:fixed;right:1rem;bottom:calc(5.6rem + env(safe-area-inset-bottom,0px));z-index:21;min-height:44px;padding:.5rem 1rem;border-radius:99px;font-weight:650;
   color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:var(--shadow),0 4px 14px rgba(20,32,58,.12);
@@ -1445,6 +1446,7 @@ function renderFeed() {
   feedState = { rows, weekRows: new Set(recentWeek), grp: null, month: null, ids: new Set() };
   drawFeedRows(feed, rows.slice(0, shown), prevIds);
   appendMoreButton(feed);
+  syncMonths(true);
 }
 let feedState = { rows: [], weekRows: new Set(), grp: null, month: null, ids: new Set() };
 // Rows that were not on screen before ease in (a few at a time); rows already shown, or patched in place, do not.
@@ -1487,6 +1489,7 @@ function showMoreFeed() {
   // Rows already on screen are skipped, so a reorder since the last draw cannot duplicate one.
   drawFeedRows(feed, feedState.rows.filter(r => !feedState.ids.has(r.collection_id)).slice(0, 40));
   appendMoreButton(feed);
+  syncMonths(true);
 }
 
 const unseenReleases = () => { const today = localDateString(); return releases.filter(r => r.is_new && !(r.release_date > today) && formatOn.has(typeOf(r))); };
@@ -1535,7 +1538,7 @@ function patchFeedRows(ids) {
     w.remove();
   }
   if (!feed.querySelector('.swipe')) return full();   // nothing left: show the empty message
-  updateHeader();
+  updateHeader(); syncMonths(true);
 }
 
 function daysUntil(dateStr) {
@@ -1563,6 +1566,7 @@ function renderUpcoming() {
   upState = { list, month: null, ids: new Set(), more: null };
   drawUpcomingRows(feed, list.slice(0, upcomingShown), prevIds);
   appendUpcomingMore(feed);
+  syncMonths(true);
 }
 let upState = { list: [], month: null, ids: new Set(), more: null };
 function drawUpcomingRows(feed, batch, prev) {
@@ -1594,6 +1598,7 @@ function showMoreUpcoming() {
   upcomingShown += 40;
   drawUpcomingRows(feed, upState.list.filter(r => !upState.ids.has(r.collection_id)).slice(0, 40));
   appendUpcomingMore(feed);
+  syncMonths(true);
 }
 
 function artistArtwork(artistId) {
@@ -1748,7 +1753,7 @@ function updateChrome() {
   updateCounts(); updateNew(); updateUpcomingBadge();
   if (activeView !== 'tracker') updateHeader();   // the feed updates it itself when it is the visible view
 }
-function renderAll() { updateChrome(); for (const v of Object.keys(RENDER)) dirtyViews.add(v); flushDirty(); scheduleGlow(); updateJump(); }
+function renderAll() { updateChrome(); for (const v of Object.keys(RENDER)) dirtyViews.add(v); flushDirty(); scheduleGlow(); refreshScrollUI(true); }
 
 // Views: tracker (Music > Releases), upcoming (Music > Upcoming), artists, menu, and the profile page.
 // The bottom bar has three tabs (Music, Artists, Menu); Music holds the two sub-views.
@@ -1773,7 +1778,7 @@ function selectTab(which) {
   activeView = which;
   flushDirty();
   window.scrollTo(0, which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
-  placeTabPill(); scheduleGlow(); syncTabBar(true); updateJump();   // a view comes back with the full-size bar
+  placeTabPill(); scheduleGlow(); syncTabBar(true); refreshScrollUI(true);   // a view comes back with the full-size bar
 }
 // ---- Glass: the glass pill under the active tab
 function placeTabPill() {
@@ -2129,8 +2134,30 @@ function updateJump() {
   if (b.dataset.label !== label) { b.dataset.label = label; b.textContent = '\u2191 ' + label; b.setAttribute('aria-label', today ? 'Jump to today' : 'Back to top'); }
   b.classList.toggle('show', feedView && long);
 }
+// Month headers all stick to the top of the same list, so they used to pile up there (in Glass, where they are see-through and only as wide as their
+// text, a wider "September 2026" showed behind "August 2026"). Only the header of the section you are in is kept: every header before the last one
+// that has reached the top band is hidden, and an outgoing header steps aside as soon as the next one touches it. Headers sit in document order and
+// their tops never decrease, so a binary search finds the right one in a few measurements per frame.
+function syncMonths(force) {
+  try {
+    const feed = activeView === 'upcoming' ? $('#upcomingFeed') : activeView === 'tracker' ? $('#feed') : null;
+    if (!feed) return;
+    const heads = feed.getElementsByClassName('month'), n = heads.length;
+    if (!n) { feed._under = -1; return; }
+    const reach = (parseFloat(getComputedStyle(heads[0]).top) || 0) + heads[0].getBoundingClientRect().height + 0.5;
+    let lo = 0, hi = n - 1, idx = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (heads[mid].getBoundingClientRect().top <= reach) { idx = mid; lo = mid + 1; } else hi = mid - 1; }
+    const prev = force ? null : feed._under;
+    if (prev === idx) return;
+    const a = prev == null ? 0 : Math.max(0, Math.min(prev, idx)), b = prev == null ? n - 1 : Math.max(prev, idx);
+    for (let i = a; i <= b && i < n; i++) heads[i].classList.toggle('under', i < idx);
+    feed._under = idx;
+  } catch {}
+}
+function refreshScrollUI(force) { updateJump(); syncMonths(force); }
 let jumpQueued = false;
-addEventListener('scroll', () => { if (jumpQueued || typeof requestAnimationFrame !== 'function') return; jumpQueued = true; requestAnimationFrame(() => { jumpQueued = false; updateJump(); }); }, { passive: true });
+addEventListener('scroll', () => { if (jumpQueued || typeof requestAnimationFrame !== 'function') return; jumpQueued = true; requestAnimationFrame(() => { jumpQueued = false; refreshScrollUI(false); }); }, { passive: true });
+addEventListener('resize', () => syncMonths(true));
 $('#jumpBtn').addEventListener('click', scrollToTop);
 $('#musicTab').addEventListener('click', () => MUSIC_VIEWS.has(activeView) ? scrollToTop() : goTab(lastMusic));   // already on Music: top; otherwise back to whichever of Releases / Upcoming you were on
 $('#releasesSub').addEventListener('click', () => activeView === 'tracker' ? scrollToTop() : goTab('tracker'));

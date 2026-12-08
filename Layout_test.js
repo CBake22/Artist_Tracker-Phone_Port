@@ -685,6 +685,41 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
+  // ---- Month headers: all of them stick to the top, so only the section you are in may show (they used to pile up, and in Glass the wider one showed through)
+  for (const [style, scheme] of [['glass', 'dark'], ['glass', 'light'], ['standard', 'light']]) {
+    const ok = makeCheck(`month headers ${style}/${scheme}`);
+    const { context, page } = await openLayout(browser, 'default', 390, { style, scheme, height: 700 });
+    await page.evaluate(async () => {   // five more months of releases, so there are several headers to scroll through
+      const db = await new Promise(r => { const q = indexedDB.open('release-tracker', 3); q.onsuccess = () => r(q.result); });
+      const t = db.transaction('releases', 'readwrite'); let id = 200;
+      for (const [m, label] of [[45, 'Sept'], [80, 'August'], [110, 'July'], [140, 'June'], [170, 'May']]) for (let k = 0; k < 4; k++) {
+        const d = new Date(); d.setDate(d.getDate() - m - k * 2); const nm = label + ' ' + k;
+        t.objectStore('releases').put({ collection_id: ++id, artist_id: 1, artist_ids: [1], name: nm, primary_artist_credit: 'Alpha', credited_artist: 'Alpha', featured_artists: [],
+          release_date: d.toISOString().slice(0, 10), artwork_url: '', url: 'https://c/' + id, track_count: 5, detected: 0, first_seen_at: 1, ...Classify.classify(nm, 'Alpha', 'Alpha', 1) });
+      }
+      await new Promise(r => { t.oncomplete = r; }); await load();
+    });
+    await page.waitForFunction(() => document.querySelectorAll('#feed .month').length >= 6);
+    const firstTop = await page.evaluate(() => { const h = document.querySelector('#feed .month'); return h.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(h).top) || 0); });
+    const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    ok(max > 1500, `the test feed is only ${max}px of scrolling`);
+    let overlap = 0, missing = 0, example = '';
+    for (let y = 0; y <= max; y += 40) {
+      await page.evaluate(y => window.scrollTo(0, y), y); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const p = await page.evaluate(() => { const heads = [...document.querySelectorAll('#feed .month')], stick = parseFloat(getComputedStyle(heads[0]).top) || 0, band = stick + heads[0].getBoundingClientRect().height;
+        const inBand = heads.filter(h => getComputedStyle(h).visibility !== 'hidden').filter(h => { const r = h.getBoundingClientRect(); return r.bottom > stick + 0.5 && r.top < band - 0.5; });
+        return { y: scrollY, n: inBand.length, t: inBand.map(h => h.textContent).join(' + ') }; });
+      if (p.n > 1) { overlap++; example = `${p.t} at scrollY ${p.y}`; }
+      if (p.y > firstTop + 4 && p.n < 1) missing++;
+    }
+    ok(!overlap, `${overlap} scroll positions show two month headers on top of each other (e.g. ${example})`);
+    ok(!missing, `${missing} scroll positions show no month header at all`);
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    ok(await page.evaluate(() => document.querySelectorAll('#feed .month.under').length) === 0, 'back at the top, some month headers are still hidden');
+    await context.close();
+    process.stdout.write('.');
+  }
+
   // ---- Motion: rows new to the screen ease in, rows patched in place never do, and reduce-motion turns it all off
   {
     const { context, page } = await openLayout(browser, 'default', 390, { motion: true });
