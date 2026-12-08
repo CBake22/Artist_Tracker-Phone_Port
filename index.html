@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d)}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact'}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact'}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -39,6 +39,8 @@
    --err:#FF8A80;--gold:#F2C14E;--on-gold:#0F1218;--line-strong:#667085;--c-album:#8EA2FF;--c-ep:#B79CFF;--c-single:#4FD1B5;
    --c-feature:#FF9A62;--c-live:#FF7FAE;--ph-bg:28% 24%;--ph-fg:60% 78%;
 }
+/* Glass background blobs: with no custom accent these are the original colors; a custom accent replaces them with hues derived from it (see the accent rules at the end). */
+:root{--gb1:var(--accent);--gb2:var(--c-ep);--gb3:var(--c-single);--gb4:var(--c-live);--gb5:var(--c-feature);--gb6:var(--c-album)}
 /* ---- Base, header and shared controls ---- */
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -517,9 +519,9 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"] body::before{
   content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(60vmax 50vmax at 8% -8%,color-mix(in srgb,var(--accent) var(--g1),transparent),transparent 62%),
-    radial-gradient(50vmax 45vmax at 100% 22%,color-mix(in srgb,var(--c-ep) var(--g2),transparent),transparent 62%),
-    radial-gradient(56vmax 50vmax at 28% 112%,color-mix(in srgb,var(--c-single) var(--g3),transparent),transparent 62%);
+    radial-gradient(60vmax 50vmax at 8% -8%,color-mix(in srgb,var(--gb1) var(--g1),transparent),transparent 62%),
+    radial-gradient(50vmax 45vmax at 100% 22%,color-mix(in srgb,var(--gb2) var(--g2),transparent),transparent 62%),
+    radial-gradient(56vmax 50vmax at 28% 112%,color-mix(in srgb,var(--gb3) var(--g3),transparent),transparent 62%);
 }
 :root[data-style="glass"] .tabs,:root[data-style="glass"] .toast,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,
 :root[data-style="glass"] .artist-search,:root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,
@@ -547,7 +549,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"] .glow-art{display:block}
 /* Smooth by construction: each layer is a 40x40 canvas holding a softened copy of the cover, stretched over the screen (the browser's own
    upscaling is the blur), and a swap is nothing but an opacity change. No filter, no mask, no huge blurred layer to redraw while you scroll. */
-.glow-layer{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s ease;will-change:opacity}
+.glow-layer{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;opacity:0;transition:opacity .8s ease;will-change:opacity}
 .glow-layer.on{opacity:var(--glow-op,.24)}
 /* Quieter behind the header, where the small gray text sits directly on the glow (a veil in the page color, not a mask) */
 .glow-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 60%,transparent) 0,transparent 240px)}
@@ -612,12 +614,12 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .glow-spots .pal{position:absolute;inset:0;will-change:opacity}
 .glow-spots .pb{opacity:0}
 .glow-spots i{position:absolute;display:block;width:90vmax;height:90vmax;margin:-45vmax 0 0 -45vmax;border-radius:50%;will-change:transform}
-.glow-spots .pa .s1{left:8%;top:-6%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) var(--g1),transparent),transparent)}
-.glow-spots .pa .s2{left:100%;top:22%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c-ep) var(--g2),transparent),transparent)}
-.glow-spots .pa .s3{left:28%;top:104%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c-single) var(--g3),transparent),transparent)}
-.glow-spots .pb .s1{left:92%;top:-4%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c-live) var(--g1),transparent),transparent)}
-.glow-spots .pb .s2{left:2%;top:46%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c-feature) var(--g2),transparent),transparent)}
-.glow-spots .pb .s3{left:78%;top:100%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c-album) var(--g3),transparent),transparent)}
+.glow-spots .pa .s1{left:8%;top:-6%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb1) var(--g1),transparent),transparent)}
+.glow-spots .pa .s2{left:100%;top:22%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb2) var(--g2),transparent),transparent)}
+.glow-spots .pa .s3{left:28%;top:104%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb3) var(--g3),transparent),transparent)}
+.glow-spots .pb .s1{left:92%;top:-4%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb4) var(--g1),transparent),transparent)}
+.glow-spots .pb .s2{left:2%;top:46%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb5) var(--g2),transparent),transparent)}
+.glow-spots .pb .s3{left:78%;top:100%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb6) var(--g3),transparent),transparent)}
 @keyframes palA{0%,100%{opacity:1}50%{opacity:0}}
 @keyframes palB{0%,100%{opacity:0}50%{opacity:1}}
 @keyframes drift1{from{transform:translate(-9%,-6%) scale(1)}to{transform:translate(10%,8%) scale(1.16)}}
@@ -695,9 +697,9 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
 }
 /* ---- Accent color, text size and density (Menu > Appearance). The accent has a light and a dark variant (computed in the script so white / dark
    text on it keeps its contrast); with no custom accent the original blue tokens above stay in charge. ---- */
-:root[data-accent]{--accent:var(--accent-l);--on-accent:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"])[data-accent]{--accent:var(--accent-d);--on-accent:#0F1218}}
-:root[data-theme="dark"][data-accent]{--accent:var(--accent-d);--on-accent:#0F1218}
+:root[data-accent]{--accent:var(--accent-l);--on-accent:#fff;--gb1:var(--gbl-1,var(--accent-l));--gb2:var(--gbl-2,var(--accent-l));--gb3:var(--gbl-3,var(--accent-l));--gb4:var(--gbl-4,var(--accent-l));--gb5:var(--gbl-5,var(--accent-l));--gb6:var(--gbl-6,var(--accent-l));}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"])[data-accent]{--accent:var(--accent-d);--on-accent:#0F1218;--gb1:var(--gbd-1,var(--accent-d));--gb2:var(--gbd-2,var(--accent-d));--gb3:var(--gbd-3,var(--accent-d));--gb4:var(--gbd-4,var(--accent-d));--gb5:var(--gbd-5,var(--accent-d));--gb6:var(--gbd-6,var(--accent-d));}}
+:root[data-theme="dark"][data-accent]{--accent:var(--accent-d);--on-accent:#0F1218;--gb1:var(--gbd-1,var(--accent-d));--gb2:var(--gbd-2,var(--accent-d));--gb3:var(--gbd-3,var(--accent-d));--gb4:var(--gbd-4,var(--accent-d));--gb5:var(--gbd-5,var(--accent-d));--gb6:var(--gbd-6,var(--accent-d));}
 .swatches{display:flex;flex-wrap:wrap;gap:.6rem}
 .swatch{position:relative;display:block;flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--sw,var(--accent));cursor:pointer;
   box-shadow:inset 0 0 0 2px var(--card)}
@@ -1847,12 +1849,16 @@ function drawSoft(img, canvas) {   // reduce in halves so every source pixel is 
   if ('filter' in g) g.filter = 'saturate(165%)';   // richer color where the browser supports it (not Safari); harmless elsewhere
   g.drawImage(src, 0, 0, T, T);
 }
+// How sharp the glow is drawn: the canvas is stretched over the whole screen, so a bigger screen gets a bigger canvas (a fixed 40 px one looked blocky and
+// blurry on tablets and desktops). Still tiny next to the screen, so a swap stays cheap and scrolling stays smooth (the layers only ever fade in opacity).
+function glowRes() { const long = Math.max(window.innerWidth || 0, window.innerHeight || 0); return long >= 1100 ? 160 : long >= 700 ? 112 : 80; }
 function commitGlow(want) {   // want: {url, img} to show that cover, or '' to fade the glow out
   const layers = document.querySelectorAll('#glowArt .glow-layer');
   if (layers.length < 2) return;
   const cur = layers[glowState.active];
   if (!want) { cur.classList.remove('on'); glowState.url = ''; glowState.last = performance.now(); return; }   // (the next glow still waits for this fade to finish)
   const next = layers[1 - glowState.active];
+  const res = glowRes(); if (next.width !== res) { next.width = next.height = res; }   // (resizing a canvas clears it; it is redrawn right here)
   drawSoft(want.img, next);
   next.classList.add('on'); cur.classList.remove('on');
   glowState.active = 1 - glowState.active; glowState.url = want.url; glowState.swaps++;
@@ -2484,7 +2490,17 @@ function deriveAccent(hex) {
   const light = rgbToHex(rgb);
   l = Math.max(base, 0.62); rgb = hslToRgb(h, s, l);
   while (contrastOf(rgb, [15, 18, 24]) < 7 && l < 0.97) { l += 0.01; rgb = hslToRgb(h, s, l); }
-  return { l: light, d: rgbToHex(rgb) };
+  const dark = rgbToHex(rgb), neutral = s < 0.08, sat = neutral ? s : Math.max(s, 0.55);
+  // Background blobs: the accent's own hue first, then neighbours on the color wheel (a gentle spread for the first palette, an offset one for the
+  // second palette of Color spots, so the crossfade changes the mood without leaving the accent's neighbourhood). Light mode uses mid-dark tones and dark mode lighter ones, as the fixed colors did, so text on the glass keeps its contrast.
+  const offs = [0, 35, -35, 20, 55, -55];
+  const tone = (off, dark) => {   // keep the blob's brightness in the range the fixed colors had: pure blue is lifted in light mode, pure yellow or cyan is pulled down in dark mode
+    const hue = (((h + off / 360) % 1) + 1) % 1; let l = dark ? 0.65 : 0.45, c = hslToRgb(hue, sat, l);
+    if (dark) while (lumOf(c) > 0.3 && l > 0.2) { l -= 0.01; c = hslToRgb(hue, sat, l); }
+    else while (lumOf(c) < 0.12 && l < 0.8) { l += 0.01; c = hslToRgb(hue, sat, l); }
+    return rgbToHex(c);
+  };
+  return { l: light, d: dark, bl: offs.map(o => tone(o, false)), bd: offs.map(o => tone(o, true)) };
 }
 function savedAccent() { try { const a = JSON.parse(localStorage.getItem(ACCENT_KEY) || 'null'); return a && HEX_RX.test(a.h || '') ? a.h.toLowerCase() : ''; } catch { return ''; } }
 function renderAccentPicks() {
@@ -2513,13 +2529,18 @@ function syncAccentUI(cur) {
 function applyAccent(hex, persist) {
   const root = document.documentElement, ok = HEX_RX.test(hex || ''), v = ok ? deriveAccent(hex) : null;
   if (root) {
-    if (v) { root.dataset.accent = 'custom'; root.style.setProperty('--accent-l', v.l); root.style.setProperty('--accent-d', v.d); }
-    else { delete root.dataset.accent; root.style.removeProperty('--accent-l'); root.style.removeProperty('--accent-d'); }
+    if (v) {
+      root.dataset.accent = 'custom'; root.style.setProperty('--accent-l', v.l); root.style.setProperty('--accent-d', v.d);
+      for (let i = 0; i < 6; i++) { root.style.setProperty('--gbl-' + (i + 1), v.bl[i]); root.style.setProperty('--gbd-' + (i + 1), v.bd[i]); }
+    } else {
+      delete root.dataset.accent; root.style.removeProperty('--accent-l'); root.style.removeProperty('--accent-d');
+      for (let i = 0; i < 6; i++) { root.style.removeProperty('--gbl-' + (i + 1)); root.style.removeProperty('--gbd-' + (i + 1)); }
+    }
   }
-  if (persist) { try { v ? localStorage.setItem(ACCENT_KEY, JSON.stringify({ h: hex.toLowerCase(), l: v.l, d: v.d })) : localStorage.removeItem(ACCENT_KEY); } catch {} }
+  if (persist) { try { v ? localStorage.setItem(ACCENT_KEY, JSON.stringify({ h: hex.toLowerCase(), l: v.l, d: v.d, bl: v.bl, bd: v.bd })) : localStorage.removeItem(ACCENT_KEY); } catch {} }
   syncAccentUI(ok ? hex.toLowerCase() : '');
 }
-renderAccentPicks(); applyAccent(savedAccent(), false);
+renderAccentPicks(); applyAccent(savedAccent(), true);   // (saving again upgrades an older stored accent with the background hues)
 // Text size: Small, Default or Large (the root font size; everything is in rem). Card density: Comfortable or Compact (CSS keyed on <html data-density>).
 function applyTextSize(v) {
   const s = v === 'small' || v === 'large' ? v : 'default', root = document.documentElement;

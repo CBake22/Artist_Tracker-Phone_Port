@@ -415,6 +415,24 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
+  // ---- Glass background under a custom accent: the blobs take hues derived from it, and text on the glass must stay readable in every mode
+  for (const scheme of ['light', 'dark']) for (const accent of ['#ffff00', '#00ffff', '#d6372f', '#808080']) for (const spots of ['', 'A', 'B']) {
+    const label = `glass strong accent ${accent}${spots ? ' spots ' + spots : ''}/${scheme}`;
+    const ok = makeCheck('readability ' + label);
+    const { context, page } = await openLayout(browser, 'default', 390, { style: 'glass', scheme, art: 'vivid', height: 780 });
+    await page.evaluate(a => { localStorage.setItem('artistTracker.glassLevel', 'strong'); applyGlassLevel('strong'); applyAccent(a, true); }, accent);
+    if (spots) {
+      await page.evaluate(() => applyGlassBg('spots'));
+      await page.addStyleTag({ content: `.glow-spots .pal,.glow-spots i{animation:none!important}.glow-spots .pa{opacity:${spots === 'A' ? 1 : 0}!important}.glow-spots .pb{opacity:${spots === 'A' ? 0 : 1}!important}` });
+    }
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(1500);
+    const rep = await contrastReport(page, FEED_TEXT.filter(x => x !== '.pill'));   // (the type pill's own colors are checked above)
+    for (const [sel, c] of Object.entries(rep)) ok(c >= 4.5, `${sel} reaches only ${c.toFixed(2)}:1 against what is drawn behind it`);
+    ok(Object.keys(rep).length >= 7, `only ${Object.keys(rep).length} kinds of text were measurable`);
+    await context.close();
+    process.stdout.write('.');
+  }
+
   // ---- Glass: the glow takes its color from the cover near the top of the feed and changes as you scroll
   {
     const ok = makeCheck('cover glow');
@@ -427,7 +445,8 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     const look = await page.evaluate(() => { const on = document.querySelector('#glowArt .glow-layer.on'), cs = getComputedStyle(on), art = getComputedStyle(document.querySelector('#glowArt'));
       return { op: parseFloat(cs.opacity), tag: on.tagName, size: on.width + 'x' + on.height, filter: cs.filter, willChange: cs.willChange, mask: art.maskImage + art.webkitMaskImage }; });
     ok(look.op > 0.15, `the glow is not visible (opacity ${look.op})`);
-    ok(look.tag === 'CANVAS' && look.size === '40x40', `the glow layer is ${look.tag} ${look.size}, not a tiny canvas`);
+    const res = await page.evaluate(() => glowRes());
+    ok(res >= 80 && look.tag === 'CANVAS' && look.size === res + 'x' + res, `the glow layer is ${look.tag} ${look.size}, not a ${res}px canvas`);
     ok(look.filter === 'none' && !/gradient|url/.test(look.mask), `the glow uses a filter or a mask (filter ${look.filter}, mask ${look.mask}): these are what made scrolling choppy`);
     ok(/opacity/.test(look.willChange), `the glow layers are not promoted for opacity fades (will-change ${look.willChange})`);
     await page.evaluate(() => window.scrollTo(0, 520));
@@ -596,7 +615,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
       const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
       const cs = getComputedStyle(document.documentElement), accent = cs.getPropertyValue('--accent').trim(), on = cs.getPropertyValue('--on-accent').trim(), card = cs.getPropertyValue('--card').trim();
       return { accent, on, data: document.documentElement.dataset.accent || '', saved: localStorage.getItem('artistTracker.accent'),
-        pill: contrast(rgb(accent), rgb(on)), asText: contrast(rgb(accent), rgb(card)),
+        gb: cs.getPropertyValue('--gb2').trim(), pill: contrast(rgb(accent), rgb(on)), asText: contrast(rgb(accent), rgb(card)),
         checked: [...document.querySelectorAll('#accentPicks .swatch[aria-checked=true]')].map(b => b.dataset.accentOpt).join(),
         customOn: document.querySelector('.swatch-custom').classList.contains('on') };
     });
@@ -605,10 +624,11 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
       await page.evaluate("goTab('menu')");
       let v = await read(page);
       ok(v.data === '' && v.checked === 'default' && v.saved === null, `the default accent should be selected to begin with (${scheme}): ${JSON.stringify(v)}`);
-      const baseAccent = v.accent;
+      const baseAccent = v.accent, baseGb = v.gb;
       await page.click('#accentPicks [data-accent-opt="#7b4dff"]');
       v = await read(page);
       ok(v.data === 'custom' && v.checked === '#7b4dff' && !!v.saved && v.accent !== baseAccent, `Violet did not apply (${scheme}): ${JSON.stringify(v)}`);
+      ok(v.gb !== baseGb && v.gb !== '', `the Glass background colors did not follow the accent (${scheme}): --gb2 is ${v.gb}, was ${baseGb}`);
       ok(v.pill >= 4.5 && v.asText >= 4.5, `Violet is hard to read in ${scheme} (on-accent ${v.pill.toFixed(1)}:1, as text ${v.asText.toFixed(1)}:1)`);
       for (const hex of ['#ffff00', '#00ffff', '#ffffff', '#000000', '#808080', '#ff00ff']) {   // colors that are hard to keep readable
         await page.fill('#accentCustom', hex);
@@ -626,7 +646,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
       ok(painted[0] === painted[1], `the New pill (${painted[0]}) and the Check button (${painted[1]}) do not share the accent`);
       await page.evaluate("goTab('menu')"); await page.click('#accentPicks [data-accent-opt="default"]');
       v = await read(page);
-      ok(v.data === '' && v.saved === null && v.accent === baseAccent && v.checked === 'default', `going back to the default accent left something behind (${scheme}): ${JSON.stringify(v)}`);
+      ok(v.data === '' && v.saved === null && v.accent === baseAccent && v.gb === baseGb && v.checked === 'default', `going back to the default accent left something behind (${scheme}): ${JSON.stringify(v)}`);
       await context.close();
     }
     process.stdout.write('.');
