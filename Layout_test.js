@@ -750,6 +750,107 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
+  // ---- Dragging the selection pill on the Releases / Upcoming bar (a floating bar or Glass), like the main tab bar's pill
+  for (const [bar, style, draggable] of [['floating', 'standard', true], ['floating', 'glass', true], ['attached', 'glass', true], ['attached', 'standard', false]]) {
+    const ok = makeCheck(`sub bar drag ${bar}/${style}`);
+    const { context, page } = await openLayout(browser, 'default', 390, { style, height: 700 });
+    await page.evaluate(b => { localStorage.setItem('artistTracker.tabBar', b); }, bar); await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6); await page.waitForTimeout(700);
+    const box = sel => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; }, sel);
+    const view = () => page.evaluate(() => activeView);
+    const dragTo = async (fromSel, toX, { release = true } = {}) => {
+      const a = await box(fromSel); await page.mouse.move(a.cx, a.cy); await page.mouse.down();
+      for (let i = 1; i <= 8; i++) { await page.mouse.move(a.cx + (toX - a.cx) * i / 8, a.cy); await page.waitForTimeout(16); }
+      return { mid: draggable ? await page.evaluate(() => ({ drag: document.querySelector('#subPill').classList.contains('drag'), pill: document.querySelector('#subPill').getBoundingClientRect().x })) : null,
+               up: async () => { await page.mouse.up(); await page.waitForTimeout(450); } };
+    };
+    ok(await view() === 'tracker', 'should start on Releases');
+    // drag Releases -> Upcoming
+    const up = await box('#upcomingSub');
+    let g = await dragTo('#releasesSub', up.cx);
+    if (draggable) {
+      const pillBox = await box('#subPill');
+      ok(g.mid.drag, 'the pill did not lift while being dragged');
+      ok(Math.abs((pillBox.x + pillBox.w / 2) - up.cx) <= 6, `the pill did not follow the finger (pill centre ${Math.round(pillBox.x + pillBox.w / 2)}, finger ${Math.round(up.cx)})`);
+      ok(await view() === 'tracker', 'it switched before the finger was lifted');
+    }
+    await g.up();
+    ok(await view() === (draggable ? 'upcoming' : 'tracker'), draggable ? 'dragging the pill to Upcoming did not open it' : 'a drag switched views in a bar with no pill');
+    if (draggable) {
+      let a = await box('#subPill'), t = await box('#upcomingSub');
+      ok(Math.abs(a.cx - t.cx) <= 1.5 && !(await page.evaluate(() => document.querySelector('#subPill').classList.contains('drag'))), 'the pill did not settle under Upcoming');
+      ok(await page.evaluate(() => !document.querySelector('#upcomingPanel').hidden && document.querySelector('#trackerPanel').hidden), 'the Upcoming list is not showing');
+      // a short drag that stays nearer the starting item snaps back and does not switch
+      const rel = await box('#releasesSub'); const cur = await box('#upcomingSub');
+      g = await dragTo('#upcomingSub', cur.cx - (cur.cx - rel.cx) * 0.3); await g.up();
+      ok(await view() === 'upcoming', 'a small drag switched views');
+      t = await box('#upcomingSub'); a = await box('#subPill');
+      ok(Math.abs(a.cx - t.cx) <= 1.5, 'the pill did not snap back after a small drag');
+      // drag back to Releases, then a normal tap on Upcoming still works afterwards (the click that ends a drag is swallowed, later taps are not)
+      g = await dragTo('#upcomingSub', rel.cx); await g.up();
+      ok(await view() === 'tracker', 'dragging back to Releases did not work');
+      await page.waitForTimeout(300);
+      await page.click('#upcomingSub'); await page.waitForTimeout(200);
+      ok(await view() === 'upcoming', 'a tap on Upcoming after a drag did not open it');
+      // a drag cannot be started from the item that is not selected
+      const r2 = await box('#releasesSub');
+      await page.mouse.move(r2.cx, r2.cy); await page.mouse.down(); await page.mouse.move(r2.cx - 3, r2.cy); await page.mouse.up(); await page.waitForTimeout(120);
+      ok(await view() === 'tracker', 'a tap on Releases did not open it');
+    }
+    if (draggable) {   // the main tab bar's pill: it must stay under the finger too
+      await page.evaluate(() => { document.querySelector('#upcomingSub').click(); }); await page.waitForTimeout(400);
+      const m0 = await box('#musicTab'), art = await box('#artistsTab');
+      await page.mouse.move(m0.cx, m0.cy); await page.mouse.down();
+      for (let i = 1; i <= 8; i++) { await page.mouse.move(m0.cx + (art.cx - m0.cx) * i / 8, m0.cy); await page.waitForTimeout(16); }
+      const mp = await box('#tabPill');
+      ok(Math.abs(mp.cx - art.cx) <= 6, `the main bar's pill is not under the finger while dragging (pill centre ${Math.round(mp.cx)}, finger ${Math.round(art.cx)})`);
+      await page.mouse.up(); await page.waitForTimeout(450);
+      ok(await view() === 'artists', 'dragging the main bar pill to Artists did not open it');
+    }
+    await context.close();
+    process.stdout.write('.');
+  }
+
+  // ---- Floating bar: when the main bar slims down down, the Releases / Upcoming capsule folds away with a transition, and returns with it (attached: never)
+  {
+    const ok = makeCheck('dock folds with the bar');
+    for (const [bar, style] of [['floating', 'standard'], ['floating', 'glass'], ['attached', 'standard']]) {
+      const { context, page } = await openLayout(browser, 'default', 390, { style, height: 700, motion: true });
+      await page.evaluate(b => { localStorage.setItem('artistTracker.tabBar', b); }, bar); await page.reload();
+      await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6); await page.waitForTimeout(600);
+      const read = () => page.evaluate(() => { const e = document.querySelector('#subTabs'), cs = getComputedStyle(e), r = e.getBoundingClientRect(), m = document.querySelector('.tabs').getBoundingClientRect();
+        return { h: r.height, op: parseFloat(cs.opacity), vis: cs.visibility, ptr: cs.pointerEvents, gap: m.top - r.bottom, compact: document.querySelector('.tabs').classList.contains('compact') }; });
+      let v = await read();
+      ok(!v.compact && v.h >= 46 && v.op === 1 && v.vis === 'visible', `${bar}/${style}: the sub bar should be showing to begin with: ${JSON.stringify(v)}`);
+      const full = v.h;
+      await page.evaluate(() => document.querySelector('.tabs').classList.add('compact'));   // what scrolling does
+      await page.waitForTimeout(110); v = await read();
+      if (bar === 'floating') {
+        ok(v.h > 0 && v.h < full - 1 && v.op > 0 && v.op < 1, `${bar}/${style}: the fold is not animated (110 ms in: height ${v.h.toFixed(1)}, opacity ${v.op})`);
+        await page.waitForTimeout(500); v = await read();
+        ok(v.h === 0 && v.op === 0 && v.vis === 'hidden' && v.ptr === 'none', `${bar}/${style}: the sub bar did not fold away completely: ${JSON.stringify(v)}`);
+        ok(v.gap <= 1, `${bar}/${style}: a gap of ${v.gap.toFixed(1)}px is left above the slim bar`);
+        await page.evaluate(() => document.querySelector('.tabs').classList.remove('compact'));
+        await page.waitForTimeout(110); v = await read();
+        ok(v.h > 0 && v.h < full - 1, `${bar}/${style}: the return is not animated (110 ms in: height ${v.h.toFixed(1)}, opacity ${v.op})`);
+        await page.waitForTimeout(500); v = await read();
+        ok(Math.abs(v.h - full) <= 1 && v.op === 1 && v.vis === 'visible' && v.ptr !== 'none', `${bar}/${style}: the sub bar did not come back: ${JSON.stringify(v)}`);
+      } else {
+        await page.waitForTimeout(500); v = await read();
+        ok(Math.abs(v.h - full) <= 1 && v.op === 1 && v.vis === 'visible', `attached: the sub bar must stay put when the class is set: ${JSON.stringify(v)}`);
+      }
+      // the real thing: scrolling slims the bar (and the sub bar with it); stopping brings both back
+      if (bar === 'floating') {
+        await page.evaluate(() => window.scrollTo(0, 700)); await page.waitForTimeout(150);
+        ok((await read()).compact, `${bar}/${style}: scrolling did not slim the bar`);
+        await page.waitForTimeout(900); v = await read();
+        ok(!v.compact && Math.abs(v.h - full) <= 1 && v.op === 1, `${bar}/${style}: the sub bar did not return after scrolling stopped: ${JSON.stringify(v)}`);
+      }
+      await context.close();
+    }
+    process.stdout.write('.');
+  }
+
   // ---- Month headers: all of them stick to the top, so only the section you are in may show (they used to pile up, and in Glass the wider one showed through)
   for (const [style, scheme] of [['glass', 'dark'], ['glass', 'light'], ['standard', 'light']]) {
     const ok = makeCheck(`month headers ${style}/${scheme}`);

@@ -554,12 +554,12 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 /* Quieter behind the header, where the small gray text sits directly on the glow (a veil in the page color, not a mask) */
 .glow-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 60%,transparent) 0,transparent 240px)}
 :root[data-style="glass"][data-bar="solid"] .glow-art::after{background:linear-gradient(to bottom,var(--bg) 0,transparent 170px)}
-.tab-pill{display:none;position:absolute;left:0;top:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));width:var(--pill-w,0);transform:translateX(var(--pill-x,0));
+.tab-pill{display:none;position:absolute;left:0;top:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));width:var(--pill-w,0);translate:var(--pill-x,0) 0;   /* (not transform: the lift uses the separate scale property, which would scale a transform's translation and push the pill past the finger) */
   border-radius:18px;pointer-events:none;background:color-mix(in srgb,var(--accent) 13%,transparent);
   border:1px solid color-mix(in srgb,var(--accent) 28%,var(--glass-edge,transparent));
   box-shadow:inset 0 1px 0 var(--glass-edge,transparent),0 4px 16px color-mix(in srgb,var(--accent) 20%,transparent);
   -webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);
-  transition:transform .5s cubic-bezier(.34,1.35,.64,1),width .5s cubic-bezier(.34,1.35,.64,1),opacity .2s}
+  transition:translate .5s cubic-bezier(.34,1.35,.64,1),width .5s cubic-bezier(.34,1.35,.64,1),opacity .2s}
 .tab-pill.off{opacity:0}
 :root[data-style="glass"] .tab-pill{display:block}
 :root[data-style="glass"] .seg .btn[aria-pressed="true"]{color:color-mix(in srgb,var(--accent) 78%,var(--ink))}   /* selected options stay readable on the changing background */
@@ -637,7 +637,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-tabbar="floating"] .tabs{margin:0 max(12px,env(safe-area-inset-right,0px)) max(8px,calc(env(safe-area-inset-bottom,0px) - 22px)) max(12px,env(safe-area-inset-left,0px));   /* just above the home indicator */
   padding:0;border:1px solid var(--line);border-radius:32px;touch-action:pan-y}
 :root[data-tabbar="floating"] .tab-pill{display:block;bottom:6px;border-radius:26px;
-  transition:transform .5s cubic-bezier(.34,1.35,.64,1),width .5s cubic-bezier(.34,1.35,.64,1),opacity .2s,scale .25s cubic-bezier(.34,1.56,.64,1)}
+  transition:translate .5s cubic-bezier(.34,1.35,.64,1),width .5s cubic-bezier(.34,1.35,.64,1),opacity .2s,scale .25s cubic-bezier(.34,1.56,.64,1)}
 .tab-pill.drag{scale:1.1}   /* lifted while you drag it */
 :root[data-tabbar="floating"] .tabs .tab{border-radius:26px;transition:color .2s,min-height .3s ease,padding .3s ease}
 :root[data-tabbar="floating"] .tab.active{border-top-color:transparent}   /* the pill marks the active tab instead of the top line */
@@ -753,11 +753,18 @@ body:has(#toast:not([hidden])) .jump{bottom:calc(9rem + env(safe-area-inset-bott
   color:var(--muted);background:transparent;border:0;border-top:3px solid transparent;cursor:pointer}
 .subtab.active{color:var(--accent);border-top-color:var(--accent)}
 #subTabs .tab-pill{bottom:6px}
+.subtabs{touch-action:pan-y}   /* a sideways drag moves the selection pill instead of panning the page */
 /* Attached: the two bars read as one stack. The main bar loses its rounded top corners and shadow while the sub bar is on top of it. */
 :root[data-tabbar="attached"] .dock:has(#subTabs:not([hidden])) .tabs{border-top-left-radius:0;border-top-right-radius:0;box-shadow:none}
 /* Floating: a capsule like the main one, with a slimmer selection pill. */
 :root[data-tabbar="floating"] .subtabs{margin:0 max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));border:1px solid var(--line);border-radius:26px}
 :root[data-tabbar="floating"] .subtab{border-radius:22px}
+/* When the floating main bar slims down while you scroll (its labels fold away), the Releases / Upcoming capsule folds away with it: it shrinks to nothing,
+   fades and sinks toward the main bar, and comes back the same way when the bar expands. (48px = its 46px height plus the border, so the shrink starts at once.) */
+:root[data-tabbar="floating"] .subtabs{max-height:48px;overflow:hidden;opacity:1;transform:none;
+  transition:max-height .3s ease,margin-bottom .3s ease,border-width .3s ease,transform .3s ease,opacity .22s ease .06s,visibility 0s}
+:root[data-tabbar="floating"] .dock:has(.tabs.compact) .subtabs{max-height:0;margin-bottom:0;border-width:0;opacity:0;transform:translateY(12px);visibility:hidden;pointer-events:none;
+  transition:max-height .3s ease,margin-bottom .3s ease,border-width .3s ease,transform .3s ease,opacity .18s ease,visibility 0s .3s}
 :root[data-tabbar="floating"]:not([data-style="glass"]) .subtabs{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--shadow)}
 :root[data-style="glass"] .subtabs{background:color-mix(in srgb,var(--card) var(--a-bar),transparent);border-top-color:var(--glass-edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
   box-shadow:inset 0 1px 0 var(--glass-edge),0 -6px 24px rgba(20,32,58,.08)}
@@ -1973,6 +1980,41 @@ addEventListener('scroll', () => {
     // A shrunk bar means the page is moving or has only just stopped, when the browser may hold back the tap: a touch on another tab opens it at once.
     if (wasCompact && tap && t !== bar.querySelector('.tab.active')) { tap = null; t.click(); blockUntil = Date.now() + 450; }   // (the guard against a drag's trailing click goes up after our own click)
   });
+  bar.addEventListener('click', e => { if (Date.now() < blockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
+})();
+// ---- The Releases / Upcoming bar works the same way: drag its selection pill (Glass, or a floating bar) to the other item; the nearest one opens on release.
+(function dragSubPill() {
+  const bar = $('#subTabs'), pill = $('#subPill');
+  if (!bar || !pill) return;
+  let d = null, blockUntil = 0;
+  const spots = () => [...bar.querySelectorAll('.subtab')].map(t => ({ t, x: t.offsetLeft + 6 }));
+  bar.addEventListener('pointerdown', e => {
+    const root = document.documentElement;
+    if ((root.dataset.style !== 'glass' && root.dataset.tabbar !== 'floating') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const active = bar.querySelector('.subtab.active');
+    if (!active || !active.contains(e.target)) return;   // a drag starts on the selected item
+    d = { id: e.pointerId, x0: e.clientX, base: active.offsetLeft + 6, x: active.offsetLeft + 6, locked: false, active };
+  });
+  bar.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x0;
+    if (!d.locked) {
+      if (Math.abs(dx) < 8) return;
+      d.locked = true; pill.classList.add('drag'); pill.style.transition = 'scale .25s cubic-bezier(.34,1.56,.64,1),opacity .2s';   // follows the finger with no easing
+      try { bar.setPointerCapture(e.pointerId); } catch {}
+    }
+    const sp = spots(); d.x = Math.max(sp[0].x, Math.min(sp[sp.length - 1].x, d.base + dx));
+    pill.style.setProperty('--pill-x', d.x + 'px');
+  });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return;
+    const s = d; d = null; if (!s.locked) return;
+    pill.classList.remove('drag'); pill.style.transition = '';
+    const near = e.type === 'pointerup' ? spots().reduce((a, b) => Math.abs(b.x - s.x) < Math.abs(a.x - s.x) ? b : a).t : s.active;
+    if (near === s.active) placeSubPill(); else near.click();
+    blockUntil = Date.now() + 450;   // the click that ends a drag must not also press an item
+  };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
   bar.addEventListener('click', e => { if (Date.now() < blockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
 })();
 selectTab('tracker');
