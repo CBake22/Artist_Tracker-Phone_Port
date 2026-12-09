@@ -733,7 +733,7 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
 :root[data-density="compact"]:not([data-artist-layout="grid"]) .artist-list .artist-avatar{flex-basis:40px;width:40px;height:40px}
 .month.under{visibility:hidden}   /* a month header that a later one has taken over (see syncMonths): all headers stick to the top, so without this they pile up, and in Glass the translucent ones show through each other */
 /* ---- Jump button: appears in long feeds, takes you back to the top ("Today" = the newest / soonest end of the list) ---- */
-.jump{position:fixed;right:1rem;bottom:calc(5.6rem + env(safe-area-inset-bottom,0px));z-index:21;min-height:44px;padding:.5rem 1rem;border-radius:99px;font-weight:650;
+.jump{position:fixed;right:1rem;bottom:calc(var(--dock-h,9rem) + .6rem);z-index:21;min-height:44px;padding:.5rem 1rem;border-radius:99px;font-weight:650;
   color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:var(--shadow),0 4px 14px rgba(20,32,58,.12);
   opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility 0s .2s}
 .jump.show{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s,visibility 0s}
@@ -778,7 +778,7 @@ body:has(#toast:not([hidden])) .jump{bottom:calc(9rem + env(safe-area-inset-bott
 body.music-view .wrap{padding-bottom:calc(10.8rem + env(safe-area-inset-bottom,0px))}
 body.music-view .toast{bottom:calc(8.8rem + env(safe-area-inset-bottom,0px))}
 :root[data-tabbar="floating"] body.music-view .toast{bottom:8.9rem}
-.jump{bottom:calc(9rem + env(safe-area-inset-bottom,0px))}
+/* The jump button rides on top of the dock: --dock-h is the dock's live height (see the ResizeObserver in the script), so it sits above Releases / Upcoming, and drops to just above the main bar when that capsule folds away. */
 body:has(#toast:not([hidden])) .jump{bottom:calc(12.4rem + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
@@ -2247,6 +2247,13 @@ let jumpQueued = false;
 addEventListener('scroll', () => { if (jumpQueued || typeof requestAnimationFrame !== 'function') return; jumpQueued = true; requestAnimationFrame(() => { jumpQueued = false; refreshScrollUI(false); }); }, { passive: true });
 addEventListener('resize', () => syncMonths(true));
 $('#jumpBtn').addEventListener('click', scrollToTop);
+// Keep the jump button just above the dock, whatever is in it: Releases / Upcoming plus the main bar, or only the main bar once the sub bar folds away (the observer fires on every frame of the fold).
+(function trackDock() {
+  const dock = $('#dock'); if (!dock) return;
+  const set = () => document.documentElement.style.setProperty('--dock-h', Math.round(dock.getBoundingClientRect().height) + 'px');
+  set(); addEventListener('resize', set);
+  if (typeof ResizeObserver === 'function') new ResizeObserver(set).observe(dock);
+})();
 $('#musicTab').addEventListener('click', () => MUSIC_VIEWS.has(activeView) ? scrollToTop() : goTab(lastMusic));   // already on Music: top; otherwise back to whichever of Releases / Upcoming you were on
 $('#releasesSub').addEventListener('click', () => activeView === 'tracker' ? scrollToTop() : goTab('tracker'));
 $('#upcomingSub').addEventListener('click', () => activeView === 'upcoming' ? scrollToTop() : goTab('upcoming'));
