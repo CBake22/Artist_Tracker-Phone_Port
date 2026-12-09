@@ -788,12 +788,14 @@ html.sheet-open{overflow:hidden}
 @keyframes sheetUp{from{transform:translateY(100%)}}
 .sheet-back{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,12,20,.5);animation:fadeIn .2s ease backwards}
 .sheet-back[hidden]{display:none}
-.sheet{width:min(100%,640px);max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-bottom:0;
-  border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.28);padding:0 1rem calc(1.2rem + env(safe-area-inset-bottom,0px));animation:sheetUp .34s cubic-bezier(.2,.8,.2,1) backwards}
-.sheet-top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:.65rem 0 .4rem;background:var(--card);touch-action:none;cursor:grab}
+.sheet{width:min(100%,640px);max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--card);border:1px solid var(--line);border-bottom:0;
+  border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.28);padding:0;animation:sheetUp .34s cubic-bezier(.2,.8,.2,1) backwards}
+.sheet-top{flex:none;position:relative;z-index:1;padding:.3rem 1rem .2rem;background:var(--card);border-bottom:1px solid var(--line);touch-action:none;cursor:grab}   /* the fixed heading: handle, cover, title and tags. Drag it down to close. */
+.sheet-handle{position:relative;display:flex;align-items:center;justify-content:center;min-height:40px}
+.sheet-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem 1rem calc(1.2rem + env(safe-area-inset-bottom,0px))}
 .sheet-grab{width:42px;height:5px;border-radius:99px;background:var(--line-strong);opacity:.7}
-.sheet-x{position:absolute;right:-.3rem;top:.25rem;min-height:40px;min-width:40px;padding:.2rem .6rem;font-size:1rem}
-.sheet-head{display:grid;grid-template-columns:96px minmax(0,1fr);gap:.9rem;align-items:center;margin:.2rem 0 1rem}
+.sheet-x{position:absolute;right:-.4rem;top:0;min-height:40px;min-width:40px;padding:.2rem .6rem;font-size:1rem}
+.sheet-head{display:grid;grid-template-columns:96px minmax(0,1fr);gap:.9rem;align-items:center;margin:0 0 .8rem}
 .sheet .art{width:96px;height:96px;border-radius:12px;box-shadow:0 2px 9px rgba(0,0,0,.16)}
 .sheet .art.ph{font-size:2.2rem}
 .sheet-title{margin:0 0 .4rem;font-size:1.22rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
@@ -1012,8 +1014,11 @@ html.sheet-open{overflow:hidden}
 </div>
 <div class="sheet-back" id="sheetBack" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="sheet-top" id="sheetTop"><span class="sheet-grab" aria-hidden="true"></span><button class="btn quiet sheet-x" id="sheetClose" type="button" aria-label="Close">✕</button></div>
-    <div id="sheetBody"></div>
+    <div class="sheet-top" id="sheetTop">
+      <div class="sheet-handle"><span class="sheet-grab" aria-hidden="true"></span><button class="btn quiet sheet-x" id="sheetClose" type="button" aria-label="Close">✕</button></div>
+      <div id="sheetHeadBox"></div>
+    </div>
+    <div class="sheet-scroll" id="sheetScroll"><div id="sheetBody"></div></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -2299,7 +2304,7 @@ $('#jumpBtn').addEventListener('click', scrollToTop);
   if (typeof ResizeObserver === 'function') new ResizeObserver(set).observe(dock);
 })();
 
-// ---- Release detail sheet. Stored facts (track count, genre, credits) show at once; the track list comes from Apple Music when the sheet opens.
+// ---- Release detail sheet. The heading (cover, title, tags) stays put while the rest scrolls; dragging the heading down closes the sheet. Stored facts (track count, genre, credits) show at once; the track list comes from Apple Music when the sheet opens.
 let sheetRelease = null, sheetSeq = 0, sheetFocus = null;
 const fmtMs = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function creditsNode(raw, r) {   // artist names, linking the ones you follow to their profile
@@ -2365,14 +2370,14 @@ function openSheet(r) {
   const credits = el('section', 'sheet-credits'); credits.append(el('p', 'sheet-label', 'Credits'), metaLine(r, false));
   const tracks = el('section'), holder = el('div', 'sheet-state', 'Loading tracks\u2026');
   tracks.append(el('h3', null, 'Tracks'), holder);
-  body.replaceChildren(sheetHead(r), sheetStats(r), credits, tracks);
+  $('#sheetHeadBox').replaceChildren(sheetHead(r)); body.replaceChildren(sheetStats(r), credits, tracks);
   if (r.url && r.url.startsWith('https://')) {
     const act = el('div', 'sheet-actions'), a = el('a', 'btn primary', 'Open in Apple Music');
     a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
     act.append(a); body.append(act);
   }
   back.hidden = false; document.documentElement?.classList.add('sheet-open');
-  $('#sheet').scrollTop = 0; $('#sheetClose').focus();
+  $('#sheetScroll').scrollTop = 0; $('#sheetClose').focus();
   if (r.is_new) markSeen(r.group_ids || [r.collection_id]);   // looking at a New release counts as seen (as opening it used to)
   loadSheetTracks(r, holder, seq);
 }
@@ -2396,7 +2401,7 @@ document.addEventListener('keydown', e => {
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
-(function dragSheet() {   // drag the top of the sheet down to dismiss it
+(function dragSheet() {   // drag the fixed heading (handle, cover, title, tags) down to dismiss the sheet
   const top = $('#sheetTop'), sheet = $('#sheet'); let d = null;
   top.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) return; d = { id: e.pointerId, y0: e.clientY, dy: 0 }; try { top.setPointerCapture(e.pointerId); } catch {} sheet.style.transition = 'none'; });
   top.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; d.dy = Math.max(0, e.clientY - d.y0); sheet.style.transform = `translateY(${d.dy}px)`; });
