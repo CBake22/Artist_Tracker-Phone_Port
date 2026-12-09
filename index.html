@@ -780,6 +780,9 @@ body.music-view .toast{bottom:calc(8.8rem + env(safe-area-inset-bottom,0px))}
 :root[data-tabbar="floating"] body.music-view .toast{bottom:8.9rem}
 /* The jump button rides on top of the dock: --dock-h is the dock's live height (see the ResizeObserver in the script), so it sits above Releases / Upcoming, and drops to just above the main bar when that capsule folds away. */
 body:has(#toast:not([hidden])) .jump{bottom:calc(12.4rem + env(safe-area-inset-bottom,0px))}
+/* The logo: the app icon's four bars (no background) in the accent color, then the name. */
+.logo{display:flex;align-items:center;gap:.55rem}
+.logo svg{flex:none;height:1.05em;width:auto;fill:var(--accent)}
 /* ---- Header: the title, count line and Check button; on Releases, Filters and Mark all seen (only while something is New) ---- */
 .head-row{display:flex;justify-content:space-between;align-items:center;gap:.8rem}
 .head-title{min-width:0}
@@ -837,7 +840,7 @@ html.sheet-open{overflow:hidden}
 <div class="wrap">
   <header>
     <div class="head-row">
-      <div class="head-title"><h1>Artist Tracker</h1><p class="sub" id="count">Loading…</p><p class="sub updated" id="updated"></p></div>
+      <div class="head-title"><h1 class="logo"><svg viewBox="102 87 298 283" aria-hidden="true" focusable="false"><rect x="102" y="214" width="53" height="156" rx="26.5"/><rect x="184" y="87" width="53" height="283" rx="26.5"/><rect x="266" y="153" width="53" height="217" rx="26.5"/><rect x="348" y="256" width="53" height="114" rx="26.5"/></svg><span>Artist Tracker</span></h1><p class="sub" id="count">Loading…</p><p class="sub updated" id="updated"></p></div>
       <button class="btn primary" id="checkBtn" type="button" aria-label="Check for new releases">↻ Check</button>
     </div>
     <div class="filter-bar head-actions">
