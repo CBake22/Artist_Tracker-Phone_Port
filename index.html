@@ -780,23 +780,14 @@ body.music-view .toast{bottom:calc(8.8rem + env(safe-area-inset-bottom,0px))}
 :root[data-tabbar="floating"] body.music-view .toast{bottom:8.9rem}
 /* The jump button rides on top of the dock: --dock-h is the dock's live height (see the ResizeObserver in the script), so it sits above Releases / Upcoming, and drops to just above the main bar when that capsule folds away. */
 body:has(#toast:not([hidden])) .jump{bottom:calc(12.4rem + env(safe-area-inset-bottom,0px))}
-/* ---- Header: the title and Check button; on Music, the release and artist counts too; on Releases, Filters and Mark all seen ---- */
+/* ---- Header: the title, count line and Check button; on Releases, Filters and Mark all seen (only while something is New) ---- */
 .head-row{display:flex;justify-content:space-between;align-items:center;gap:.8rem}
 .head-title{min-width:0}
-.head-stats,.filter-bar.head-actions{display:none}
-body.music-view .head-stats{display:flex;gap:.6rem;margin-top:.9rem}
+.filter-bar.head-actions{display:none}
 body.releases-view .filter-bar.head-actions:not([hidden]){display:flex;flex-wrap:nowrap;gap:.6rem;margin:.7rem 0 0}
-body.music-view #count{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* the tiles show these numbers; the sentence stays for screen readers */
-.stat-tile{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:.1rem;padding:.6rem .85rem;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
-.stat-tile b{font-size:1.5rem;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
-.stat-tile span{color:var(--muted);font-size:.78rem;font-weight:600;line-height:1.25}
 .head-actions .btn{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;white-space:nowrap}
 .head-actions .btn svg{width:17px;height:17px;flex:none}
 #markSeenBtn{color:var(--accent);border-color:var(--accent)}
-@media (max-width:390px){.stat-tile{padding:.5rem .7rem}.stat-tile b{font-size:1.3rem}}
-:root[data-style="glass"] .stat-tile{background:var(--glass);border-color:var(--edge-lo);box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
-@media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .stat-tile{background:var(--card)!important}}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-style="glass"] .stat-tile{background:var(--card)!important}}
 /* ---- Release detail sheet: tap a release to see track count, genre, credits and the track list before opening Apple Music ---- */
 button.row-link{appearance:none;-webkit-appearance:none;background:transparent;border:0;padding:0;margin:0;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
 .row-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -848,10 +839,6 @@ html.sheet-open{overflow:hidden}
     <div class="head-row">
       <div class="head-title"><h1>Artist Tracker</h1><p class="sub" id="count">Loading…</p><p class="sub updated" id="updated"></p></div>
       <button class="btn primary" id="checkBtn" type="button" aria-label="Check for new releases">↻ Check</button>
-    </div>
-    <div class="head-stats" aria-hidden="true">
-      <div class="stat-tile"><b id="statReleasesN">–</b><span id="statReleasesL">releases</span></div>
-      <div class="stat-tile"><b id="statArtistsN">–</b><span id="statArtistsL">followed artists</span></div>
     </div>
     <div class="filter-bar head-actions">
       <button class="btn" id="filterBtn" type="button" aria-expanded="false" aria-controls="filterPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filters<span class="badge" id="filterCount" hidden></span></button>
@@ -1454,8 +1441,6 @@ function updateHeader(total) {
   if (total == null) { const today = localDateString(); total = visible().filter(r => !(r.release_date > today)).length; }
   const n = trackedArtistCount();
   $('#count').textContent = `${total.toLocaleString()} releases · ${n} ${artistFilter === 'favorites' ? 'favorite' : 'followed'} artist${n === 1 ? '' : 's'}`;
-  $('#statReleasesN').textContent = total.toLocaleString(); $('#statReleasesL').textContent = total === 1 ? 'release' : 'releases';   // the Music header's tiles
-  $('#statArtistsN').textContent = n.toLocaleString(); $('#statArtistsL').textContent = `${artistFilter === 'favorites' ? 'favorite' : 'followed'} artist${n === 1 ? '' : 's'}`;
 }
 const upcomingList = () => { const today = localDateString();
   return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today &&
