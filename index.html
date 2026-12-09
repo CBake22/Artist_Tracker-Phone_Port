@@ -780,6 +780,44 @@ body.music-view .toast{bottom:calc(8.8rem + env(safe-area-inset-bottom,0px))}
 :root[data-tabbar="floating"] body.music-view .toast{bottom:8.9rem}
 /* The jump button rides on top of the dock: --dock-h is the dock's live height (see the ResizeObserver in the script), so it sits above Releases / Upcoming, and drops to just above the main bar when that capsule folds away. */
 body:has(#toast:not([hidden])) .jump{bottom:calc(12.4rem + env(safe-area-inset-bottom,0px))}
+/* ---- Release detail sheet: tap a release to see track count, genre, credits and the track list before opening Apple Music ---- */
+button.row-link{appearance:none;-webkit-appearance:none;background:transparent;border:0;padding:0;margin:0;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
+.row-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+html.sheet-open{overflow:hidden}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+.sheet-back{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,12,20,.5);animation:fadeIn .2s ease backwards}
+.sheet-back[hidden]{display:none}
+.sheet{width:min(100%,640px);max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-bottom:0;
+  border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.28);padding:0 1rem calc(1.2rem + env(safe-area-inset-bottom,0px));animation:sheetUp .34s cubic-bezier(.2,.8,.2,1) backwards}
+.sheet-top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:center;padding:.65rem 0 .4rem;background:var(--card);touch-action:none;cursor:grab}
+.sheet-grab{width:42px;height:5px;border-radius:99px;background:var(--line-strong);opacity:.7}
+.sheet-x{position:absolute;right:-.3rem;top:.25rem;min-height:40px;min-width:40px;padding:.2rem .6rem;font-size:1rem}
+.sheet-head{display:grid;grid-template-columns:96px minmax(0,1fr);gap:.9rem;align-items:center;margin:.2rem 0 1rem}
+.sheet .art{width:96px;height:96px;border-radius:12px;box-shadow:0 2px 9px rgba(0,0,0,.16)}
+.sheet .art.ph{font-size:2.2rem}
+.sheet-title{margin:0 0 .4rem;font-size:1.22rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
+.sheet .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-bottom:1rem}
+.sheet .stat b{font-size:1rem}
+.sheet-label{margin:0 0 .3rem;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sheet-credits{margin:0 0 1.1rem}
+.sheet-credits .meta{font-size:.92rem;line-height:1.5}
+.sheet h3{margin:0 0 .5rem;font-size:1.02rem;font-weight:750;letter-spacing:-.015em}
+.tracks{border-top:1px solid var(--line)}
+.track{display:grid;grid-template-columns:1.8rem minmax(0,1fr) auto;gap:.6rem;align-items:start;padding:.6rem 0;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+.track-n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85rem;text-align:right;padding-top:.12rem}
+.track-t{font-weight:600;font-size:.93rem;line-height:1.3;overflow-wrap:anywhere}
+.track-a{color:var(--muted);font-size:.82rem;line-height:1.35;overflow-wrap:anywhere}
+.track-d{color:var(--muted);font-size:.82rem;font-variant-numeric:tabular-nums;padding-top:.12rem}
+.track-e{display:inline-block;margin-left:.4rem;padding:0 .3rem;border:1px solid var(--muted);border-radius:3px;font-size:.6rem;font-weight:700;line-height:1.35;color:var(--muted);vertical-align:middle}
+.track-disc{padding:.8rem 0 .25rem;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sheet-state{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.6rem 0;color:var(--muted);font-size:.9rem}
+.sheet-copy{margin:.8rem 0 0;color:var(--muted);font-size:.72rem;line-height:1.4}
+.sheet-actions{display:flex;margin-top:1.1rem}
+.sheet-actions .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none}
+:root[data-style="glass"] .sheet{background:color-mix(in srgb,var(--card) 94%,transparent);border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+@media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .sheet{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-style="glass"] .sheet{background:var(--card)!important}}
 </style>
 </head>
 <body>
@@ -970,6 +1008,12 @@ body:has(#toast:not([hidden])) .jump{bottom:calc(12.4rem + env(safe-area-inset-b
       </section>
     </div>
   </section>
+</div>
+<div class="sheet-back" id="sheetBack" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-top" id="sheetTop"><span class="sheet-grab" aria-hidden="true"></span><button class="btn quiet sheet-x" id="sheetClose" type="button" aria-label="Close">✕</button></div>
+    <div id="sheetBody"></div>
+  </div>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <button class="btn jump" id="jumpBtn" type="button" aria-label="Jump to today">↑ Today</button>
@@ -1431,11 +1475,10 @@ function releaseRow(r, { upcoming = false } = {}) {
   if (lay === 'default') row.append(day, artTile(r), info);
   else if (lay === 'condensed') { const side = el('div', 'side'); side.append(cells.box, pill); row.append(day, artTile(r), info, side); }
   else { const strip = el('div', 'strip'); strip.append(day, pill); if (cells.count) strip.append(cells.box); row.append(strip, artTile(r), info); }
-  if (r.url && r.url.startsWith('https://')) {
-    const a = el('a', 'row-link'); a.setAttribute('aria-label', 'Open ' + cleanName(r.name || '') + ' in Apple Music'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
-    if (isNew) a.addEventListener('click', () => markSeen(ids));  // opening it counts as seen
-    row.append(a);
-  }
+  // The whole card opens the detail sheet (Apple Music is one tap further, from the sheet). Viewing a New release there counts as seen.
+  const open = el('button', 'row-link'); open.type = 'button'; open.setAttribute('aria-label', 'Show details for ' + cleanName(r.name || ''));
+  open.onclick = () => openSheet(r);
+  row.append(open);
   if (upcoming) return row;
   // Releases can be swiped: left clears the New flag, right sets it. The labels wait behind the row (see the swipe handlers).
   const wrap = el('div', 'swipe');
@@ -2254,6 +2297,117 @@ $('#jumpBtn').addEventListener('click', scrollToTop);
   set(); addEventListener('resize', set);
   if (typeof ResizeObserver === 'function') new ResizeObserver(set).observe(dock);
 })();
+
+// ---- Release detail sheet. Stored facts (track count, genre, credits) show at once; the track list comes from Apple Music when the sheet opens.
+let sheetRelease = null, sheetSeq = 0, sheetFocus = null;
+const fmtMs = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function creditsNode(raw, r) {   // artist names, linking the ones you follow to their profile
+  const span = el('span'), byName = getFollowedIndex().byName;
+  splitArtistCredits(raw).forEach((name, i) => {
+    if (i) span.append(', ');
+    const f = followedFor(byName.get(Classify.norm(name)), r);
+    span.append(f ? artistLink(f.artist_id, name) : name);
+  });
+  return span;
+}
+function sheetHead(r) {
+  const head = el('div', 'sheet-head'), info = el('div'), t = typeOf(r), chips = el('div', 'chips');
+  const title = el('h2', 'sheet-title', splitTitle(r).title); title.id = 'sheetTitle';
+  chips.append(el('span', 'chip', t === 'feature' ? 'Feature' : (CAT_LABEL[t] || 'Album')));
+  if (r.explicit === 'explicit') chips.append(el('span', 'chip', 'Explicit'));
+  info.append(title, chips);
+  head.append(artTile(r), info);
+  return head;
+}
+function sheetStats(r) {
+  const grid = el('div', 'stats'), future = isoDate(r.release_date) && daysUntil(r.release_date) > 0;
+  const stat = (v, label) => { const d = el('div', 'stat'); d.append(el('b', null, String(v)), el('span', null, label)); grid.append(d); };
+  stat(r.track_count ? r.track_count : '\u2013', r.track_count === 1 ? 'Track' : 'Tracks');
+  stat(r.genre && r.genre !== 'Music' ? r.genre : '\u2013', 'Genre');
+  stat(isoDate(r.release_date) ? fmtDate(r.release_date, true) : 'Unknown', future ? 'Out on' : 'Released');
+  return grid;
+}
+function trackList(d, r) {
+  const box = el('div'), list = el('div', 'tracks'), discs = new Set(d.tracks.map(x => x.disc));
+  list.setAttribute('role', 'list');
+  let disc = null;
+  for (const x of d.tracks) {
+    if (discs.size > 1 && x.disc !== disc) { disc = x.disc; list.append(el('div', 'track-disc', 'Disc ' + disc)); }
+    const row = el('div', 'track'), body = el('div'), title = el('div', 'track-t', x.name);
+    row.setAttribute('role', 'listitem');
+    if (x.explicit) { const e = el('span', 'track-e', 'E'); e.title = 'Explicit'; e.setAttribute('aria-label', 'Explicit'); title.append(e); }
+    body.append(title);
+    if (x.artist) { const a = el('div', 'track-a'); a.append(creditsNode(x.artist, r)); body.append(a); }
+    row.append(el('div', 'track-n', x.number ? String(x.number) : ''), body, el('div', 'track-d', x.ms ? fmtMs(x.ms) : ''));
+    list.append(row);
+  }
+  box.append(list);
+  if (d.copyright) box.append(el('p', 'sheet-copy', d.copyright));
+  return box;
+}
+async function loadSheetTracks(r, holder, seq) {
+  try {
+    const d = await api(`/releases/${r.collection_id}/tracks`);
+    if (seq !== sheetSeq) return;   // the sheet was closed or another release opened
+    if (!d.tracks.length) { holder.textContent = isoDate(r.release_date) && daysUntil(r.release_date) > 0 ? 'The track list has not been published yet.' : 'Apple Music has no track list for this release.'; return; }
+    holder.replaceWith(trackList(d, r));
+  } catch (e) {
+    if (seq !== sheetSeq) return;
+    const retry = el('button', 'btn quiet', 'Retry'); retry.type = 'button';
+    retry.onclick = () => { holder.replaceChildren('Loading tracks\u2026'); loadSheetTracks(r, holder, seq); };
+    holder.replaceChildren(el('span', null, 'Could not load the track list.'), retry);
+  }
+}
+function openSheet(r) {
+  const back = $('#sheetBack'), body = $('#sheetBody'); if (!back || !body) return;
+  const seq = ++sheetSeq; sheetRelease = r; sheetFocus = document.activeElement;
+  const credits = el('section', 'sheet-credits'); credits.append(el('p', 'sheet-label', 'Credits'), metaLine(r, false));
+  const tracks = el('section'), holder = el('div', 'sheet-state', 'Loading tracks\u2026');
+  tracks.append(el('h3', null, 'Tracks'), holder);
+  body.replaceChildren(sheetHead(r), sheetStats(r), credits, tracks);
+  if (r.url && r.url.startsWith('https://')) {
+    const act = el('div', 'sheet-actions'), a = el('a', 'btn primary', 'Open in Apple Music');
+    a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+    act.append(a); body.append(act);
+  }
+  back.hidden = false; document.documentElement?.classList.add('sheet-open');
+  $('#sheet').scrollTop = 0; $('#sheetClose').focus();
+  if (r.is_new) markSeen(r.group_ids || [r.collection_id]);   // looking at a New release counts as seen (as opening it used to)
+  loadSheetTracks(r, holder, seq);
+}
+function closeSheet() {
+  if (!sheetRelease) return;
+  sheetRelease = null; sheetSeq++;
+  $('#sheetBack').hidden = true; document.documentElement?.classList.remove('sheet-open');
+  const f = sheetFocus; sheetFocus = null;
+  if (f && f.isConnected && f.focus) { try { f.focus({ preventScroll: true }); } catch {} }
+}
+$('#sheetClose').addEventListener('click', closeSheet);
+$('#sheetBack').addEventListener('click', e => { if (e.target === e.currentTarget) closeSheet(); });
+$('#sheetBody').addEventListener('click', e => { if (e.target.closest && e.target.closest('.name-link')) closeSheet(); });   // an artist link opens that profile, so the sheet steps aside
+document.addEventListener('keydown', e => {
+  if (!sheetRelease) return;
+  if (e.key === 'Escape') { closeSheet(); return; }
+  if (e.key !== 'Tab') return;
+  const items = [...$('#sheet').querySelectorAll('button,a[href]')].filter(x => !x.disabled && x.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+(function dragSheet() {   // drag the top of the sheet down to dismiss it
+  const top = $('#sheetTop'), sheet = $('#sheet'); let d = null;
+  top.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) return; d = { id: e.pointerId, y0: e.clientY, dy: 0 }; try { top.setPointerCapture(e.pointerId); } catch {} sheet.style.transition = 'none'; });
+  top.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; d.dy = Math.max(0, e.clientY - d.y0); sheet.style.transform = `translateY(${d.dy}px)`; });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return;
+    const close = e.type === 'pointerup' && d.dy > 90; d = null;
+    sheet.style.transition = 'transform .2s ease'; sheet.style.transform = '';
+    setTimeout(() => { sheet.style.transition = ''; }, 220);
+    if (close) closeSheet();
+  };
+  top.addEventListener('pointerup', end); top.addEventListener('pointercancel', end);
+})();
 $('#musicTab').addEventListener('click', () => MUSIC_VIEWS.has(activeView) ? scrollToTop() : goTab(lastMusic));   // already on Music: top; otherwise back to whichever of Releases / Upcoming you were on
 $('#releasesSub').addEventListener('click', () => activeView === 'tracker' ? scrollToTop() : goTab('tracker'));
 $('#upcomingSub').addEventListener('click', () => activeView === 'upcoming' ? scrollToTop() : goTab('upcoming'));
@@ -2427,7 +2581,7 @@ setInterval(refreshUpdated, 60000);
   const bar = el('div', 'ptr', '↓ Pull to check for new releases'); document.body.append(bar);
   let y0 = null, x0 = 0, dy = 0;
   const PULL_GO = 170;   // how far to pull before letting go refreshes (was 110: too easy to trigger by accident)
-  addEventListener('touchstart', e => { const ok = window.scrollY <= 0 && e.touches.length === 1; y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; dy = 0; }, { passive: true });
+  addEventListener('touchstart', e => { const ok = window.scrollY <= 0 && e.touches.length === 1 && !sheetRelease; y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; dy = 0; }, { passive: true });
   addEventListener('touchmove', e => {
     if (y0 === null) return;
     dy = Math.max(0, e.touches[0].clientY - y0);

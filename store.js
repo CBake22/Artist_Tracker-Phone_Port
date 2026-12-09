@@ -95,6 +95,22 @@ async function fetchArtistArt(id) {
   artCache.set(id, url);
   return url;
 }
+// Track list for one release. Not stored: fetched when a release sheet is opened and kept for this session only.
+// Failures are never cached, so reopening the sheet retries.
+const trackCache = new Map();
+async function fetchTracks(id) {
+  if (trackCache.has(id)) return trackCache.get(id);
+  const d = await get('/lookup', { id, entity: 'song', limit: 200 });
+  const tracks = d.results.filter(x => x.wrapperType === 'track' && String(x.trackName ?? '').trim())
+    .map(x => ({ disc: parseInt(x.discNumber, 10) || 1, number: parseInt(x.trackNumber, 10) || 0, name: String(x.trackName).trim(),
+      artist: String(x.artistName || ''), ms: parseInt(x.trackTimeMillis, 10) || 0, explicit: x.trackExplicitness === 'explicit' }))
+    .sort((a, b) => a.disc - b.disc || a.number - b.number);
+  const col = d.results.find(x => x.wrapperType === 'collection') || {};
+  const out = { tracks, copyright: String(col.copyright || '') };
+  if (trackCache.size >= 50) trackCache.delete(trackCache.keys().next().value);
+  trackCache.set(id, out);
+  return out;
+}
 function parseRelease(x, followed, artistId, followedNames = []) {
   const cid = parseInt(x.collectionId, 10), name = String(x.collectionName ?? '').trim();
   if (!cid || !name) return null;
@@ -528,6 +544,7 @@ async function localApi(path, opts = {}) {
   if (p === '/releases') return listReleases();
   if (p === '/search') return searchArtists(u.searchParams.get('q') || '');
   if (p === '/check-now' && method === 'POST') return checkReleases(opts.onProgress);
+  if ((m = p.match(/^\/releases\/(\d+)\/tracks$/))) return fetchTracks(+m[1]);
   if ((m = p.match(/^\/artists\/(\d+)\/art$/))) return fetchArtistArt(+m[1]);
   if ((m = p.match(/^\/artists\/(\d+)\/follow$/))) return follow(+m[1]);
   if ((m = p.match(/^\/artists\/(\d+)$/)) && method === 'DELETE') { await DB.removeArtist(+m[1]); return { unfollowed: +m[1] }; }
