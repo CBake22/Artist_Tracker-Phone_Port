@@ -511,7 +511,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 
 /* ---- Glass style (Menu > Appearance > Style). Blur is limited to the few big surfaces; release cards are only tinted,
    because blurring dozens of cards makes scrolling stutter. ---- */
-:root[data-style="glass"]{--muted:#3A4352;--c-album:#1f30c0;--c-ep:#5326b8;--c-single:#075f4f;--c-feature:#963a09;--c-live:#9c1f47;--a-glass:56%;--a-bar:60%;--a-chip:44%;--a-month:88%;--g1:34%;--g2:26%;--g3:24%;--glow-op:.24;--glass:color-mix(in srgb,var(--card) var(--a-glass),transparent);--glass-edge:rgba(255,255,255,.95);--edge-hi:rgba(255,255,255,1);--edge-lo:rgba(255,255,255,.42);--glass-shadow:0 8px 26px rgba(20,32,58,.10);--blur:blur(18px) saturate(170%)}
+:root[data-style="glass"]{--muted:#3A4352;--c-album:#1f30c0;--c-ep:#5326b8;--c-single:#075f4f;--c-feature:#963a09;--c-live:#9c1f47;--a-glass:76%;--a-bar:80%;--a-chip:66%;--a-month:94%;--g1:22%;--g2:17%;--g3:16%;--glow-op:.14;--glass:color-mix(in srgb,var(--card) var(--a-glass),transparent);--glass-edge:rgba(255,255,255,.95);--edge-hi:rgba(255,255,255,1);--edge-lo:rgba(255,255,255,.42);--glass-shadow:0 8px 26px rgba(20,32,58,.10);--blur:blur(10px) saturate(130%)}
 @media (prefers-color-scheme:dark){
  :root[data-style="glass"]:not([data-theme="light"]){--glass-edge:rgba(255,255,255,.22);--edge-hi:rgba(255,255,255,.52);--edge-lo:rgba(255,255,255,.12);--glass-shadow:0 8px 26px rgba(0,0,0,.38)}
 }
@@ -566,16 +566,16 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"] .tab.active{border-top-color:transparent;color:color-mix(in srgb,var(--accent) 78%,var(--ink))}   /* the pill marks the active tab instead of the top line */
 /* Glass intensity (Menu > Appearance > Style > Glass intensity): Medium is the default above; Subtle is more opaque with a lighter blur and glow
    (easiest to read, lightest on older phones); Strong is more see-through with a heavier blur and glow. */
-:root[data-style="glass"][data-glass-level="subtle"]{--a-glass:76%;--a-bar:80%;--a-chip:66%;--a-month:94%;--blur:blur(10px) saturate(130%);--g1:22%;--g2:17%;--g3:16%;--glow-op:.14}
-:root[data-style="glass"][data-glass-level="strong"]{--a-glass:46%;--a-bar:50%;--a-chip:40%;--a-month:82%;--blur:blur(28px) saturate(200%);--g1:42%;--g2:34%;--g3:32%;--glow-op:.27}
+:root[data-style="glass"][data-glass-level="subtle"]{--a-glass:88%;--a-bar:90%;--a-chip:80%;--a-month:97%;--blur:blur(6px) saturate(115%);--g1:14%;--g2:11%;--g3:10%;--glow-op:.09}
+:root[data-style="glass"][data-glass-level="strong"]{--a-glass:56%;--a-bar:60%;--a-chip:44%;--a-month:88%;--blur:blur(18px) saturate(170%);--g1:34%;--g2:26%;--g3:24%;--glow-op:.24}
 @media (prefers-color-scheme:dark){
-  :root[data-style="glass"]:not([data-theme="light"]){--glow-op:.26;--muted:#C3CAD6;--c-album:#A9B8FF;--c-ep:#C7B3FF;--c-single:#6EE0C8;--c-feature:#FFB083;--c-live:#FF9CC1}
-  :root[data-style="glass"][data-glass-level="subtle"]:not([data-theme="light"]){--glow-op:.16}
-  :root[data-style="glass"][data-glass-level="strong"]:not([data-theme="light"]){--glow-op:.28}
+  :root[data-style="glass"]:not([data-theme="light"]){--glow-op:.16;--muted:#C3CAD6;--c-album:#A9B8FF;--c-ep:#C7B3FF;--c-single:#6EE0C8;--c-feature:#FFB083;--c-live:#FF9CC1}
+  :root[data-style="glass"][data-glass-level="subtle"]:not([data-theme="light"]){--glow-op:.10}
+  :root[data-style="glass"][data-glass-level="strong"]:not([data-theme="light"]){--glow-op:.26}
 }
-:root[data-style="glass"][data-theme="dark"]{--glow-op:.26;--muted:#C3CAD6;--c-album:#A9B8FF;--c-ep:#C7B3FF;--c-single:#6EE0C8;--c-feature:#FFB083;--c-live:#FF9CC1}
-:root[data-style="glass"][data-glass-level="subtle"][data-theme="dark"]{--glow-op:.16}
-:root[data-style="glass"][data-glass-level="strong"][data-theme="dark"]{--glow-op:.28}
+:root[data-style="glass"][data-theme="dark"]{--glow-op:.16;--muted:#C3CAD6;--c-album:#A9B8FF;--c-ep:#C7B3FF;--c-single:#6EE0C8;--c-feature:#FFB083;--c-live:#FF9CC1}
+:root[data-style="glass"][data-glass-level="subtle"][data-theme="dark"]{--glow-op:.10}
+:root[data-style="glass"][data-glass-level="strong"][data-theme="dark"]{--glow-op:.26}
 .menu-row[hidden]{display:none}
 
 /* ---- Glass finishing: a light edge on the big panels, and the controls that were still flat ---- */

@@ -346,16 +346,16 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
         blur: getComputedStyle(document.querySelector('.menu-card')).backdropFilter, row: !document.querySelector('#glassLevelRow').hidden,
         pressed: [...document.querySelectorAll('[data-glass-opt]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.glassOpt).join() }; });
     let v = await read();
-    ok(v.row && v.level === '' && v.pressed === 'medium' && v.alpha === '56%', `Medium should be the default: ${JSON.stringify(v)}`);
+    ok(v.row && v.level === '' && v.pressed === 'medium' && v.alpha === '76%', `Medium should be the default: ${JSON.stringify(v)}`);
     await page.click('[data-glass-opt=subtle]'); v = await read();
-    ok(v.level === 'subtle' && v.saved === 'subtle' && v.pressed === 'subtle' && v.alpha === '76%' && /blur\(10px\)/.test(v.blur), `Subtle did not apply: ${JSON.stringify(v)}`);
+    ok(v.level === 'subtle' && v.saved === 'subtle' && v.pressed === 'subtle' && v.alpha === '88%' && /blur\(6px\)/.test(v.blur), `Subtle did not apply: ${JSON.stringify(v)}`);
     await page.click('[data-glass-opt=strong]'); v = await read();
-    ok(v.level === 'strong' && v.saved === 'strong' && v.pressed === 'strong' && v.alpha === '46%' && /blur\(28px\)/.test(v.blur), `Strong did not apply: ${JSON.stringify(v)}`);
+    ok(v.level === 'strong' && v.saved === 'strong' && v.pressed === 'strong' && v.alpha === '56%' && /blur\(18px\)/.test(v.blur), `Strong did not apply: ${JSON.stringify(v)}`);
     await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
     ok((await read()).level === 'strong', 'the chosen intensity was not remembered after a reload');
     await page.evaluate("goTab('menu')");
     await page.click('[data-glass-opt=medium]'); v = await read();
-    ok(v.level === '' && v.saved === null && v.alpha === '56%', `Medium did not restore the default: ${JSON.stringify(v)}`);
+    ok(v.level === '' && v.saved === null && v.alpha === '76%', `Medium did not restore the default: ${JSON.stringify(v)}`);
     await page.click('[data-style-opt=standard]');
     ok(await page.evaluate(() => document.querySelector('#glassLevelRow').hidden), 'the intensity setting is still shown in Standard');
     await context.close();
