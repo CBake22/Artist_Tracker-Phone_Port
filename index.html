@@ -2366,6 +2366,7 @@ async function loadSheetTracks(r, holder, seq) {
 }
 function openSheet(r) {
   const back = $('#sheetBack'), body = $('#sheetBody'); if (!back || !body) return;
+  if (sheetCloseTimer) { clearTimeout(sheetCloseTimer); sheetCloseTimer = 0; resetSheetStyles(); }   // reopened while the last one was still sliding away
   const seq = ++sheetSeq; sheetRelease = r; sheetFocus = document.activeElement;
   const credits = el('section', 'sheet-credits'); credits.append(el('p', 'sheet-label', 'Credits'), metaLine(r, false));
   const tracks = el('section'), holder = el('div', 'sheet-state', 'Loading tracks\u2026');
@@ -2381,11 +2382,23 @@ function openSheet(r) {
   if (r.is_new) markSeen(r.group_ids || [r.collection_id]);   // looking at a New release counts as seen (as opening it used to)
   loadSheetTracks(r, holder, seq);
 }
+let sheetCloseTimer = 0;
+function resetSheetStyles() {
+  const s = $('#sheet'), b = $('#sheetBack');
+  s.style.transition = ''; s.style.transform = ''; b.style.transition = ''; b.style.opacity = '';
+}
+// Closing slides the sheet the rest of the way down (from wherever a drag left it) and fades the backdrop; it is hidden only once it is out of frame.
 function closeSheet() {
   if (!sheetRelease) return;
   sheetRelease = null; sheetSeq++;
-  $('#sheetBack').hidden = true; document.documentElement?.classList.remove('sheet-open');
-  const f = sheetFocus; sheetFocus = null;
+  const back = $('#sheetBack'), sheet = $('#sheet'), f = sheetFocus; sheetFocus = null;
+  const finish = () => { clearTimeout(sheetCloseTimer); sheetCloseTimer = 0; back.hidden = true; document.documentElement?.classList.remove('sheet-open'); resetSheetStyles(); };
+  if (reduceMotion()) finish();
+  else {
+    sheet.style.transition = 'transform .28s cubic-bezier(.4,0,1,1)'; sheet.style.transform = 'translateY(100%)';
+    back.style.transition = 'opacity .28s ease'; back.style.opacity = '0';
+    sheetCloseTimer = setTimeout(finish, 300);
+  }
   if (f && f.isConnected && f.focus) { try { f.focus({ preventScroll: true }); } catch {} }
 }
 $('#sheetClose').addEventListener('click', closeSheet);
@@ -2404,13 +2417,14 @@ document.addEventListener('keydown', e => {
 (function dragSheet() {   // drag the fixed heading (handle, cover, title, tags) down to dismiss the sheet
   const top = $('#sheetTop'), sheet = $('#sheet'); let d = null;
   top.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) return; d = { id: e.pointerId, y0: e.clientY, dy: 0 }; try { top.setPointerCapture(e.pointerId); } catch {} sheet.style.transition = 'none'; });
-  top.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; d.dy = Math.max(0, e.clientY - d.y0); sheet.style.transform = `translateY(${d.dy}px)`; });
+  top.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; d.dy = Math.max(0, e.clientY - d.y0); sheet.style.transform = `translateY(${d.dy}px)`; $('#sheetBack').style.opacity = String(1 - Math.min(1, d.dy / (sheet.offsetHeight || 1)) * .7); });
   const end = e => {
     if (!d || e.pointerId !== d.id) return;
     const close = e.type === 'pointerup' && d.dy > 90; d = null;
-    sheet.style.transition = 'transform .2s ease'; sheet.style.transform = '';
-    setTimeout(() => { sheet.style.transition = ''; }, 220);
-    if (close) closeSheet();
+    if (close) { closeSheet(); return; }   // keeps sliding down from where the finger let go
+    const back = $('#sheetBack');
+    sheet.style.transition = 'transform .2s ease'; sheet.style.transform = ''; back.style.transition = 'opacity .2s ease'; back.style.opacity = '';
+    setTimeout(() => { if (sheetRelease) { sheet.style.transition = ''; back.style.transition = ''; } }, 220);
   };
   top.addEventListener('pointerup', end); top.addEventListener('pointercancel', end);
 })();
