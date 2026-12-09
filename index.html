@@ -797,8 +797,9 @@ html.sheet-open{overflow:hidden}
 .sheet .art{width:96px;height:96px;border-radius:12px;box-shadow:0 2px 9px rgba(0,0,0,.16)}
 .sheet .art.ph{font-size:2.2rem}
 .sheet-title{margin:0 0 .4rem;font-size:1.22rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
-.sheet .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-bottom:1rem}
-.sheet .stat b{font-size:1rem}
+.sheet .stats{display:flex;gap:.5rem;margin-bottom:1rem}
+.sheet .stat{flex:1 1 0;text-align:center;display:flex;align-items:center;justify-content:center}
+.sheet .stat b{font-size:.95rem}
 .sheet-label{margin:0 0 .3rem;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sheet-credits{margin:0 0 1.1rem}
 .sheet-credits .meta{font-size:.92rem;line-height:1.5}
@@ -2319,13 +2320,13 @@ function sheetHead(r) {
   head.append(artTile(r), info);
   return head;
 }
-function sheetStats(r) {
-  const grid = el('div', 'stats'), future = isoDate(r.release_date) && daysUntil(r.release_date) > 0;
-  const stat = (v, label) => { const d = el('div', 'stat'); d.append(el('b', null, String(v)), el('span', null, label)); grid.append(d); };
-  stat(r.track_count ? r.track_count : '\u2013', r.track_count === 1 ? 'Track' : 'Tracks');
-  stat(r.genre && r.genre !== 'Music' ? r.genre : '\u2013', 'Genre');
-  stat(isoDate(r.release_date) ? fmtDate(r.release_date, true) : 'Unknown', future ? 'Out on' : 'Released');
-  return grid;
+function sheetStats(r) {   // just the values: track count, genre, release date (whatever is known)
+  const grid = el('div', 'stats');
+  const stat = v => { const d = el('div', 'stat'); d.append(el('b', null, v)); grid.append(d); };
+  if (r.track_count) stat(r.track_count + (r.track_count === 1 ? ' track' : ' tracks'));
+  if (r.genre && r.genre !== 'Music') stat(r.genre);
+  if (isoDate(r.release_date)) stat(fmtDate(r.release_date, true));
+  return grid.childElementCount ? grid : document.createDocumentFragment();
 }
 function trackList(d, r) {
   const box = el('div'), list = el('div', 'tracks'), discs = new Set(d.tracks.map(x => x.disc));
