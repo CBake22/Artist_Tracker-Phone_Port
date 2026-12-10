@@ -366,6 +366,15 @@ input::placeholder{color:var(--muted);opacity:1}
 /* ---- Appearance setting ---- */
 .seg{display:flex;flex-wrap:wrap;gap:.5rem}
 .seg .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+/* ---- Filter panel: Artists and Releases are two-way switches side by side; Period has its own row below ---- */
+.filter-toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:0 0 .9rem}
+#filterPanel .period-controls{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}   /* Period alone fills the row; Year (Decade view) shares it */
+.seg.pair{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden}
+.seg.pair .btn{min-width:0;min-height:42px;padding:.5rem .3rem;border:0;border-radius:0;font-size:.82rem;white-space:nowrap}
+.seg.pair .btn+.btn{border-left:1px solid var(--line-strong)}
+.seg.pair .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.seg.pair .btn:focus-visible{outline-offset:-3px}
+@media (max-width:359px){.filter-toggles{grid-template-columns:minmax(0,1fr)}}   /* very narrow phones: the two switches stack so "Favorites" is never squeezed */
 /* ---- Music sub-headings and Menu tab ---- */
 .subtabs[hidden]{display:none}
 .cnt{display:inline-block;margin-left:.45rem;min-width:1.15rem;padding:0 .35rem;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:.68rem;font-weight:700;line-height:1.15rem;text-align:center}
@@ -867,13 +876,25 @@ html.sheet-open{overflow:hidden}
   <section id="trackerPanel" class="tab-panel" role="tabpanel" aria-labelledby="releasesSub">
     
     <div id="filterPanel" hidden>
+    <div class="filter-toggles">
+      <div class="period-field">
+        <span id="artistScopeLbl">Artists</span>
+        <div class="seg pair" role="group" aria-labelledby="artistScopeLbl">
+          <button class="btn" type="button" data-artist-scope="all" aria-pressed="true">All</button>
+          <button class="btn" type="button" data-artist-scope="favorites" aria-pressed="false">Favorites</button>
+        </div>
+      </div>
+      <div class="period-field">
+        <span id="seenScopeLbl">Releases</span>
+        <div class="seg pair" role="group" aria-labelledby="seenScopeLbl">
+          <button class="btn" type="button" data-seen-scope="all" aria-pressed="true">All</button>
+          <button class="btn" type="button" data-seen-scope="unseen" aria-pressed="false">New</button>
+        </div>
+      </div>
+    </div>
     <div class="period-controls" aria-label="Release period">
-      <label class="period-field" for="artistFilter">Artists
-        <select id="artistFilter"><option value="all" selected>All</option><option value="favorites">Favorites</option></select>
-      </label>
       <label class="period-field" for="periodSelect">Period<select id="periodSelect"></select></label>
       <label class="period-field" id="yearField" for="yearSelect" hidden>Year<select id="yearSelect"></select></label>
-      <label class="period-field" for="seenFilter">Show<select id="seenFilter"><option value="all" selected>All releases</option><option value="unseen">Unseen only</option></select></label>
     </div>
     <fieldset class="filters" aria-label="Release types">
       <label><input type="checkbox" value="album" checked> Albums <span class="n" data-n="album"></span></label>
@@ -888,10 +909,14 @@ html.sheet-open{overflow:hidden}
 
   <section id="upcomingPanel" class="tab-panel" role="tabpanel" aria-labelledby="upcomingSub" hidden>
     <p class="panel-sub">Announced albums, EPs, and singles that haven't come out yet, soonest first.</p>
-    <div class="period-controls">
-      <label class="period-field" for="upcomingScope">Artists
-        <select id="upcomingScope"><option value="all" selected>All Artists</option><option value="favorites">Favorites Only</option></select>
-      </label>
+    <div class="filter-toggles">
+      <div class="period-field">
+        <span id="upScopeLbl">Artists</span>
+        <div class="seg pair" role="group" aria-labelledby="upScopeLbl">
+          <button class="btn" type="button" data-upcoming-scope="all" aria-pressed="true">All</button>
+          <button class="btn" type="button" data-upcoming-scope="favorites" aria-pressed="false">Favorites</button>
+        </div>
+      </div>
     </div>
     <div id="upcomingFeed"></div>
   </section>
@@ -1092,11 +1117,17 @@ function saveFilters() {
     artistFilter = f.artistFilter || 'all'; selectedPeriod = f.selectedPeriod || 'recent';
     selectedDecade = f.selectedDecade || ''; selectedYear = f.selectedYear || 'all'; upcomingScope = f.upcomingScope || 'all';
     unseenOnly = !!f.unseenOnly;
-    $('#artistFilter').value = artistFilter; $('#upcomingScope').value = upcomingScope; $('#seenFilter').value = unseenOnly ? 'unseen' : 'all';
+    syncFilterToggles();
     if (Array.isArray(f.types)) document.querySelectorAll('.filters input').forEach(i => { i.checked = f.types.includes(i.value); });
   } catch {}
 })();
+// The on/off pairs in the filter panel (and Upcoming) show the current state; called whenever it may have changed.
+function syncFilterToggles() {
+  const mark = (attr, value) => document.querySelectorAll('[' + attr + ']').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute(attr) === value)));
+  mark('data-artist-scope', artistFilter); mark('data-seen-scope', unseenOnly ? 'unseen' : 'all'); mark('data-upcoming-scope', upcomingScope);
+}
 function updateFilterBadge() {
+  syncFilterToggles();
   const n = (artistFilter !== 'all') + (selectedPeriod !== 'recent') + unseenOnly +
     [...document.querySelectorAll('.filters input:not(:checked)')].filter(i => formatOn.has(i.value)).length;   // formats turned off in the Menu do not count
   const b = $('#filterCount'); b.textContent = n || ''; b.hidden = !n;
@@ -2466,8 +2497,14 @@ $('#profileBack').addEventListener('click', () => {
   else { clearArtistHash(); selectTab(lastTab); }
 });
 window.addEventListener('hashchange', () => { if (loaded) routeFromHash(); });
-$('#upcomingScope').addEventListener('change', e => { upcomingScope = e.target.value; upcomingShown = 40; saveFilters(); updateUpcomingBadge(); renderUpcoming(); });
-$('#seenFilter').addEventListener('change', e => { unseenOnly = e.target.value === 'unseen'; shown = 40; renderFeed(); });
+document.querySelectorAll('[data-upcoming-scope]').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.upcomingScope; if (v === upcomingScope) return;
+  upcomingScope = v; upcomingShown = 40; saveFilters(); syncFilterToggles(); updateUpcomingBadge(); renderUpcoming();
+}));
+document.querySelectorAll('[data-seen-scope]').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.seenScope === 'unseen'; if (v === unseenOnly) return;
+  unseenOnly = v; shown = 40; renderFeed();
+}));
 // ---- Swipe a release row: left clears its New flag, right sets it ----
 const SWIPE_LOCK = 10, SWIPE_MAX = 140, SWIPE_RUBBER = 36;
 let swipe = null, swipeToastTimer = 0, swipeClickBlockUntil = 0;
@@ -2528,12 +2565,10 @@ $('#markSeenBtn').addEventListener('click', () => {
   swipeToast(`Marked ${rows.length} release${rows.length === 1 ? '' : 's'} as seen`, () => markNew(ids), 8000);
 });
 $('#filterBtn').addEventListener('click', () => { const p = $('#filterPanel'); p.hidden = !p.hidden; $('#filterBtn').setAttribute('aria-expanded', String(!p.hidden)); });
-$('#artistFilter').addEventListener('change', e => {
-  artistFilter = e.target.value;
-  shown = 40;
-  updateCounts();
-  renderFeed();
-});
+document.querySelectorAll('[data-artist-scope]').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.artistScope; if (v === artistFilter) return;
+  artistFilter = v; shown = 40; updateCounts(); renderFeed();
+}));
 $('#artistSort').addEventListener('change', e => {
   artistSort = e.target.value;
   artistsShown = ARTIST_PAGE;
