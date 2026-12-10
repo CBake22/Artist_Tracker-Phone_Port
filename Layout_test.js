@@ -242,11 +242,12 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     const markBtn = () => page.evaluate(() => { const b = document.querySelector('#markSeenBtn'), r = b.getBoundingClientRect(); return { shown: getComputedStyle(b).display !== 'none' && r.width > 0, filterW: document.querySelector('#filterBtn').getBoundingClientRect().width }; });
     let mb = await markBtn();
     ok(mb.shown, 'Mark all seen should show while releases are New');
+    const halfW = mb.filterW;
     await page.click('#markSeenBtn');
     await page.waitForFunction(() => document.querySelectorAll('#feed .badge.new').length === 0);
     mb = await markBtn();
     ok(!mb.shown, 'Mark all seen is still showing with no New releases');
-    ok(mb.filterW > 300, `Filters should take the whole row once Mark all seen is gone (${Math.round(mb.filterW)}px)`);
+    ok(Math.abs(mb.filterW - halfW) <= 1 && mb.filterW < 240, `Filters should stay half the row once Mark all seen is gone (${Math.round(halfW)}px -> ${Math.round(mb.filterW)}px)`);
     const toast = await page.evaluate(() => document.querySelector('#toast').textContent);
     ok(/Marked 3 releases as seen/.test(toast) && /Undo/.test(toast), `toast says "${toast}"`);
     await page.click('#toast .btn');

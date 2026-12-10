@@ -797,7 +797,7 @@ body:has(#toast:not([hidden])) .jump{bottom:calc(12.4rem + env(safe-area-inset-b
 .head-title{min-width:0}
 .filter-bar.head-actions{display:none}
 body.releases-view .filter-bar.head-actions:not([hidden]){display:flex;flex-wrap:nowrap;gap:.6rem;margin:.7rem 0 0}
-.head-actions .btn{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;white-space:nowrap}
+.head-actions .btn{flex:0 0 calc(50% - .3rem);min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;white-space:nowrap}
 .head-actions .btn svg{width:17px;height:17px;flex:none}
 #markSeenBtn{color:var(--accent);border-color:var(--accent)}
 #markSeenBtn[hidden]{display:none}   /* .head-actions .btn sets display, which would otherwise beat the hidden attribute and leave the button showing with nothing New */
