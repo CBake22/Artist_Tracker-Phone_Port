@@ -368,13 +368,13 @@ input::placeholder{color:var(--muted);opacity:1}
 .seg .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
 /* ---- Filter panel: Artists and Releases are two-way switches side by side; Period has its own row below ---- */
 .filter-toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:0 0 .9rem}
-#filterPanel .period-controls{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}   /* Period alone fills the row; Year (Decade view) shares it */
-.seg.pair{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden}
-.seg.pair .btn{min-width:0;min-height:42px;padding:.5rem .3rem;border:0;border-radius:0;font-size:.82rem;white-space:nowrap}
-.seg.pair .btn+.btn{border-left:1px solid var(--line-strong)}
-.seg.pair .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
-.seg.pair .btn:focus-visible{outline-offset:-3px}
-@media (max-width:359px){.filter-toggles{grid-template-columns:minmax(0,1fr)}}   /* very narrow phones: the two switches stack so "Favorites" is never squeezed */
+#filterPanel .period-controls{grid-template-columns:repeat(2,minmax(0,1fr))}   /* Period is always half the row (the width of the Artists switch above it); Year takes the other half when a decade is picked */
+.filter-toggle{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;min-width:0;min-height:44px;padding:.5rem .6rem;font-size:.88rem;white-space:nowrap}
+.filter-toggle .ft-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.filter-toggle svg{flex:none;width:16px;height:16px;opacity:.65}   /* the swap arrows: one tap flips between the two options */
+.filter-toggle[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}   /* a filter is on (Favorites / New releases) */
+:root[data-style="glass"] .filter-toggle[aria-pressed="true"]{color:color-mix(in srgb,var(--accent) 78%,var(--ink))}
+@media (max-width:359px){.filter-toggle svg{display:none}}   /* very narrow phones: drop the arrows so the words fit */
 /* ---- Music sub-headings and Menu tab ---- */
 .subtabs[hidden]{display:none}
 .cnt{display:inline-block;margin-left:.45rem;min-width:1.15rem;padding:0 .35rem;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:.68rem;font-weight:700;line-height:1.15rem;text-align:center}
@@ -800,6 +800,7 @@ body.releases-view .filter-bar.head-actions:not([hidden]){display:flex;flex-wrap
 .head-actions .btn{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;white-space:nowrap}
 .head-actions .btn svg{width:17px;height:17px;flex:none}
 #markSeenBtn{color:var(--accent);border-color:var(--accent)}
+#markSeenBtn[hidden]{display:none}   /* .head-actions .btn sets display, which would otherwise beat the hidden attribute and leave the button showing with nothing New */
 /* ---- Release detail sheet: tap a release to see track count, genre, credits and the track list before opening Apple Music ---- */
 button.row-link{appearance:none;-webkit-appearance:none;background:transparent;border:0;padding:0;margin:0;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
 .row-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -877,20 +878,8 @@ html.sheet-open{overflow:hidden}
     
     <div id="filterPanel" hidden>
     <div class="filter-toggles">
-      <div class="period-field">
-        <span id="artistScopeLbl">Artists</span>
-        <div class="seg pair" role="group" aria-labelledby="artistScopeLbl">
-          <button class="btn" type="button" data-artist-scope="all" aria-pressed="true">All</button>
-          <button class="btn" type="button" data-artist-scope="favorites" aria-pressed="false">Favorites</button>
-        </div>
-      </div>
-      <div class="period-field">
-        <span id="seenScopeLbl">Releases</span>
-        <div class="seg pair" role="group" aria-labelledby="seenScopeLbl">
-          <button class="btn" type="button" data-seen-scope="all" aria-pressed="true">All</button>
-          <button class="btn" type="button" data-seen-scope="unseen" aria-pressed="false">New</button>
-        </div>
-      </div>
+      <button class="btn filter-toggle" type="button" id="artistToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
+      <button class="btn filter-toggle" type="button" id="seenToggle" aria-pressed="false"><span class="ft-text">All releases</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
     </div>
     <div class="period-controls" aria-label="Release period">
       <label class="period-field" for="periodSelect">Period<select id="periodSelect"></select></label>
@@ -910,13 +899,7 @@ html.sheet-open{overflow:hidden}
   <section id="upcomingPanel" class="tab-panel" role="tabpanel" aria-labelledby="upcomingSub" hidden>
     <p class="panel-sub">Announced albums, EPs, and singles that haven't come out yet, soonest first.</p>
     <div class="filter-toggles">
-      <div class="period-field">
-        <span id="upScopeLbl">Artists</span>
-        <div class="seg pair" role="group" aria-labelledby="upScopeLbl">
-          <button class="btn" type="button" data-upcoming-scope="all" aria-pressed="true">All</button>
-          <button class="btn" type="button" data-upcoming-scope="favorites" aria-pressed="false">Favorites</button>
-        </div>
-      </div>
+      <button class="btn filter-toggle" type="button" id="upcomingToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
     </div>
     <div id="upcomingFeed"></div>
   </section>
@@ -1123,8 +1106,16 @@ function saveFilters() {
 })();
 // The on/off pairs in the filter panel (and Upcoming) show the current state; called whenever it may have changed.
 function syncFilterToggles() {
-  const mark = (attr, value) => document.querySelectorAll('[' + attr + ']').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute(attr) === value)));
-  mark('data-artist-scope', artistFilter); mark('data-seen-scope', unseenOnly ? 'unseen' : 'all'); mark('data-upcoming-scope', upcomingScope);
+  // Each filter is one button: its text is what is showing now, one tap flips to the other option, and aria-pressed says a filter is on.
+  const set = (id, on, offText, onText, offHint, onHint) => {
+    const b = document.querySelector(id); if (!b) return;
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? onHint : offHint);
+    const t = b.querySelector('.ft-text'); if (t) t.textContent = on ? onText : offText;
+  };
+  set('#artistToggle', artistFilter === 'favorites', 'All artists', 'Favorites', 'Showing all artists. Press to show favorite artists only.', 'Showing favorite artists only. Press to show all artists.');
+  set('#seenToggle', unseenOnly, 'All releases', 'New releases', 'Showing all releases. Press to show new releases only.', 'Showing new releases only. Press to show all releases.');
+  set('#upcomingToggle', upcomingScope === 'favorites', 'All artists', 'Favorites', 'Showing all artists. Press to show favorite artists only.', 'Showing favorite artists only. Press to show all artists.');
 }
 function updateFilterBadge() {
   syncFilterToggles();
@@ -2497,14 +2488,10 @@ $('#profileBack').addEventListener('click', () => {
   else { clearArtistHash(); selectTab(lastTab); }
 });
 window.addEventListener('hashchange', () => { if (loaded) routeFromHash(); });
-document.querySelectorAll('[data-upcoming-scope]').forEach(b => b.addEventListener('click', () => {
-  const v = b.dataset.upcomingScope; if (v === upcomingScope) return;
-  upcomingScope = v; upcomingShown = 40; saveFilters(); syncFilterToggles(); updateUpcomingBadge(); renderUpcoming();
-}));
-document.querySelectorAll('[data-seen-scope]').forEach(b => b.addEventListener('click', () => {
-  const v = b.dataset.seenScope === 'unseen'; if (v === unseenOnly) return;
-  unseenOnly = v; shown = 40; renderFeed();
-}));
+$('#upcomingToggle').addEventListener('click', () => {
+  upcomingScope = upcomingScope === 'favorites' ? 'all' : 'favorites'; upcomingShown = 40; saveFilters(); syncFilterToggles(); updateUpcomingBadge(); renderUpcoming();
+});
+$('#seenToggle').addEventListener('click', () => { unseenOnly = !unseenOnly; shown = 40; renderFeed(); });
 // ---- Swipe a release row: left clears its New flag, right sets it ----
 const SWIPE_LOCK = 10, SWIPE_MAX = 140, SWIPE_RUBBER = 36;
 let swipe = null, swipeToastTimer = 0, swipeClickBlockUntil = 0;
@@ -2565,10 +2552,9 @@ $('#markSeenBtn').addEventListener('click', () => {
   swipeToast(`Marked ${rows.length} release${rows.length === 1 ? '' : 's'} as seen`, () => markNew(ids), 8000);
 });
 $('#filterBtn').addEventListener('click', () => { const p = $('#filterPanel'); p.hidden = !p.hidden; $('#filterBtn').setAttribute('aria-expanded', String(!p.hidden)); });
-document.querySelectorAll('[data-artist-scope]').forEach(b => b.addEventListener('click', () => {
-  const v = b.dataset.artistScope; if (v === artistFilter) return;
-  artistFilter = v; shown = 40; updateCounts(); renderFeed();
-}));
+$('#artistToggle').addEventListener('click', () => {
+  artistFilter = artistFilter === 'favorites' ? 'all' : 'favorites'; shown = 40; updateCounts(); renderFeed();
+});
 $('#artistSort').addEventListener('change', e => {
   artistSort = e.target.value;
   artistsShown = ARTIST_PAGE;

@@ -151,55 +151,64 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
 
 (async () => {
   const browser = await chromium.launch();
-  // ---- Filter panel: Artists and Releases are two-way switches on one row, Period has its own row below, and the switches filter the feed and are remembered.
+  // ---- Filter panel: Artists and Releases are one button each (tap to flip between the two options) on one row, Period has its own row below at half width, and the buttons filter the feed and are remembered.
   // (Run just this section with:  ONLY=filters node Layout_test.js)
   for (const [style, scheme] of [['standard', 'light'], ['glass', 'dark']]) for (const width of [320, 390, 1000]) {
     const ok = makeCheck(`filter panel ${style}/${scheme}@${width}`);
     const { context, page } = await openLayout(browser, 'default', width, { style, scheme });
     await page.click('#filterBtn'); await page.waitForTimeout(350);
     const box = sel => page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom, clipped: e.scrollWidth > e.clientWidth + 1 }; }, sel);
-    const a = await box('[data-artist-scope=all]'), af = await box('[data-artist-scope=favorites]'), s1 = await box('[data-seen-scope=all]'), sn = await box('[data-seen-scope=unseen]');
+    const a = await box('#artistToggle'), s1 = await box('#seenToggle'), at = await box('#artistToggle .ft-text'), st = await box('#seenToggle .ft-text');
     const p = await box('#periodSelect'), t = await box('.filters');
-    if (width >= 360) {   // narrower phones stack the two switches instead of squeezing the words
-      ok(Math.abs(a.y - s1.y) <= 1 && Math.abs(af.y - sn.y) <= 1, `the Artists and Releases switches are not on one row (y ${a.y.toFixed(0)} vs ${s1.y.toFixed(0)})`);
-      ok(af.r <= s1.x + 0.5, 'the Artists switch runs into the Releases switch');
-    } else ok(s1.y >= a.b, 'below 360px the Releases switch should sit under the Artists switch');
-    ok(p.y >= Math.max(a.b, s1.b) + 4, `Period (y ${p.y.toFixed(0)}) is not on its own row below the switches (bottom ${Math.max(a.b, s1.b).toFixed(0)})`);
+    ok(Math.abs(a.y - s1.y) <= 1 && a.r <= s1.x + 0.5, `the Artists and Releases buttons are not side by side (y ${a.y.toFixed(0)} vs ${s1.y.toFixed(0)})`);
+    ok(a.h >= 40 && s1.h >= 40 && Math.abs(a.w - s1.w) <= 1, `the two buttons differ in size (${a.w.toFixed(0)}x${a.h.toFixed(0)} vs ${s1.w.toFixed(0)}x${s1.h.toFixed(0)})`);
+    ok(!at.clipped && !st.clipped, `a button's words are cut off (${at.clipped}, ${st.clipped})`);
+    ok(p.y >= Math.max(a.b, s1.b) + 4, `Period (y ${p.y.toFixed(0)}) is not on its own row below the buttons (bottom ${Math.max(a.b, s1.b).toFixed(0)})`);
     ok(t.y >= p.b + 4, 'the type chips are not below Period');
-    for (const [name, b] of [['All artists', a], ['Favorites', af], ['All releases', s1], ['New', sn]]) ok(b.w >= 40 && !b.clipped && b.h >= 40, `the ${name} button is cramped (${b.w.toFixed(0)}x${b.h.toFixed(0)}, clipped ${b.clipped})`);
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'the page scrolls sideways');
-    ok(await page.evaluate(() => !document.querySelector('#artistFilter, #seenFilter')), 'the old drop-downs are still in the panel');
+    ok(await page.evaluate(() => !document.querySelector('#artistFilter, #seenFilter, .seg.pair')), 'an old filter control is still in the panel');
     ok(!(await page.evaluate(() => { const y = document.querySelector('#yearField'); return !y.hidden; })), 'Year is showing outside a decade view');
+    // Period is half the row and keeps that width when a decade is picked (Year then appears beside it)
+    const panelW = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('#filterPanel')); const r = document.querySelector('#filterPanel').getBoundingClientRect(); return r.width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 2; });
+    ok(p.w <= panelW / 2 + 1 && p.w >= panelW / 2 - 12, `Period is ${p.w.toFixed(0)}px wide in Most Recent, not half of the ${panelW.toFixed(0)}px row`);
+    ok(Math.abs(p.x - a.x) <= 1 && Math.abs(p.w - a.w) <= 1, 'Period does not line up with the Artists button above it');
+    await page.selectOption('#periodSelect', '2020'); await page.waitForTimeout(200);
+    const p2 = await box('#periodSelect'), y2 = await box('#yearSelect');
+    ok(Math.abs(p2.w - p.w) <= 1 && Math.abs(p2.x - p.x) <= 1 && Math.abs(p2.y - p.y) <= 1, `Period changed size or place when a decade was picked (${p.w.toFixed(0)}px -> ${p2.w.toFixed(0)}px)`);
+    ok(y2 && y2.w > 0 && y2.x >= p2.r && Math.abs(y2.y - p2.y) <= 1, 'Year does not sit beside Period in a decade view');
+    await page.selectOption('#periodSelect', 'recent'); await page.waitForTimeout(200);
     if (width === 390 && scheme === 'light') {
       const titles = () => page.evaluate(() => [...document.querySelectorAll('#feed .title-text')].map(e => e.textContent).sort());
-      const pressed = () => page.evaluate(() => [...document.querySelectorAll('#filterPanel .seg.pair [aria-pressed=true]')].map(b => b.textContent).join('/'));
+      const state = () => page.evaluate(() => [...document.querySelectorAll('#artistToggle,#seenToggle')].map(b => b.querySelector('.ft-text').textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' / '));
       const badge = () => page.evaluate(() => document.querySelector('#filterCount').textContent);
       const settle = () => page.waitForTimeout(250);
-      ok((await titles()).length === 6 && await pressed() === 'All/All' && await badge() === '', 'the panel should start on All / All with 6 releases');
-      await page.click('[data-artist-scope=favorites]'); await settle();
+      ok((await titles()).length === 6 && await state() === 'All artists / All releases' && await badge() === '', `the panel should start on All artists / All releases with 6 releases (${await state()})`);
+      const label = await page.evaluate(() => document.querySelector('#artistToggle').getAttribute('aria-label'));
+      ok(/Press to show favorite/.test(label), `the Artists button has no useful screen reader label ("${label}")`);
+      await page.click('#artistToggle'); await settle();
       let got = await titles();
-      ok(got.length === 3 && got.every(x => /^(Fav |A very long)/.test(x)) && await pressed() === 'Favorites/All' && await badge() === '1', `Favorites should show the 3 releases of the starred artist (got ${got.length}: ${got.join(' | ')}; ${await pressed()}; badge ${await badge()})`);
-      await page.click('[data-seen-scope=unseen]'); await settle();
+      ok(got.length === 3 && got.every(x => /^(Fav |A very long)/.test(x)) && await state() === 'Favorites* / All releases' && await badge() === '1', `one tap on Artists should show Favorites: 3 releases of the starred artist (got ${got.length}: ${got.join(' | ')}; ${await state()}; badge ${await badge()})`);
+      await page.click('#seenToggle'); await settle();
       got = await titles();
-      ok(got.length === 2 && got.includes('Fav New Album') && await pressed() === 'Favorites/New' && await badge() === '2', `Favorites + New should show 2 releases (got ${got.length}: ${got.join(' | ')}; badge ${await badge()})`);
-      await page.click('[data-artist-scope=all]'); await settle();
+      ok(got.length === 2 && got.includes('Fav New Album') && await state() === 'Favorites* / New releases*' && await badge() === '2', `Favorites + New releases should show 2 releases (got ${got.length}: ${got.join(' | ')}; badge ${await badge()})`);
+      await page.click('#artistToggle'); await settle();
       got = await titles();
-      ok(got.length === 3 && got.includes('Plain New EP') && await pressed() === 'All/New' && await badge() === '1', `All + New should show the 3 New releases (got ${got.length}: ${got.join(' | ')})`);
+      ok(got.length === 3 && got.includes('Plain New EP') && await state() === 'All artists / New releases*' && await badge() === '1', `a second tap on Artists should flip back to All artists (got ${got.length}: ${got.join(' | ')}; ${await state()})`);
       await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 3);
-      ok(await pressed() === 'All/New' && (await titles()).length === 3, 'the switches were not remembered after a reload');
+      ok(await state() === 'All artists / New releases*' && (await titles()).length === 3, 'the choices were not remembered after a reload');
       await page.click('#filterBtn'); await page.waitForTimeout(350);   // the panel starts closed after a reload
-      await page.click('[data-seen-scope=all]'); await settle();
-      ok(await pressed() === 'All/All' && (await titles()).length === 6 && await badge() === '', 'going back to All / All did not restore the feed');
-      // Upcoming has the same Artists switch
+      await page.click('#seenToggle'); await settle();
+      ok(await state() === 'All artists / All releases' && (await titles()).length === 6 && await badge() === '', 'tapping New releases again did not restore the whole feed');
+      // Upcoming has the same single Artists button
       await page.evaluate("goTab('upcoming')"); await settle();
-      const up = () => page.evaluate(() => [...document.querySelectorAll('#upcomingPanel .seg.pair [aria-pressed=true]')].map(b => b.textContent).join());
-      ok(await up() === 'All', 'Upcoming should start on All');
-      await page.click('[data-upcoming-scope=favorites]'); await settle();
-      ok(await up() === 'Favorites' && await page.evaluate(() => document.querySelectorAll('#upcomingFeed .row').length) === 1, 'the Upcoming Favorites switch did not apply');
+      const up = () => page.evaluate(() => { const b = document.querySelector('#upcomingToggle'); return b.querySelector('.ft-text').textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''); });
+      ok(await up() === 'All artists', 'Upcoming should start on All artists');
+      await page.click('#upcomingToggle'); await settle();
+      ok(await up() === 'Favorites*' && await page.evaluate(() => document.querySelectorAll('#upcomingFeed .row').length) === 1, 'the Upcoming button did not switch to Favorites');
       await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 1); await page.evaluate("goTab('upcoming')");
-      ok(await up() === 'Favorites', 'the Upcoming switch was not remembered after a reload');
+      ok(await up() === 'Favorites*', 'the Upcoming choice was not remembered after a reload');
     }
-    await page.screenshot({ path: process.env.SHOTS ? `filters-${style}-${scheme}-${width}.png` : undefined, clip: process.env.SHOTS ? { x: 0, y: 0, width, height: Math.min(700, 900) } : undefined }).catch(() => {});
+    await page.screenshot({ path: process.env.SHOTS ? `filters-${style}-${scheme}-${width}.png` : undefined, clip: process.env.SHOTS ? { x: 0, y: 0, width, height: 700 } : undefined }).catch(() => {});
     await context.close();
     process.stdout.write('.');
   }
@@ -210,7 +219,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
-  for (const style of STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
+  for (const style of process.env.ONLY ? [] : STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
     const label = `${style} ${layout}@${width}px`;
     const { context, page } = await openLayout(browser, layout, width, { style });
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -230,16 +239,30 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     const newCount = () => page.evaluate(() => document.querySelectorAll('#feed .badge.new').length);
     const before = await newCount();
     ok(before === 3, `expected 3 New releases to start, found ${before}`);
+    const markBtn = () => page.evaluate(() => { const b = document.querySelector('#markSeenBtn'), r = b.getBoundingClientRect(); return { shown: getComputedStyle(b).display !== 'none' && r.width > 0, filterW: document.querySelector('#filterBtn').getBoundingClientRect().width }; });
+    let mb = await markBtn();
+    ok(mb.shown, 'Mark all seen should show while releases are New');
     await page.click('#markSeenBtn');
     await page.waitForFunction(() => document.querySelectorAll('#feed .badge.new').length === 0);
+    mb = await markBtn();
+    ok(!mb.shown, 'Mark all seen is still showing with no New releases');
+    ok(mb.filterW > 300, `Filters should take the whole row once Mark all seen is gone (${Math.round(mb.filterW)}px)`);
     const toast = await page.evaluate(() => document.querySelector('#toast').textContent);
     ok(/Marked 3 releases as seen/.test(toast) && /Undo/.test(toast), `toast says "${toast}"`);
     await page.click('#toast .btn');
     await page.waitForFunction(() => document.querySelectorAll('#feed .badge.new').length === 3);
     ok(await newCount() === 3, 'Undo did not bring the New flags back');
+    ok((await markBtn()).shown, 'Mark all seen did not come back after Undo');
     ok(await page.evaluate(() => document.querySelector('#newCount').textContent) === '3', 'the Music tab badge did not return to 3');
     await context.close();
     process.stdout.write('.');
+  }
+  if (process.env.ONLY === 'seen') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
   }
 
   // ---- Glass style: the switch works, big surfaces blur, release cards do not, and Standard gets nothing
