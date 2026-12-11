@@ -306,6 +306,51 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Release sheet: a Mark as new / Mark as seen button (the swipe alternative) for releases that are out
+  if (want('sheet')) {
+    const ok = makeCheck('sheet new button');
+    const { context, page } = await openLayout(browser, 'default', 390);
+    const openRow = async title => { await page.evaluate(t => [...document.querySelectorAll('#feed .swipe')].find(w => w.textContent.includes(t)).querySelector('.row-link').click(), title); await page.waitForTimeout(350); };
+    const btn = () => page.evaluate(() => { const b = document.querySelector('#sheetNewBtn'); return b ? { text: b.textContent, w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, disabled: b.disabled } : null; });
+    const apple = () => page.evaluate(() => { const a = document.querySelector('#sheetBody .sheet-actions a.btn'); const r = a && a.getBoundingClientRect(); return a ? { w: r.width, y: r.y } : null; });
+    const newCount = () => page.evaluate(() => document.querySelector('#newCount').textContent);
+    const rowNew = title => page.evaluate(t => { const w = [...document.querySelectorAll('#feed .swipe')].find(w => w.textContent.includes(t)); return !!(w && w.querySelector('.badge.new')); }, title);
+    const close = async () => { await page.click('#sheetClose'); await page.waitForTimeout(200); };
+    ok(await newCount() === '3' && await rowNew('Fav New Album'), 'the test feed should start with 3 New releases');
+    await openRow('Fav New Album');
+    let b = await btn();
+    ok(b && b.text === 'Mark as new', `opening a New release marks it seen, so the button should offer Mark as new (${JSON.stringify(b)})`);
+    ok(b && b.h >= 44 && Math.abs(b.w - (await apple()).w) <= 2, `the two sheet buttons differ in size (${b && b.w.toFixed(0)} vs ${(await apple()).w.toFixed(0)})`);
+    ok(await newCount() === '2' && !(await rowNew('Fav New Album')), 'opening the sheet should have marked the release seen');
+    await page.click('#sheetNewBtn'); await page.waitForTimeout(250);
+    b = await btn();
+    ok(b.text === 'Mark as seen' && await newCount() === '3' && await rowNew('Fav New Album'), `Mark as new did not flag the release (${b.text}, badge ${await newCount()})`);
+    await page.click('#sheetNewBtn'); await page.waitForTimeout(250);
+    b = await btn();
+    ok(b.text === 'Mark as new' && await newCount() === '2' && !(await rowNew('Fav New Album')), `Mark as seen did not clear the flag (${b.text}, badge ${await newCount()})`);
+    await page.click('#sheetNewBtn'); await page.waitForTimeout(250); await close();   // leave it flagged, then look again
+    ok(await newCount() === '3' && await rowNew('Fav New Album'), 'the flag was lost when the sheet closed');
+    await openRow('Fav Seen Single');
+    b = await btn();
+    ok(b && b.text === 'Mark as new', `an already seen release should offer Mark as new (${JSON.stringify(b)})`);
+    await close();
+    await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+    ok(await rowNew('Fav New Album'), 'the New flag set from the sheet was not remembered after a reload');
+    // an upcoming release has nothing to flag yet
+    await page.evaluate("goTab('upcoming')"); await page.waitForTimeout(250);
+    await page.evaluate(() => document.querySelector('#upcomingFeed .row-link').click());
+    await page.waitForTimeout(350);
+    ok((await btn()) === null && !!(await apple()), 'an upcoming release should show Apple Music only, with no New / seen button');
+    await context.close();
+    process.stdout.write('.');
+  }
+  if (process.env.ONLY === 'sheet') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   for (const style of process.env.ONLY ? [] : STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
     const label = `${style} ${layout}@${width}px`;
     const { context, page } = await openLayout(browser, layout, width, { style });

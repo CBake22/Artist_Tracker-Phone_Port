@@ -837,7 +837,7 @@ html.sheet-open{overflow:hidden}
 .track-disc{padding:.8rem 0 .25rem;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sheet-state{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.6rem 0;color:var(--muted);font-size:.9rem}
 .sheet-copy{margin:.8rem 0 0;color:var(--muted);font-size:.72rem;line-height:1.4}
-.sheet-actions{display:flex;margin-top:1.1rem}
+.sheet-actions{display:flex;gap:.6rem;margin-top:1.1rem}
 .sheet-actions .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none}
 :root[data-style="glass"] .sheet{background:color-mix(in srgb,var(--card) 94%,transparent);border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 @media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .sheet{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
@@ -2445,14 +2445,28 @@ function openSheet(r) {
   const tracks = el('section'), holder = el('div', 'sheet-state', 'Loading tracks\u2026');
   tracks.append(el('h3', null, 'Tracks'), holder);
   $('#sheetHeadBox').replaceChildren(sheetHead(r)); body.replaceChildren(sheetStats(r), credits, tracks);
-  if (r.url && r.url.startsWith('https://')) {
-    const act = el('div', 'sheet-actions'), a = el('a', 'btn primary', 'Open in Apple Music');
-    a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
-    act.append(a); body.append(act);
+  // Actions: a New / seen switch (the swipe alternative, for releases that are out) and the Apple Music link.
+  const act = el('div', 'sheet-actions'), ids = r.group_ids || [r.collection_id], autoSeen = !!r.is_new;   // opening a New release marks it seen (below)
+  if (isOut(r)) {
+    const flag = el('button', 'btn'); flag.type = 'button'; flag.id = 'sheetNewBtn';
+    const paint = isNew => { flag.textContent = isNew ? 'Mark as seen' : 'Mark as new'; };
+    paint(autoSeen ? false : !!r.is_new);
+    flag.onclick = async () => {
+      if (seq !== sheetSeq) return; flag.disabled = true;
+      await (r.is_new ? markSeen(ids) : markNew(ids));   // (r.is_new follows the result; if saving failed it stays as it was)
+      flag.disabled = false; paint(!!r.is_new);
+    };
+    act.append(flag);
   }
+  if (r.url && r.url.startsWith('https://')) {
+    const a = el('a', 'btn primary', 'Open in Apple Music');
+    a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+    act.append(a);
+  }
+  if (act.childElementCount) body.append(act);
   back.hidden = false; document.documentElement?.classList.add('sheet-open');
   $('#sheetScroll').scrollTop = 0; $('#sheetClose').focus();
-  if (r.is_new) markSeen(r.group_ids || [r.collection_id]);   // looking at a New release counts as seen (as opening it used to)
+  if (autoSeen) markSeen(ids).then(() => { const f = $('#sheetNewBtn'); if (seq === sheetSeq && f) { f.textContent = r.is_new ? 'Mark as seen' : 'Mark as new'; } });   // looking at a New release counts as seen (as opening it used to)
   loadSheetTracks(r, holder, seq);
 }
 let sheetCloseTimer = 0;
