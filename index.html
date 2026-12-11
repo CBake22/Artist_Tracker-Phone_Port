@@ -121,6 +121,8 @@ li small{display:block;color:var(--muted)}
 .artist-group{display:block;border-top:0;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .artist-group:first-child{padding-top:0}
 .more-btn{width:100%;margin-top:.2rem}
+#moreArtists .btn{width:100%;margin-top:.2rem}
+.more-sentinel{grid-column:1/-1;padding:1.1rem 0 .6rem;text-align:center;color:var(--muted);font-size:.85rem}
 .artist-actions{display:flex;align-items:center;flex-shrink:0;gap:.4rem}
 .favorite-btn{
   border:1px solid var(--line);background:transparent;color:var(--muted);line-height:1;cursor:pointer;width:2.45rem;
@@ -928,7 +930,7 @@ html.sheet-open{overflow:hidden}
           </select>
         </div>
         <ul id="following" class="artist-list"></ul>
-        <button class="btn more-btn" id="moreArtists" type="button" hidden>Show more</button>
+        <div id="moreArtists" hidden></div>
       </section>
     </div>
   </section>
@@ -1566,8 +1568,23 @@ function releaseRow(r, { upcoming = false } = {}) {
   wrap.append(bg, row);
   return wrap;
 }
+// Infinite scroll: a small "Loading more…" marker after the last row; once it comes within about 900px of the screen, the next batch is drawn (and so on until
+// everything is shown). Without IntersectionObserver the old Show more button is used instead. Each list has its own watcher, keyed by name.
+const moreWatch = new Map();
+function stopMore(key) { const io = moreWatch.get(key); if (io) { io.disconnect(); moreWatch.delete(key); } }
+const isMoreNode = n => !!n && (n.tagName === 'BUTTON' || !!(n.classList && n.classList.contains('more-sentinel')));
+function moreTrigger(key, label, load) {   // the node to put after the list
+  stopMore(key);
+  if (typeof IntersectionObserver !== 'function') {
+    const b = el('button', 'btn', label); b.type = 'button'; if (key !== 'artists') b.style.marginTop = '1rem'; b.onclick = load; return b;
+  }
+  const s = el('div', 'more-sentinel', 'Loading more\u2026');
+  const io = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { stopMore(key); load(); } }, { rootMargin: '0px 0px 900px 0px' });
+  moreWatch.set(key, io); io.observe(s);   // (it also fires at once if the marker is already that close, so a tall screen fills up)
+  return s;
+}
 function renderFeed() {
-  const feed = $('#feed'); feed.replaceChildren();
+  const feed = $('#feed'); feed.replaceChildren(); stopMore('feed');
   updateFilterBadge(); updateJump();   // (the jump button's label depends on the period)
   const today = localDateString();
   const weekAgoDate = new Date(); weekAgoDate.setDate(weekAgoDate.getDate() - 7);
@@ -1604,7 +1621,7 @@ function renderFeed() {
   const prevIds = feedState.ids;
   feedState = { rows, weekRows: new Set(recentWeek), grp: null, month: null, ids: new Set() };
   drawFeedRows(feed, rows.slice(0, shown), prevIds);
-  appendMoreButton(feed);
+  appendMoreFeed(feed);
   syncMonths(true);
 }
 let feedState = { rows: [], weekRows: new Set(), grp: null, month: null, ids: new Set() };
@@ -1633,21 +1650,18 @@ function drawFeedRows(feed, batch, prev) {
     feed.append(prev && prev.has(r.collection_id) ? node : enter(node, n++));
   }
 }
-function appendMoreButton(feed) {
+function appendMoreFeed(feed) {
   const left = feedState.rows.length - feedState.ids.size;
-  if (left <= 0) return;
-  const more = el('button', 'btn', `Show more (${left} left)`);
-  more.type = 'button'; more.style.marginTop = '1rem';
-  more.onclick = showMoreFeed;
-  feed.append(more);
+  if (left <= 0) { stopMore('feed'); return; }
+  feed.append(moreTrigger('feed', `Show more (${left} left)`, showMoreFeed));
 }
 function showMoreFeed() {
   const feed = $('#feed'), last = feed.lastElementChild;
-  if (last && last.tagName === 'BUTTON') last.remove();
+  if (isMoreNode(last)) last.remove();
   shown += 40;
   // Rows already on screen are skipped, so a reorder since the last draw cannot duplicate one.
   drawFeedRows(feed, feedState.rows.filter(r => !feedState.ids.has(r.collection_id)).slice(0, 40));
-  appendMoreButton(feed);
+  appendMoreFeed(feed);
   syncMonths(true);
 }
 
@@ -1690,7 +1704,7 @@ function patchFeedRows(ids) {
     if (unseenOnly && !r.is_new) gone.push(w); else w.replaceWith(releaseRow(r));
   }
   if (!gone.length) return;
-  if (feed.lastElementChild && feed.lastElementChild.tagName === 'BUTTON') return full();   // "Show more (N left)" would be stale
+  if (isMoreNode(feed.lastElementChild)) return full();   // rows still to come were chosen before this change
   for (const w of gone) {
     const prev = w.previousElementSibling, next = w.nextElementSibling;
     if (prev && prev.classList.contains('month') && (!next || next.classList.contains('month'))) prev.remove();   // its group is now empty
@@ -1708,7 +1722,7 @@ function daysUntil(dateStr) {
 }
 
 function renderUpcoming() {
-  const feed = $('#upcomingFeed'); feed.replaceChildren();
+  const feed = $('#upcomingFeed'); feed.replaceChildren(); stopMore('upcoming');
   const list = upcomingList()
     .sort((a, b) => a.release_date.localeCompare(b.release_date)
       || isFavorite(b) - isFavorite(a)
@@ -1744,10 +1758,8 @@ function drawUpcomingRows(feed, batch, prev) {
 }
 function appendUpcomingMore(feed) {
   const left = upState.list.length - upState.ids.size;
-  if (left <= 0) { upState.more = null; return; }
-  const more = el('button', 'btn', `Show more (${left} left)`);
-  more.type = 'button'; more.style.marginTop = '1rem';
-  more.onclick = showMoreUpcoming;
+  if (left <= 0) { upState.more = null; stopMore('upcoming'); return; }
+  const more = moreTrigger('upcoming', `Show more (${left} left)`, showMoreUpcoming);
   feed.append(more); upState.more = more;
 }
 // Appends the next batch to the list already on screen; nothing above it is rebuilt.
@@ -1793,7 +1805,7 @@ function renderFollowing() {
   $('#artistCount').textContent = `${artists.length} followed · ${favoriteCount} favorite${favoriteCount === 1 ? '' : 's'}` +
     (filtering ? ` · ${sorted.length} shown` : '');
   const more = $('#moreArtists');
-  more.hidden = true;
+  more.replaceChildren(); more.hidden = true; stopMore('artists');
 
   if (!sorted.length) {
     ul.append(el('li', 'empty', !artists.length
@@ -1856,7 +1868,7 @@ function renderFollowing() {
     ul.append(li);
   }
   if (page.length < sorted.length) {
-    more.textContent = `Show more (${sorted.length - page.length} left)`;
+    more.append(moreTrigger('artists', `Show more (${sorted.length - page.length} left)`, loadMoreArtists));
     more.hidden = false;
   }
 }
@@ -2620,7 +2632,7 @@ $('#artistQuery').addEventListener('keydown', e => {
     e.target.value = ''; artistQuery = ''; artistsShown = ARTIST_PAGE; renderFollowing();
   }
 });
-$('#moreArtists').addEventListener('click', () => { artistsShown += ARTIST_PAGE; renderFollowing(); });
+function loadMoreArtists() { artistsShown += ARTIST_PAGE; renderFollowing(); }
 $('#periodSelect').addEventListener('change', e => {
   const v = e.target.value;
   selectedPeriod = v === 'recent' ? 'recent' : 'decade';

@@ -176,4 +176,19 @@ Classify.splitCredits = (...a) => { spy.n++; return origSplit(...a); };
   run('releases.find(r => r.collection_id === ' + flagged.id + ').early_out = 0; renderAll();');
   assert.strictEqual(cnt(), c0); assert.strictEqual(Number(sel('#upCount').textContent), u0);
   console.log('T10 early-out release moves to Releases ok');
+
+  // ---- T11: with IntersectionObserver the lists load more by themselves (a marker, no Show more button); without it the button stays (see T2)
+  const watchers = []; ctx.__watchers = watchers;
+  const buttonsBefore = created.filter(n => String(n.textContent).startsWith('Show more')).length;
+  run("IntersectionObserver = class { constructor(cb) { this.cb = cb; this.gone = false; __watchers.push(this); } observe(el) { this.el = el; } disconnect() { this.gone = true; } }");
+  run("selectTab('upcoming'); upcomingShown = 40; renderUpcoming();");
+  assert.strictEqual(created.filter(n => String(n.textContent).startsWith('Show more')).length, buttonsBefore, 'no Show more button is drawn');
+  const w1 = watchers[watchers.length - 1], drawn0 = run('upState.ids.size'), total = run('upState.list.length');
+  assert.ok(!w1.gone && w1.el.className === 'more-sentinel' && drawn0 === 40 && total > 40, 'a marker is watched after the first 40 rows');
+  w1.cb([{ isIntersecting: false }]); assert.strictEqual(run('upState.ids.size'), 40, 'nothing loads while the marker is far away');
+  w1.cb([{ isIntersecting: true }]);
+  assert.strictEqual(run('upState.ids.size'), total, 'the next batch loads when the marker comes near');
+  assert.ok(w1.gone && watchers.filter(w => !w.gone).length === 0, 'the watcher stops once everything is shown');
+  run("IntersectionObserver = undefined; selectTab('tracker');");
+  console.log('T11 infinite scroll loads the next batch ok');
 })().then(() => console.log('ALL OK'), e => { process.stderr.write('FAIL ' + (e && e.stack || e) + '\n'); process.exitCode = 1; });

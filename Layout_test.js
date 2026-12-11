@@ -351,6 +351,72 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Infinite scroll: Releases, Upcoming and the Artists list load the next batch as you near the bottom (no Show more button); without IntersectionObserver the button remains
+  if (want('scroll')) {
+    const ok = makeCheck('infinite scroll');
+    const { context, page } = await openLayout(browser, 'default', 390, { height: 780 });
+    await page.evaluate(async () => {
+      const db = await new Promise(r => { const q = indexedDB.open('release-tracker', 3); q.onsuccess = () => r(q.result); });
+      const t = db.transaction(['artists', 'releases'], 'readwrite');
+      for (let a = 100; a < 170; a++) t.objectStore('artists').put({ artist_id: a, name: 'Extra Artist ' + a, url: 'https://a' });
+      const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+      for (let i = 0; i < 150; i++) { const nm = 'Old Release ' + i; t.objectStore('releases').put({ collection_id: 5000 + i, artist_id: 1, artist_ids: [1], name: nm, primary_artist_credit: 'Alpha', credited_artist: 'Alpha',
+        featured_artists: [], release_date: day(-(20 + i * 7)), artwork_url: '', url: 'https://c/' + i, track_count: 5, detected: 0, first_seen_at: 1, ...Classify.classify(nm, 'Alpha', 'Alpha', 1) }); }
+      for (let i = 0; i < 60; i++) { const nm = 'Soon Release ' + i; t.objectStore('releases').put({ collection_id: 7000 + i, artist_id: 1, artist_ids: [1], name: nm, primary_artist_credit: 'Alpha', credited_artist: 'Alpha',
+        featured_artists: [], release_date: day(20 + i), artwork_url: '', url: 'https://c/u' + i, track_count: 5, detected: 0, first_seen_at: 1, ...Classify.classify(nm, 'Alpha', 'Alpha', 1) }); }
+      await new Promise(r => { t.oncomplete = r; }); await load();
+    });
+    const rows = sel => page.evaluate(s => document.querySelectorAll(s).length, sel);
+    const buttons = sel => page.evaluate(s => [...document.querySelectorAll(s + ' button, ' + s + ' .btn')].filter(b => /Show more/.test(b.textContent)).length, sel);
+    const bottom = async () => { await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(500); };
+    // Releases
+    ok(await rows('#feed .swipe') === 40 && await rows('#feed .more-sentinel') === 1 && await buttons('#feed') === 0, `Releases should start with 40 rows and a marker, no button (${await rows('#feed .swipe')} rows)`);
+    await bottom();
+    ok(await rows('#feed .swipe') === 80, `scrolling to the bottom should load one more batch (80 rows), not everything (${await rows('#feed .swipe')})`);
+    for (let i = 0; i < 6 && await rows('#feed .more-sentinel'); i++) await bottom();
+    ok(await rows('#feed .swipe') === 156 && await rows('#feed .more-sentinel') === 0, `all 156 releases should load and the marker go (${await rows('#feed .swipe')} rows)`);
+    // a filter change starts over from the first batch
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(200);
+    // Upcoming
+    await page.evaluate("goTab('upcoming')"); await page.waitForTimeout(400);
+    ok(await rows('#upcomingFeed .swipe, #upcomingFeed .row') === 40 && await rows('#upcomingFeed .more-sentinel') === 1 && await buttons('#upcomingFeed') === 0, `Upcoming should start with 40 rows and a marker (${await rows('#upcomingFeed .row')})`);
+    for (let i = 0; i < 4 && await rows('#upcomingFeed .more-sentinel'); i++) await bottom();
+    ok(await rows('#upcomingFeed .row') === 61 && await rows('#upcomingFeed .more-sentinel') === 0, `all 61 upcoming releases should load (${await rows('#upcomingFeed .row')})`);
+    // Artists
+    await page.evaluate("goTab('artists')"); await page.waitForTimeout(400);
+    const lis = () => rows('#following li:not(.artist-group):not(.empty)');
+    ok(await lis() === 31 && await rows('#moreArtists .more-sentinel') === 1 && await buttons('#moreArtists') === 0, `Artists should start with 31 entries (1 favorite + 30) and a marker (${await lis()})`);
+    for (let i = 0; i < 4 && await rows('#moreArtists .more-sentinel'); i++) await bottom();
+    ok(await lis() === 72 && await page.evaluate(() => document.querySelector('#moreArtists').hidden), `all 72 followed artists should load and the marker go (${await lis()})`);
+    await context.close();
+    // no IntersectionObserver: the Show more button comes back and works
+    const old = await browser.newContext({ viewport: { width: 390, height: 780 }, reducedMotion: 'reduce' });
+    await old.addInitScript(() => { delete window.IntersectionObserver; });
+    await old.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+    const p2 = await old.newPage(); await p2.goto(PAGE);
+    await p2.waitForFunction(() => document.querySelector('#count') && document.querySelector('#count').textContent !== 'Loading…');
+    await seed(p2);
+    await p2.evaluate(async () => {
+      const db = await new Promise(r => { const q = indexedDB.open('release-tracker', 3); q.onsuccess = () => r(q.result); });
+      const t = db.transaction('releases', 'readwrite');
+      for (let i = 0; i < 60; i++) { const nm = 'Old Release ' + i; t.objectStore('releases').put({ collection_id: 5000 + i, artist_id: 1, artist_ids: [1], name: nm, primary_artist_credit: 'Alpha', credited_artist: 'Alpha',
+        featured_artists: [], release_date: '2020-01-' + String(1 + i % 28).padStart(2, '0'), artwork_url: '', url: 'https://c/' + i, track_count: 5, detected: 0, first_seen_at: 1, ...Classify.classify(nm, 'Alpha', 'Alpha', 1) }); }
+      await new Promise(r => { t.oncomplete = r; }); await load();
+    });
+    ok(await p2.evaluate(() => typeof IntersectionObserver) === 'undefined', 'the test could not remove IntersectionObserver');
+    ok(await p2.evaluate(() => document.querySelectorAll('#feed .swipe').length) === 40 && await p2.evaluate(() => [...document.querySelectorAll('#feed button')].filter(b => /^Show more/.test(b.textContent)).length) === 1, 'without IntersectionObserver the Show more button should come back');
+    await p2.evaluate(() => [...document.querySelectorAll('#feed button')].find(b => /^Show more/.test(b.textContent)).click());
+    ok(await p2.evaluate(() => document.querySelectorAll('#feed .swipe').length) === 66, 'the fallback Show more button did not load the rest');
+    await old.close();
+    process.stdout.write('.');
+  }
+  if (process.env.ONLY === 'scroll') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   for (const style of process.env.ONLY ? [] : STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
     const label = `${style} ${layout}@${width}px`;
     const { context, page } = await openLayout(browser, layout, width, { style });
