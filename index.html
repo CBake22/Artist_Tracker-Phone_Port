@@ -791,7 +791,7 @@ body.music-view .toast{bottom:calc(8.8rem + env(safe-area-inset-bottom,0px))}
 body:has(#toast:not([hidden])) .jump{bottom:calc(12.4rem + env(safe-area-inset-bottom,0px))}
 /* The logo: the app icon's four bars (no background) in the accent color, then the name. */
 .logo{display:flex;align-items:center;gap:.55rem}
-.logo svg{flex:none;height:1.05em;width:auto;fill:var(--accent)}
+.logo svg{flex:none;height:1.05em;width:auto;fill:var(--accent);overflow:visible}   /* visible: during the animation the bars rise above the drawing's top edge */
 /* ---- Header: the title, count line and Check button; on Releases, Filters and Mark all seen (only while something is New) ---- */
 .head-row{display:flex;justify-content:space-between;align-items:center;gap:.8rem}
 .head-title{min-width:0}
@@ -1446,8 +1446,37 @@ function onboardingCard() {
 }
 // Progress for release checks: bar under the status line, counter on the Check button.
 const CHECK_LABEL = '↻ Check';
+// Logo animation: whenever a release check starts (the Check button, pull to refresh or an automatic check), the four bars rise together to a little above the
+// tallest bar, drop together to nothing, then return to their usual heights together: about 2.5 seconds in all. Skipped when the device asks for reduced motion.
+let logoRun = null, logoArmed = false;   // logoArmed: this check has already played it (a check reports progress many times)
+function playLogo() {
+  if (logoRun) return logoRun;
+  const rects = [...document.querySelectorAll('.logo svg rect')];
+  if (!rects.length || reduceMotion() || typeof requestAnimationFrame !== 'function') return null;
+  const bars = rects.map(r => { const y = +r.getAttribute('y'), h = +r.getAttribute('height'); return { r, y, h, bottom: y + h }; });
+  const peak = Math.max(...bars.map(b => b.h)) * 1.12;   // a little above the tallest bar
+  const RISE = 750, HOLD = 80, FALL = 800, RETURN = 750, T1 = RISE, T2 = T1 + HOLD, T3 = T2 + FALL, T4 = T3 + HOLD, END = T4 + RETURN;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const heightAt = (b, t) => t < T1 ? b.h + (peak - b.h) * ease(t / RISE)      // every bar reaches the same top at the same moment
+    : t < T2 ? peak
+    : t < T3 ? peak * (1 - ease((t - T2) / FALL))                               // and the same bottom
+    : t < T4 ? 0
+    : t < END ? b.h * ease((t - T4) / RETURN) : b.h;                            // then each is back at its own height together
+  const draw = t => { for (const b of bars) { const h = Math.max(0, heightAt(b, t)); b.r.setAttribute('height', String(h)); b.r.setAttribute('y', String(b.bottom - h)); } };
+  return logoRun = new Promise(done => {
+    const t0 = performance.now();
+    const step = now => {
+      const t = now - t0;
+      if (t >= END) { for (const b of bars) { b.r.setAttribute('height', String(b.h)); b.r.setAttribute('y', String(b.y)); } logoRun = null; done(true); return; }
+      draw(t); requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
 function showCheckProgress(p) {
   const box = $('#progress'), btn = $('#checkBtn');
+  if (p && !p.finished) { if (!logoArmed) { logoArmed = true; playLogo(); } }   // a check just started
+  else if (p || !checking) logoArmed = false;
   if (!p || p.finished) {
     if (!p && checking) return;  // another check is still running; leave its progress up
     box.hidden = true; btn.textContent = CHECK_LABEL; return;
@@ -2619,6 +2648,7 @@ $('#q').addEventListener('keydown', e => {
 document.querySelectorAll('.filters input').forEach(i => i.addEventListener('change', () => { shown = 40; renderFeed(); }));
 $('#checkBtn').addEventListener('click', async e => {
   const b = e.currentTarget; b.disabled = true; status('Checking for new releases…');
+  logoArmed = true; playLogo();   // immediate feedback, even if the check turns out to be skipped or offline
   try { const result = await api('/check-now', { method: 'POST', onProgress: showCheckProgress });
     if (result.skipped) status('A release check is already in progress.');
     else if (result.offline) status('You appear to be offline. Try again once you are connected.', true);

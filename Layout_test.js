@@ -151,9 +151,10 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
 
 (async () => {
   const browser = await chromium.launch();
+  const want = name => !process.env.ONLY || process.env.ONLY === name;   // ONLY=filters | logo | seen runs just that section
   // ---- Filter panel: Artists and Releases are one button each (tap to flip between the two options) on one row, Period has its own row below at half width, and the buttons filter the feed and are remembered.
   // (Run just this section with:  ONLY=filters node Layout_test.js)
-  for (const [style, scheme] of [['standard', 'light'], ['glass', 'dark']]) for (const width of [320, 390, 1000]) {
+  for (const [style, scheme] of want('filters') ? [['standard', 'light'], ['glass', 'dark']] : []) for (const width of [320, 390, 1000]) {
     const ok = makeCheck(`filter panel ${style}/${scheme}@${width}`);
     const { context, page } = await openLayout(browser, 'default', width, { style, scheme });
     await page.click('#filterBtn'); await page.waitForTimeout(350);
@@ -219,6 +220,61 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Logo animation: the four bars rise together to a little above the tallest, drop together to nothing, return together; 2-3 s in all; it starts with a check.
+  if (want('logo')) {
+    const ok = makeCheck('logo animation');
+    const { context, page } = await openLayout(browser, 'default', 390, { motion: true });
+    const base = await page.evaluate(() => [...document.querySelectorAll('.logo svg rect')].map(r => +r.getAttribute('height')));
+    ok(base.length === 4 && Math.max(...base) === 283, `unexpected logo bars: ${base}`);
+    const record = () => page.evaluate(() => new Promise(res => {
+      const rects = [...document.querySelectorAll('.logo svg rect')], t0 = performance.now(), frames = [];
+      const tick = () => { const t = performance.now() - t0; frames.push([t, rects.map(r => +r.getAttribute('height')), rects.map(r => +r.getAttribute('y') + +r.getAttribute('height'))]);
+        if (t < 3300) requestAnimationFrame(tick); else res(frames); };
+      window.__logoStart = () => playLogo(); requestAnimationFrame(tick);
+    }));
+    const rec = record(); await page.waitForTimeout(100);
+    await page.evaluate(() => window.__logoStart());
+    const frames = await rec;
+    const spread = h => Math.max(...h) - Math.min(...h);
+    const moved = frames.filter(f => f[1].some((v, i) => Math.abs(v - base[i]) > 0.5));
+    const first = moved[0][0], last = moved[moved.length - 1][0], dur = last - first;
+    ok(dur >= 2000 && dur <= 3000, `the animation took ${Math.round(dur)} ms (wanted 2000-3000)`);
+    const peakFrame = frames.reduce((a, f) => Math.max(...f[1]) > Math.max(...a[1]) ? f : a);
+    ok(Math.max(...peakFrame[1]) > 283 && Math.max(...peakFrame[1]) <= 283 * 1.25, `the bars peak at ${Math.max(...peakFrame[1]).toFixed(0)}, which is not a little above the tallest bar (283)`);
+    ok(spread(peakFrame[1]) < 0.5, `the bars do not reach the top together (${peakFrame[1].map(v => v.toFixed(0))})`);
+    const low = frames.filter(f => f[0] >= first && f[0] <= last).reduce((a, f) => Math.max(...f[1]) < Math.max(...a[1]) ? f : a);
+    ok(Math.max(...low[1]) < 0.5, `the bars do not drop to nothing (lowest ${Math.max(...low[1]).toFixed(1)})`);
+    ok(frames.every(f => f[2].every(b => Math.abs(b - 370) < 0.01 || f[1].every(h => h < 0.01))), 'the bars came loose from the baseline');
+    // order of events: peak, then bottom, then back to normal
+    ok(peakFrame[0] < low[0], 'the bars should peak before they drop');
+    const fin = frames[frames.length - 1][1];
+    ok(fin.every((v, i) => v === base[i]), `the bars did not return to their usual heights (${fin})`);
+    const yEnd = await page.evaluate(() => [...document.querySelectorAll('.logo svg rect')].map(r => +r.getAttribute('y')));
+    ok(yEnd.join() === '214,87,153,256', `the bars did not return to their usual place (${yEnd})`);
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector('.logo svg')).overflow) === 'visible', 'the logo clips the bars when they rise');
+    // it starts with a check, once per check
+    await page.waitForTimeout(300);
+    const started = page.evaluate(() => new Promise(res => { const r = document.querySelector('.logo svg rect:nth-child(2)'); let changed = false; const t0 = performance.now();
+      const tick = () => { if (+r.getAttribute('height') !== 283) changed = true; if (performance.now() - t0 < 400) requestAnimationFrame(tick); else res(changed); }; requestAnimationFrame(tick); }));
+    await page.click('#checkBtn');
+    ok(await started, 'pressing Check did not start the logo animation');
+    await page.waitForTimeout(3200);
+    ok((await page.evaluate(() => [...document.querySelectorAll('.logo svg rect')].map(r => +r.getAttribute('height')))).join() === base.join(), 'the logo did not settle after a check');
+    await context.close();
+    // reduced motion: nothing moves
+    const calm = await openLayout(browser, 'default', 390);
+    const ran = await calm.page.evaluate(() => playLogo());
+    ok(ran === null, 'the logo animation ran although the device asked for reduced motion');
+    await calm.context.close();
+    process.stdout.write('.');
+  }
+  if (process.env.ONLY === 'logo') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   for (const style of process.env.ONLY ? [] : STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
     const label = `${style} ${layout}@${width}px`;
     const { context, page } = await openLayout(browser, layout, width, { style });
@@ -233,7 +289,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
   }
 
   // ---- behavior: Mark all seen can be undone (phone, Default layout)
-  {
+  if (want('seen')) {
     const { context, page } = await openLayout(browser, 'default', 390);
     const ok = makeCheck('mark all seen');
     const newCount = () => page.evaluate(() => document.querySelectorAll('#feed .badge.new').length);
