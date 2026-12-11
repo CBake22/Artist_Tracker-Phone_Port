@@ -220,7 +220,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
-  // ---- Logo animation: the four bars rise together to a little above the tallest, drop together to nothing, return together; 2-3 s in all; it starts with a check.
+  // ---- Logo animation: the four bars rise together to a little above the tallest, drop together to nothing, return together; about 1.9 s in all; it starts with a check.
   if (want('logo')) {
     const ok = makeCheck('logo animation');
     const { context, page } = await openLayout(browser, 'default', 390, { motion: true });
@@ -238,7 +238,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     const spread = h => Math.max(...h) - Math.min(...h);
     const moved = frames.filter(f => f[1].some((v, i) => Math.abs(v - base[i]) > 0.5));
     const first = moved[0][0], last = moved[moved.length - 1][0], dur = last - first;
-    ok(dur >= 2000 && dur <= 3000, `the animation took ${Math.round(dur)} ms (wanted 2000-3000)`);
+    ok(dur >= 1700 && dur <= 2100, `the animation took ${Math.round(dur)} ms (wanted about 1880)`);
     const peakFrame = frames.reduce((a, f) => Math.max(...f[1]) > Math.max(...a[1]) ? f : a);
     ok(Math.max(...peakFrame[1]) > 283 && Math.max(...peakFrame[1]) <= 283 * 1.25, `the bars peak at ${Math.max(...peakFrame[1]).toFixed(0)}, which is not a little above the tallest bar (283)`);
     ok(spread(peakFrame[1]) < 0.5, `the bars do not reach the top together (${peakFrame[1].map(v => v.toFixed(0))})`);

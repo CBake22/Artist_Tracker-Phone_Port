@@ -1447,7 +1447,7 @@ function onboardingCard() {
 // Progress for release checks: bar under the status line, counter on the Check button.
 const CHECK_LABEL = '↻ Check';
 // Logo animation: whenever a release check starts (the Check button, pull to refresh or an automatic check), the four bars rise together to a little above the
-// tallest bar, drop together to nothing, then return to their usual heights together: about 2.5 seconds in all. Skipped when the device asks for reduced motion.
+// tallest bar, drop together to nothing, then return to their usual heights together: about 1.9 seconds in all. Skipped when the device asks for reduced motion.
 let logoRun = null, logoArmed = false;   // logoArmed: this check has already played it (a check reports progress many times)
 function playLogo() {
   if (logoRun) return logoRun;
@@ -1455,7 +1455,7 @@ function playLogo() {
   if (!rects.length || reduceMotion() || typeof requestAnimationFrame !== 'function') return null;
   const bars = rects.map(r => { const y = +r.getAttribute('y'), h = +r.getAttribute('height'); return { r, y, h, bottom: y + h }; });
   const peak = Math.max(...bars.map(b => b.h)) * 1.12;   // a little above the tallest bar
-  const RISE = 750, HOLD = 80, FALL = 800, RETURN = 750, T1 = RISE, T2 = T1 + HOLD, T3 = T2 + FALL, T4 = T3 + HOLD, END = T4 + RETURN;
+  const RISE = 500, HOLD = 40, FALL = 800, RETURN = 500, T1 = RISE, T2 = T1 + HOLD, T3 = T2 + FALL, T4 = T3 + HOLD, END = T4 + RETURN;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const heightAt = (b, t) => t < T1 ? b.h + (peak - b.h) * ease(t / RISE)      // every bar reaches the same top at the same moment
     : t < T2 ? peak
