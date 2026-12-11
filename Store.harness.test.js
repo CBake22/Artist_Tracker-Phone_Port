@@ -168,6 +168,48 @@ const src = fs.readFileSync('classify.js','utf8') + '\n' + store + `
   console.log('unchanged-row skipping ok');
   console.error = quiet; reset();
 
+  // ---- early out: a release dated in the next week counts as out when every track is streamable and all the tracks are there
+  const dayStr = n => isoDaysAgo(-n);
+  const songs = (n, flags) => Array.from({ length: n }, (_, i) => ({ wrapperType: 'track', trackName: 'T' + i, isStreamable: flags === 'all' ? true : flags === 'none' ? false : i % 2 === 0 }));
+  const cfg = { songCalls: 0, failSongs: false, cols: {} };
+  const eget = async (p, params) => {
+    if (p === '/lookup' && params.entity === 'song') {
+      cfg.songCalls++; if (cfg.failSongs) throw new Error('offline');
+      const c = cfg.cols[params.id];
+      return { results: [{ wrapperType: 'collection', collectionId: params.id, trackCount: c.trackCount }].concat(songs(c.songs == null ? c.trackCount : c.songs, c.flags)) };
+    }
+    return { results: [{ wrapperType: 'artist', artistId: 1, artistName: 'x1', artistLinkUrl: 'https://a' }].concat(Object.keys(cfg.cols).map(id => ({ wrapperType: 'collection', collectionId: +id,
+      collectionName: 'Alb' + id, artistName: 'x1', releaseDate: cfg.cols[id].date + 'T08:00:00Z', collectionViewUrl: 'https://c', artworkUrl100: 'https://x/100x100bb.jpg', collectionType: 'Album', trackCount: cfg.cols[id].trackCount }))) };
+  };
+  const eflag = id => S.releases.m.get(id) && S.releases.m.get(id).early_out;
+  reset(); addArts(1); get = eget;
+  cfg.cols = { 1001: { date: dayStr(1), trackCount: 5, flags: 'all' }, 1002: { date: dayStr(1), trackCount: 5, flags: 'mixed' }, 1003: { date: dayStr(1), trackCount: 5, songs: 4, flags: 'all' },
+    1004: { date: dayStr(30), trackCount: 5, flags: 'all' }, 1005: { date: dayStr(-3), trackCount: 5, flags: 'all' } };
+  await checkReleases();
+  assert.strictEqual(eflag(1001), 1, 'all tracks playable and all there: out early');
+  assert.strictEqual(eflag(1002), undefined, 'only some tracks playable: still upcoming');
+  assert.strictEqual(eflag(1003), undefined, 'a track missing from the list: still upcoming');
+  assert.strictEqual(eflag(1004), undefined, 'due in 30 days: not even looked up');
+  assert.strictEqual(eflag(1005), undefined, 'already out by date: not looked up');
+  assert.strictEqual(cfg.songCalls, 3, 'only the three releases due this week are looked up');
+  assert.strictEqual(S.releases.m.get(1001).release_date, dayStr(1), "the listed date is kept");
+  await checkReleases(); assert.strictEqual(cfg.songCalls, 3, 'a second check within a few minutes reuses the answers');
+  console.log('early-out rule ok');
+  cfg.cols[1002].flags = 'all'; cfg.cols[1001].flags = 'mixed'; earlyCache.clear();
+  await checkReleases();
+  assert.strictEqual(eflag(1002), 1, 'tracks became playable: out early'); assert.strictEqual(eflag(1001), 0, 'tracks stopped being playable: back to upcoming');
+  cfg.failSongs = true; cfg.cols[1002].flags = 'none'; earlyCache.clear();
+  await checkReleases();
+  assert.strictEqual(eflag(1002), 1, 'a failed lookup keeps what was known'); assert.strictEqual(eflag(1001), 0);
+  cfg.failSongs = false; cfg.cols[1002].date = dayStr(30); earlyCache.clear();
+  await checkReleases();
+  assert.strictEqual(eflag(1002), 0, 'moved out of the week: the flag is cleared');
+  console.log('early-out changes ok');
+  reset(); cfg.cols = { 1001: { date: dayStr(2), trackCount: 3, flags: 'all' } }; earlyCache.clear();
+  await follow(1);
+  assert.strictEqual(eflag(1001), 1, 'following an artist applies the rule too');
+  console.log('early-out on follow ok');
+
   // ---- end-to-end checkReleases with a stubbed network
   S.releases.m.clear(); S.meta.m.clear();
   const calls = [];

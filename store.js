@@ -111,6 +111,37 @@ async function fetchTracks(id) {
   trackCache.set(id, out);
   return out;
 }
+// A release dated in the next few days can already be playable: Apple sometimes lists a day (or more) after the tracks go live, e.g. anniversary editions.
+// Such a release counts as out when every track on it is streamable and all the tracks are there. It keeps Apple's listed date; only its place changes
+// (Releases instead of Upcoming). The result is kept on the stored row as `early_out` (1 = out early), so a rule update never erases it.
+const EARLY_WINDOW_DAYS = 7, EARLY_TTL_MS = 20 * 60 * 1000;
+const earlyCache = new Map();   // collection_id -> { at, ok }: an album shared by two followed artists is looked up once per check
+async function fetchPlayableNow(id, trackCount) {
+  const hit = earlyCache.get(id);
+  if (hit && Date.now() - hit.at < EARLY_TTL_MS) return hit.ok;
+  const d = await get('/lookup', { id, entity: 'song', limit: 200 });
+  const songs = d.results.filter(x => x.wrapperType === 'track');
+  const col = d.results.find(x => x.wrapperType === 'collection');
+  const expected = parseInt(col?.trackCount, 10) || trackCount || 0;
+  const ok = expected > 0 && songs.length === expected && songs.every(x => x.isStreamable === true);
+  if (earlyCache.size >= 200) earlyCache.delete(earlyCache.keys().next().value);
+  earlyCache.set(id, { at: Date.now(), ok });
+  return ok;
+}
+// Sets r.early_out on parsed releases (known: the stored rows by id). Only releases due in the next week cost a request. A failed lookup
+// changes nothing, so what was known before stays; a release moved further out loses its flag.
+async function markEarlyOut(releases, known = new Map()) {
+  const today = isoDaysAgo(0), last = isoDaysAgo(-EARLY_WINDOW_DAYS);
+  for (const r of releases) {
+    if (!(r.release_date > today)) continue;
+    const had = !!known.get(r.collection_id)?.early_out;
+    if (r.release_date > last) { if (had) r.early_out = 0; continue; }
+    try {
+      const out = await fetchPlayableNow(r.collection_id, r.track_count);
+      if (out || had) r.early_out = out ? 1 : 0;
+    } catch {}
+  }
+}
 function parseRelease(x, followed, artistId, followedNames = []) {
   const cid = parseInt(x.collectionId, 10), name = String(x.collectionName ?? '').trim();
   if (!cid || !name) return null;
@@ -407,6 +438,7 @@ async function checkArtist(artist, followedNames, limit = FULL_LIMIT) {
   const data = await lookupArtist(artist.artist_id, limit, followedNames);
   if (!data) throw new Error('Artist was not returned by Apple Music');
   const existing = await DB.artistReleases(artist.artist_id);
+  await markEarlyOut(data.releases, new Map(existing.map(r => [r.collection_id, r])));
   const known = new Set(existing.map(r => r.collection_id)), seen = {};
   for (const r of existing) {
     const d = Classify.parseDate(r.release_date);
@@ -533,6 +565,7 @@ async function follow(id) {
   const data = await lookupArtist(id);
   if (!data) throw new Error('Artist not found');
   await DB.addArtist({ artist_id: data.artist_id, name: data.name, url: data.url, genre: data.genre });
+  await markEarlyOut(data.releases);
   await DB.addReleases(data.artist_id, data.releases);  // seeded silently, no "New" flags
   return { followed: data.name, releases_stored: data.releases.length, skipped: data.skipped };
 }

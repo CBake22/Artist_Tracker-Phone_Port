@@ -1241,7 +1241,7 @@ function deriveFromReleases() {
   // Artists with only singles fall back to their newest own single. One pass, first (newest) wins.
   const albums = new Map(), singles = new Map(), todayStr = localDateString();
   for (const r of releases) {
-    if (!r.artwork_url || r.is_feature || r.release_date > todayStr) continue;
+    if (!r.artwork_url || r.is_feature || !isOut(r, todayStr)) continue;
     const target = r.category === 'album' || r.category === 'ep' ? albums : r.category === 'single' ? singles : null;
     if (!target) continue;
     for (const ownerId of releaseArtistIds(r)) { const id = Number(ownerId); if (!target.has(id)) target.set(id, r.artwork_url); }
@@ -1274,6 +1274,8 @@ function localDateString(date = new Date()) {
   const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, '0'), d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
+// A release is out when its date has come, or earlier when Apple already has every track playable (early_out, set by store.js). Its listed date does not change.
+function isOut(r, today = localDateString()) { return !(r.release_date > today) || !!r.early_out; }
 function cleanName(n) { return (n || '').replace(/\s-\s(single|ep)$/i, ''); }
 const LABEL = { live: 'Live', compilation: 'Compilation' };
 const typeOf = r => {
@@ -1492,12 +1494,12 @@ function showCheckProgress(p) {
 const trackedArtistCount = () => artistFilter === 'favorites'
   ? artists.filter(a => favoriteArtistIds.has(String(a.artist_id))).length : artists.length;
 function updateHeader(total) {
-  if (total == null) { const today = localDateString(); total = visible().filter(r => !(r.release_date > today)).length; }
+  if (total == null) { const today = localDateString(); total = visible().filter(r => isOut(r, today)).length; }
   const n = trackedArtistCount();
   $('#count').textContent = `${total.toLocaleString()} releases · ${n} ${artistFilter === 'favorites' ? 'favorite' : 'followed'} artist${n === 1 ? '' : 's'}`;
 }
 const upcomingList = () => { const today = localDateString();
-  return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today &&
+  return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today && !r.early_out &&
     formatOn.has(typeOf(r)) && (upcomingScope !== 'favorites' || isFavorite(r))); };
 function updateUpcomingBadge() { const n = upcomingList().length, b = $('#upCount'); b.textContent = n || ''; b.hidden = !n; }
 function titleLine(r) { const t = el('div', 'title'); t.append(el('span', 'title-text', splitTitle(r).title)); return t; }
@@ -1572,7 +1574,7 @@ function renderFeed() {
   const weekAgo = localDateString(weekAgoDate);
 
   // The tracker only shows releases that are already out; upcoming ones live in the Upcoming tab.
-  let list = visible().filter(r => !(r.release_date > today)), recentWeek = [];
+  let list = visible().filter(r => isOut(r, today)), recentWeek = [];
   if (selectedPeriod === 'recent') {
     // "Most Recent" starts with a "Past week" section (last 7 days up to today), then the months.
     recentWeek = list.filter(r => r.release_date >= weekAgo);
@@ -1649,7 +1651,7 @@ function showMoreFeed() {
   syncMonths(true);
 }
 
-const unseenReleases = () => { const today = localDateString(); return releases.filter(r => r.is_new && !(r.release_date > today) && formatOn.has(typeOf(r))); };
+const unseenReleases = () => { const today = localDateString(); return releases.filter(r => r.is_new && isOut(r, today) && formatOn.has(typeOf(r))); };
 function updateNew() {
   const n = unseenReleases().length, badge = $('#newCount');
   badge.textContent = n > 99 ? '99+' : (n || ''); badge.hidden = !n;
@@ -2218,8 +2220,8 @@ function renderProfile(artist) {
 
   const today = localDateString();
   const mine = releases.filter(r => releaseArtistIds(r).some(ownerId => Number(ownerId) === id));
-  const out = mine.filter(r => !(r.release_date > today));
-  const upcoming = mine.filter(r => r.release_date > today).sort((a, b) => a.release_date.localeCompare(b.release_date));
+  const out = mine.filter(r => isOut(r, today));
+  const upcoming = mine.filter(r => !isOut(r, today)).sort((a, b) => a.release_date.localeCompare(b.release_date));
   const dated = out.filter(r => isoDate(r.release_date));
 
   // ---- header: artwork from their latest release, name, favorite star, Apple Music link

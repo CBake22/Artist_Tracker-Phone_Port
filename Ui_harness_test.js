@@ -163,4 +163,17 @@ Classify.splitCredits = (...a) => { spy.n++; return origSplit(...a); };
     assert.deepStrictEqual(got, expected);
   }
   console.log('T9 settleOrder matches the old sort (300 random lists) ok');
+
+  // ---- T10: a release flagged early_out (every track playable before its listed date) moves from Upcoming to Releases and keeps its date
+  run("selectTab('tracker'); artistFilter = 'all'; renderAll();");
+  const cnt = () => Number(String(sel('#count').textContent).split(' ')[0].replace(/,/g, ''));
+  const c0 = cnt(), u0 = Number(sel('#upCount').textContent);
+  const flagged = run("(() => { const r = releases.find(r => r.release_date > localDateString() && !r.early_out); r.early_out = 1; renderAll(); return { date: r.release_date, id: r.collection_id }; })()");
+  assert.strictEqual(cnt(), c0 + 1, 'the header counts the early release');
+  assert.strictEqual(Number(sel('#upCount').textContent), u0 - 1, 'it leaves the Upcoming badge');
+  assert.strictEqual(run('upcomingList().some(r => r.early_out)'), false, 'it is not in the Upcoming list');
+  assert.strictEqual(run('releases.find(r => r.collection_id === ' + flagged.id + ').release_date'), flagged.date, 'its listed date is unchanged');
+  run('releases.find(r => r.collection_id === ' + flagged.id + ').early_out = 0; renderAll();');
+  assert.strictEqual(cnt(), c0); assert.strictEqual(Number(sel('#upCount').textContent), u0);
+  console.log('T10 early-out release moves to Releases ok');
 })().then(() => console.log('ALL OK'), e => { process.stderr.write('FAIL ' + (e && e.stack || e) + '\n'); process.exitCode = 1; });

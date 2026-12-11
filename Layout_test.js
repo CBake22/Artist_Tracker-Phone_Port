@@ -275,6 +275,37 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Early out: a release dated in the coming week that is already fully playable shows in Releases (under Today, New if unseen) with Apple's listed date
+  if (want('early')) {
+    const ok = makeCheck('early out');
+    const { context, page } = await openLayout(browser, 'default', 390);
+    const look = () => page.evaluate(() => { const w = [...document.querySelectorAll('#feed .swipe')].find(w => w.textContent.includes('Up Soon'));
+      let head = ''; if (w) { let e = w.previousElementSibling; while (e && !e.classList.contains('month')) e = e.previousElementSibling; head = e ? e.textContent : ''; }
+      return { inFeed: !!w, dnum: w ? w.querySelector('.dnum').textContent : '', head, isNew: !!(w && w.querySelector('.badge.new')), upcoming: upcomingList().length, newBadge: document.querySelector('#newCount').textContent }; });
+    let v = await look();
+    ok(!v.inFeed && v.upcoming === 1 && v.newBadge === '3', `Up Soon should start in Upcoming: ${JSON.stringify(v)}`);
+    await page.evaluate(() => new Promise(done => { const q = indexedDB.open('release-tracker', 3); q.onsuccess = () => { const t = q.result.transaction('releases', 'readwrite'), st = t.objectStore('releases'), g = st.get(17);
+      g.onsuccess = () => { const row = g.result; row.early_out = 1; row.detected = 1; st.put(row); }; t.oncomplete = () => done(); }; }));
+    await page.evaluate(() => load()); await page.waitForTimeout(300);
+    v = await look();
+    ok(v.inFeed, 'the early release is not in Releases');
+    ok(v.dnum === String(parseInt(ymd(5).slice(8, 10), 10)), `the card should keep Apple's listed day (${ymd(5)}), but shows ${v.dnum}`);
+    ok(v.head === 'Today', `it should sit under Today, not "${v.head}"`);
+    ok(v.isNew && v.newBadge === '4', `an unseen early release should be New (badge ${v.newBadge}, pill ${v.isNew})`);
+    ok(v.upcoming === 0, 'it is still in the Upcoming list');
+    await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+    v = await look();
+    ok(v.inFeed && v.upcoming === 0, 'the early release was not remembered after a reload');
+    await context.close();
+    process.stdout.write('.');
+  }
+  if (process.env.ONLY === 'early') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   for (const style of process.env.ONLY ? [] : STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
     const label = `${style} ${layout}@${width}px`;
     const { context, page } = await openLayout(browser, layout, width, { style });
