@@ -675,6 +675,7 @@ details.menu-row>summary::-webkit-details-marker{display:none}
 details.menu-row>summary::after{content:"";flex:none;width:.55rem;height:.55rem;margin:-.2rem .3rem 0 .4rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .25s ease}
 details.menu-row[open]>summary::after{transform:rotate(-135deg);margin-top:.2rem}
 details.menu-row[open]>summary{margin-bottom:.1rem}
+.menu-meta{margin-left:auto;color:var(--muted);font-size:.78rem;font-weight:500;text-align:right}   /* a short note at the right of a Menu row's title, e.g. the last backup date */
 /* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
 @media (prefers-reduced-transparency:reduce){
   .glow-art,.glow-spots{display:none!important}
@@ -1029,7 +1030,8 @@ html.sheet-open{overflow:hidden}
         <h2 id="mhBackups">Backups</h2>
         <div class="menu-card">
           <details class="menu-row" data-menu="export">
-            <summary><h3>Export</h3></summary><p class="panel-sub">Save your followed artists, favorites and releases to a file.</p>
+            <summary><h3>Export</h3><span class="menu-meta" id="lastBackup"></span></summary><p class="panel-sub">Save your followed artists, favorites and releases to a file.</p>
+            <p class="panel-sub" id="lastBackupFull"></p>
             <div class="artist-tools"><button class="btn" id="exportBtn" type="button">Export backup</button></div>
           </details>
           <details class="menu-row" data-menu="restore">
@@ -1947,6 +1949,7 @@ function selectTab(which) {
     const sub = $(id), on = view === which;
     sub.classList.toggle('active', on); sub.setAttribute('aria-selected', String(on));
   }
+  if (which === 'menu') refreshLastBackup();   // ("3 days ago" moves on while the app stays open)
   if (which !== 'profile') { currentTab = lastTab = which; if (MUSIC_VIEWS.has(which)) lastMusic = which; document.title = 'Release Tracker'; }
   activeView = which;
   flushDirty();
@@ -3103,6 +3106,18 @@ function renderIconPicks(current) {
   }
 }
 renderIconPicks(savedIcon()); applyAppIcon(savedIcon());
+// Last backup: when Export last finished on this device (meta 'last_export'). Shown beside the Export row, so it is visible with the row closed, and in full inside it.
+async function refreshLastBackup() {
+  const short = $('#lastBackup'), full = $('#lastBackupFull'); if (!short || !full) return;
+  let t = 0; try { t = Number(await DB.getMeta('last_export') || 0); } catch {}
+  if (!t || !Number.isFinite(t)) { short.textContent = 'No backup yet'; full.textContent = 'You have not exported a backup from this device yet.'; return; }
+  const d = new Date(t), now = new Date();
+  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const rel = days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
+  short.textContent = 'Last backup: ' + d.toLocaleDateString('en-US', d.getFullYear() === now.getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+  full.textContent = 'Last exported ' + d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + ' at ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' (' + rel + ').';
+}
+refreshLastBackup();
 $('#exportBtn').addEventListener('click', async () => {
   try {
     const db = await DB.exportData();
@@ -3111,6 +3126,8 @@ $('#exportBtn').addEventListener('click', async () => {
     const file = new File([JSON.stringify(data, null, 2)], `artist-tracker-backup-${localDateString()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+    try { await DB.setMeta('last_export', Date.now()); } catch {}   // only reached when the share sheet or download went through (a cancelled share throws first)
+    refreshLastBackup();
     status(`Exported ${db.artists.length} artists and ${db.releases.length} releases.`);
   } catch (e) { if (e.name !== 'AbortError') status('Export failed: ' + e.message, true); }
 });

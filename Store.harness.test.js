@@ -210,6 +210,13 @@ const src = fs.readFileSync('classify.js','utf8') + '\n' + store + `
   assert.strictEqual(eflag(1001), 1, 'following an artist applies the rule too');
   console.log('early-out on follow ok');
 
+  // ---- restoring a backup must not overwrite when this device last exported
+  reset(); setM('last_export', 111);
+  await DB.restoreData({ artists: [], releases: [], meta: [{ key: 'last_export', value: '5' }, { key: 'custom_key', value: 'x' }] });
+  assert.strictEqual(S.meta.m.get('last_export').value, '111', 'a restore keeps the last export time of this device');
+  assert.strictEqual(S.meta.m.get('custom_key').value, 'x');
+  console.log('last_export survives a restore ok');
+
   // ---- end-to-end checkReleases with a stubbed network
   S.releases.m.clear(); S.meta.m.clear();
   const calls = [];

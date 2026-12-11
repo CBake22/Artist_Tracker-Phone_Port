@@ -417,6 +417,49 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Last backup date in the Menu (Backups > Export): "No backup yet" until an export finishes, then the date; kept after a reload
+  if (want('backup')) {
+    const ok = makeCheck('last backup');
+    const { context, page } = await openLayout(browser, 'default', 390, { height: 900 });
+    await page.evaluate("goTab('menu')"); await page.waitForTimeout(300);
+    const read = () => page.evaluate(() => ({ short: document.querySelector('#lastBackup').textContent, full: document.querySelector('#lastBackupFull').textContent,
+      meta: null, vis: (() => { const r = document.querySelector('#lastBackup').getBoundingClientRect(), s = document.querySelector('[data-menu=export] summary').getBoundingClientRect(); return { inside: r.left >= s.left && r.right <= s.right + 0.5, w: r.width, h: r.height, sameLine: Math.abs((r.top + r.bottom) / 2 - (s.top + s.bottom) / 2) < 12 }; })() }));
+    let v = await read();
+    ok(v.short === 'No backup yet' && /not exported/.test(v.full), `before any export it should say so (${JSON.stringify(v.short)})`);
+    ok(v.vis.inside && v.vis.sameLine && v.vis.h < 30, `the note does not sit on the Export row's line (${JSON.stringify(v.vis)})`);
+    await page.evaluate(() => { document.querySelector('[data-menu=export]').open = false; });   // the date shows with the row closed too
+    ok(await page.evaluate(() => document.querySelector('#lastBackup').getBoundingClientRect().width) > 40, 'the backup note is hidden when the Export row is closed');
+    await page.evaluate(() => { document.querySelector('[data-menu=export]').open = true; });
+    const dl = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+    await page.click('#exportBtn'); const d = await dl; await page.waitForTimeout(400);
+    v = await read();
+    const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    ok(v.short === 'Last backup: ' + today, `after an export the date should be today (${today}), but it says "${v.short}"`);
+    ok(/\(today\)\./.test(v.full), `the full line should say today (${v.full})`);
+    ok(await page.evaluate(async () => Number(await DB.getMeta('last_export')) > Date.now() - 60000), 'the export time was not saved');
+    await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6); await page.evaluate("goTab('menu')"); await page.waitForTimeout(300);
+    ok((await read()).short === 'Last backup: ' + today, 'the last backup date was not remembered after a reload');
+    // older dates: yesterday and last year
+    for (const [ago, rx, label] of [[1, /\(yesterday\)\./, 'yesterday'], [3, /\(3 days ago\)\./, '3 days ago']]) {
+      await page.evaluate(async n => { const t = new Date(); t.setDate(t.getDate() - n); await DB.setMeta('last_export', t.getTime()); await refreshLastBackup(); }, ago);
+      ok(rx.test((await read()).full), `a backup ${label} should be described that way (${(await read()).full})`);
+    }
+    await page.evaluate(async () => { await DB.setMeta('last_export', new Date(2024, 4, 3, 15, 30).getTime()); await refreshLastBackup(); });
+    ok((await read()).short === 'Last backup: May 3, 2024', `an older year should show the year (${(await read()).short})`);
+    // restoring a backup leaves it alone
+    await page.evaluate(async () => { await DB.restoreData({ artists: [], releases: [], meta: [{ key: 'last_export', value: '5' }] }); await refreshLastBackup(); });
+    ok((await read()).short === 'Last backup: May 3, 2024', 'a restore changed the last backup date');
+    if (process.env.SHOTS) await page.screenshot({ path: 'backup.png', clip: { x: 0, y: 0, width: 390, height: 900 } });
+    await context.close();
+    process.stdout.write('.');
+  }
+  if (process.env.ONLY === 'backup') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   for (const style of process.env.ONLY ? [] : STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
     const label = `${style} ${layout}@${width}px`;
     const { context, page } = await openLayout(browser, layout, width, { style });
