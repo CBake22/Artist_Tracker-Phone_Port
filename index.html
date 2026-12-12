@@ -910,7 +910,7 @@ html.sheet-open{overflow:hidden}
 
   <section id="artistsPanel" class="tab-panel" role="tabpanel" aria-labelledby="artistsTab" hidden>
     <div class="artist-menu-grid">
-      <section class="artist-search"><h2>Find an artist</h2><p class="panel-sub">Search Apple Music and add artists to your tracker.</p>
+      <section class="artist-search"><h2>Find an artist</h2><p class="panel-sub">Start typing to search Apple Music and add artists to your tracker.</p>
         <form id="searchForm"><input type="search" id="q" placeholder="Search artist name" aria-label="Search artist name" required><button class="btn primary" type="submit">Search</button></form>
         <ul id="results" class="artist-list"></ul>
       </section>
@@ -2709,28 +2709,56 @@ $('#yearSelect').addEventListener('change', e => {
   shown = 40;
   renderFeed();
 });
-let searchSeq = 0;
+let searchSeq = 0, searchTimer = 0;
+const SEARCH_DEBOUNCE_MS = 400, SEARCH_MIN_CHARS = 2, searchCache = new Map();   // query -> results, so backspacing or retyping costs no request
 function clearSearchResults() {
+  clearTimeout(searchTimer); searchTimer = 0;
   searchSeq++;                 // ignore any search still in flight
   lastResults = [];
   renderResults();
   status('');
 }
-$('#searchForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const q = $('#q').value.trim(); if (!q) { clearSearchResults(); return; }
-  const seq = ++searchSeq;
+// Artists you already follow that match what is typed: shown at once (as "Following") while Apple Music is still being asked.
+function localMatches(q) {
+  const f = fold(q);
+  return artists.filter(a => (a._fold ??= fold(a.name)).includes(f)).slice(0, 10)
+    .map(a => ({ artist_id: a.artist_id, name: a.name, url: a.url, genre: a.genre || '' }));
+}
+async function runSearch(q) {
+  clearTimeout(searchTimer); searchTimer = 0;
+  const seq = ++searchSeq, key = fold(q).trim();
+  const show = found => {
+    lastResults = found; renderResults(); hydrateResultArt(found, seq);
+    status(found.length ? '' : `No artists found for \u201c${q}\u201d.`);
+  };
+  if (searchCache.has(key)) { show(searchCache.get(key)); return; }
+  const slow = setTimeout(() => { if (seq === searchSeq) status('Searching\u2026'); }, 500);   // only if it takes a while
   try {
     const found = await api('/search?q=' + encodeURIComponent(q));
-    if (seq !== searchSeq) return;   // box was cleared or a newer search started
-    lastResults = found;
-    renderResults();
-    hydrateResultArt(found, seq);
-    status(lastResults.length ? '' : `No artists found for “${q}”.`);
+    if (searchCache.size >= 30) searchCache.delete(searchCache.keys().next().value);
+    searchCache.set(key, found);
+    if (seq !== searchSeq) return;   // typed on, cleared, or a newer search started
+    show(found);
   } catch (err) { if (seq === searchSeq) status('Search failed: ' + err.message, true); }
+  finally { clearTimeout(slow); }
+}
+// Pressing Search or Enter still searches at once.
+$('#searchForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = $('#q').value.trim(); if (!q) { clearSearchResults(); return; }
+  runSearch(q);
 });
-// Emptying the box (typing, the clear "x", or Escape) removes the results.
-$('#q').addEventListener('input', e => { if (!e.target.value.trim()) clearSearchResults(); });
+// Search as you type: matches among your followed artists show immediately; Apple Music is asked once you pause (and from 2 characters on).
+$('#q').addEventListener('input', e => {
+  const q = e.target.value.trim();
+  clearTimeout(searchTimer); searchTimer = 0;
+  if (!q) { clearSearchResults(); return; }
+  searchSeq++;                       // an older lookup still in flight is out of date now
+  lastResults = localMatches(q); renderResults(); status('');
+  if (q.length < SEARCH_MIN_CHARS) return;
+  if (searchCache.has(fold(q).trim())) runSearch(q);
+  else searchTimer = setTimeout(() => runSearch(q), SEARCH_DEBOUNCE_MS);
+});
 $('#q').addEventListener('keydown', e => {
   if (e.key === 'Escape' && e.target.value) { e.target.value = ''; clearSearchResults(); }
 });
