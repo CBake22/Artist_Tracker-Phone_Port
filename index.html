@@ -184,8 +184,8 @@ a.hist-title:hover{color:var(--accent)}
  .panel-heading{align-items:flex-start}
 }
 /* ---- Release feed and Upcoming list ---- */
-#feed,#upcomingFeed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1rem;row-gap:.55rem;align-items:stretch}
-#feed .month,#upcomingFeed .month,#feed .empty,#upcomingFeed .empty{grid-column:1/-1}
+#feed,#upcomingFeed,#otdFeed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1rem;row-gap:.55rem;align-items:stretch}
+#feed .month,#upcomingFeed .month,#otdFeed .month,#feed .empty,#upcomingFeed .empty,#otdFeed .empty{grid-column:1/-1}
 .tab.active{border-bottom-color:transparent;border-top-color:var(--accent);color:var(--accent)}
 .month{color:var(--muted);position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);margin:1rem 0 0;padding:.55rem 0 .3rem}
 .row-link{position:absolute;inset:0;z-index:0}
@@ -208,7 +208,7 @@ a.hist-title:hover{color:var(--accent)}
 .flags{display:flex;align-items:center;justify-content:center;flex:none;gap:var(--flag-gap);min-height:var(--flag-h)}
 /* Default: the date column is as tall as the artwork. Flags (star, New) on top, centered over the date number;
    the date number and weekday in the middle; the type pill at the bottom, centered under the weekday. */
-:root:not([data-layout]) :is(#feed,#upcomingFeed) .row .day{display:flex;flex-direction:column;align-items:center;width:3.65rem;height:var(--dart);text-align:center}
+:root:not([data-layout]) :is(#feed,#upcomingFeed,#otdFeed) .row .day{display:flex;flex-direction:column;align-items:center;width:3.65rem;height:var(--dart);text-align:center}
 :root:not([data-layout]) .row .day .flags{min-height:var(--flag-h)}   /* the row is reserved even with no flag, so the date never moves up */
 :root:not([data-layout]) .row .day .slot:empty{display:none}
 :root:not([data-layout]) .row .day .dnum{margin-top:auto}
@@ -266,24 +266,24 @@ a.hist-title:hover{color:var(--accent)}
 #filterPanel[hidden]{display:none}
 .filters input,.format-chips input{accent-color:var(--accent);width:17px;height:17px;margin:0}
 /* ---- Release cards (shared by the feed and Upcoming) ---- */
-#feed .month,#upcomingFeed .month{
+#feed .month,#upcomingFeed .month,#otdFeed .month{
   font-size:.95rem;font-weight:750;letter-spacing:-.015em;margin:1.15rem 0 .2rem;padding:.35rem 0;background:var(--bg);
 }
-#feed .row,#upcomingFeed .row{
+#feed .row,#upcomingFeed .row,#otdFeed .row{
   --dart:92px;display:grid;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.85rem;align-items:center;min-width:0;padding:.85rem;
   contain-intrinsic-size:auto calc(var(--dart) + 1.7rem + 2px);   /* artwork + padding + border = the real card height */
   background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
   transition:border-color .15s,transform .15s;
 }
-#feed .row:active,#upcomingFeed .row:active{transform:scale(.99);border-color:var(--accent)}
-#feed .day,#upcomingFeed .day{font-size:1.7rem;text-align:center;color:var(--muted);font-weight:750}
-#feed .day small,#upcomingFeed .day small{font-size:.58rem;letter-spacing:.06em}
-#feed .art,#upcomingFeed .art{width:var(--dart);height:var(--dart);border-radius:10px;box-shadow:0 2px 7px rgba(0,0,0,.12)}
-#feed .title,#upcomingFeed .title{font-size:.94rem;line-height:1.3;margin-bottom:.28rem}
-#feed .meta,#upcomingFeed .meta{font-size:.77rem;line-height:1.45;overflow-wrap:anywhere}
-#feed .row-link,#upcomingFeed .row-link{border-radius:14px}
-#feed .empty,#upcomingFeed .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:1.2rem}
-#feed>.btn,#upcomingFeed>.btn{grid-column:1/-1;justify-self:start;margin:.5rem 0 1rem;min-height:44px}
+#feed .row:active,#upcomingFeed .row:active,#otdFeed .row:active{transform:scale(.99);border-color:var(--accent)}
+#feed .day,#upcomingFeed .day,#otdFeed .day{font-size:1.7rem;text-align:center;color:var(--muted);font-weight:750}
+#feed .day small,#upcomingFeed .day small,#otdFeed .day small{font-size:.58rem;letter-spacing:.06em}
+#feed .art,#upcomingFeed .art,#otdFeed .art{width:var(--dart);height:var(--dart);border-radius:10px;box-shadow:0 2px 7px rgba(0,0,0,.12)}
+#feed .title,#upcomingFeed .title,#otdFeed .title{font-size:.94rem;line-height:1.3;margin-bottom:.28rem}
+#feed .meta,#upcomingFeed .meta,#otdFeed .meta{font-size:.77rem;line-height:1.45;overflow-wrap:anywhere}
+#feed .row-link,#upcomingFeed .row-link,#otdFeed .row-link{border-radius:14px}
+#feed .empty,#upcomingFeed .empty,#otdFeed .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:1.2rem}
+#feed>.btn,#upcomingFeed>.btn,#otdFeed>.btn{grid-column:1/-1;justify-self:start;margin:.5rem 0 1rem;min-height:44px}
 .artist-search,.artist-library,.menu-card,.profile-section{
   background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;box-shadow:var(--shadow);
 }
@@ -321,8 +321,8 @@ body.profile-open header{margin-bottom:.7rem}
 .back-btn{margin:0 0 .35rem}
 @media (max-width:700px){
  .artist-menu-grid{grid-template-columns:minmax(0,1fr);gap:.8rem}
- #feed,#upcomingFeed{grid-template-columns:minmax(0,1fr);row-gap:.45rem}
- #feed .row,#upcomingFeed .row{--dart:88px;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.8rem;padding:.75rem;contain-intrinsic-size:auto calc(var(--dart) + 1.5rem + 2px)}
+ #feed,#upcomingFeed,#otdFeed{grid-template-columns:minmax(0,1fr);row-gap:.45rem}
+ #feed .row,#upcomingFeed .row,#otdFeed .row{--dart:88px;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.8rem;padding:.75rem;contain-intrinsic-size:auto calc(var(--dart) + 1.5rem + 2px)}
  .period-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
  .period-field{min-width:0}
  .profile-head{grid-template-columns:84px minmax(0,1fr);gap:.8rem;padding:.8rem;margin:.35rem 0 .9rem}
@@ -339,7 +339,7 @@ body.profile-open header{margin-bottom:.7rem}
  header{gap:.5rem}
  h1{font-size:1.55rem}
  #checkBtn{padding:.55rem .7rem;font-size:.85rem}
- #feed .row,#upcomingFeed .row{--dart:84px;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.65rem;padding:.65rem;contain-intrinsic-size:auto calc(var(--dart) + 1.3rem + 2px)}
+ #feed .row,#upcomingFeed .row,#otdFeed .row{--dart:84px;grid-template-columns:3.65rem var(--dart) minmax(0,1fr);gap:.65rem;padding:.65rem;contain-intrinsic-size:auto calc(var(--dart) + 1.3rem + 2px)}
  .disco-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (prefers-reduced-motion:reduce){
@@ -405,38 +405,38 @@ input::placeholder{color:var(--muted);opacity:1}
 .layout-picks.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:17.5rem}
 .layout-pick svg{width:56px;height:40px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* ---- Release layouts (Menu > Release format > Layout). Default is the card list defined above. ---- */
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed){row-gap:.3rem}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .month{margin-top:.8rem}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .row{grid-template-columns:2.1rem 46px minmax(0,1fr) 3.65rem;gap:.6rem;padding:.4rem .65rem;border-radius:10px;box-shadow:none;contain-intrinsic-size:auto 61px}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .row-link{border-radius:10px}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .day{font-size:1.2rem}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .day small{font-size:.5rem;margin-top:.1rem}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .art{width:46px;height:46px;border-radius:7px;box-shadow:none}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .art.ph{font-size:1.15rem}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .title{font-size:.86rem;line-height:1.25;margin-bottom:.05rem}
-:root[data-layout="condensed"] :is(#feed,#upcomingFeed) .meta{font-size:.72rem;line-height:1.35}
-:root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.7rem;row-gap:.7rem}
-@media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 92px)}   /* phones: two columns, square artwork + about 92px of the strip, text and padding */
-:root[data-layout="grid"] #upcomingFeed .row{contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 110px)}   /* Upcoming adds the countdown line */
-@media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{contain-intrinsic-size:auto 310px}:root[data-layout="grid"] #upcomingFeed .row{contain-intrinsic-size:auto 336px}}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed){row-gap:.3rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .month{margin-top:.8rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .row{grid-template-columns:2.1rem 46px minmax(0,1fr) 3.65rem;gap:.6rem;padding:.4rem .65rem;border-radius:10px;box-shadow:none;contain-intrinsic-size:auto 61px}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .row-link{border-radius:10px}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .day{font-size:1.2rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .day small{font-size:.5rem;margin-top:.1rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .art{width:46px;height:46px;border-radius:7px;box-shadow:none}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .art.ph{font-size:1.15rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .title{font-size:.86rem;line-height:1.25;margin-bottom:.05rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .meta{font-size:.72rem;line-height:1.35}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.7rem;row-gap:.7rem}
+@media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed){grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:.6rem;padding:.55rem .55rem .7rem;contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 92px)}   /* phones: two columns, square artwork + about 92px of the strip, text and padding */
+:root[data-layout="grid"] #upcomingFeed .row,:root[data-layout="grid"] #otdFeed .row{contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 110px)}   /* Upcoming adds the countdown line */
+@media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{contain-intrinsic-size:auto 310px}:root[data-layout="grid"] #upcomingFeed .row,:root[data-layout="grid"] #otdFeed .row{contain-intrinsic-size:auto 336px}}
 /* Phones, two cards per row: a little less padding and gutter so date, type and both flags fit on one line from about 360px up. */
 /* Upcoming cards carry a countdown line, which makes a Condensed card about 5px taller than one on Releases. */
-:root[data-layout="condensed"] #upcomingFeed .row{contain-intrinsic-size:auto 66px}
+:root[data-layout="condensed"] #upcomingFeed .row,:root[data-layout="condensed"] #otdFeed .row{contain-intrinsic-size:auto 66px}
 /* Narrow phones (about 357px and below): the type pill, star and NEW pill are drawn smaller so date, type and flags still fit one line. */
 @media (max-width:357px){
-  :root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{--type-w:3rem;--flag-h:1rem;--flag-gap:.2rem}
+  :root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{--type-w:3rem;--flag-h:1rem;--flag-gap:.2rem}
   :root[data-layout="grid"] .strip .pill{height:1.25rem;font-size:.62rem}
   :root[data-layout="grid"] .flags .badge.new{font-size:.55rem;letter-spacing:.02em}
   :root[data-layout="grid"] .strip .day{min-width:1.4rem}
 }
-@media (max-width:700px){:root[data-layout="grid"] :is(#feed,#upcomingFeed){column-gap:.5rem}:root[data-layout="grid"] :is(#feed,#upcomingFeed) .row{padding:.4rem .4rem .55rem}}   /* wide screens: 3-5 columns measure 295-320px */
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .art{width:100%;height:auto;aspect-ratio:1;border-radius:10px}
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .art.ph{font-size:3.2rem}
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .upcoming .day{color:var(--accent)}
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .day small{font-size:.5rem;margin-top:.15rem}
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .title{font-size:.88rem}
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .meta{font-size:.72rem}
+@media (max-width:700px){:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed){column-gap:.5rem}:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{padding:.4rem .4rem .55rem}}   /* wide screens: 3-5 columns measure 295-320px */
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .art{width:100%;height:auto;aspect-ratio:1;border-radius:10px}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .art.ph{font-size:3.2rem}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .upcoming .day{color:var(--accent)}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .day small{font-size:.5rem;margin-top:.15rem}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .title{font-size:.88rem}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .meta{font-size:.72rem}
 /* ---- Artist layout (Menu > Artists > Layout). Default is the list defined above; Grid shows three artists per row. ---- */
 :root[data-artist-layout="grid"] #following{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:.6rem;row-gap:.6rem}
 /* Favorite and Remove are not shown in the grid; they live on each artist's own page. */
@@ -472,9 +472,9 @@ input::placeholder{color:var(--muted);opacity:1}
 .swipe.swiping .row{will-change:transform}
 .menu-row .panel-sub:last-child{margin-bottom:0}
 /* Grid: a strip above the artwork holds the date, the type and the flags. */
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .strip{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem;min-width:0}   /* one row; only a card too narrow for all four items wraps the flags below */
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .strip .day{flex:none;min-width:1.5rem;font-size:1.15rem;line-height:1;text-align:left;color:var(--ink)}   /* fixed width: the type label starts at the same x whatever the date */
-:root[data-layout="grid"] :is(#feed,#upcomingFeed) .upcoming .strip .day{color:var(--accent)}
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .strip{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem;min-width:0}   /* one row; only a card too narrow for all four items wraps the flags below */
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .strip .day{flex:none;min-width:1.5rem;font-size:1.15rem;line-height:1;text-align:left;color:var(--ink)}   /* fixed width: the type label starts at the same x whatever the date */
+:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .upcoming .strip .day{color:var(--accent)}
 :root[data-layout="grid"] .strip .pill{flex:none;margin:0}
 :root[data-layout="grid"] .strip .flags{margin-left:0;min-height:0}
 :root[data-layout="grid"] .strip .slot:empty{display:none}   /* an empty flag cell takes no room, so the row stays tight */
@@ -484,6 +484,14 @@ input::placeholder{color:var(--muted);opacity:1}
 .progress[hidden]{display:none}
 .progress-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
 .progress-bar span{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit;transition:width .25s}
+/* A small pill rides along the leading edge of the bar and shows the percentage. It is placed with left = progress and a matching -progress% shift of its own width,
+   so it starts flush with the left end and finishes flush with the right end instead of hanging over either side. */
+.progress-track{position:relative;display:flex;align-items:center;height:1.3rem}
+.progress-track .progress-bar{flex:1}
+.progress-pill{position:absolute;top:50%;left:0;transform:translate(0,-50%);height:1.15rem;min-width:2.1rem;padding:0 .45rem;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:.65rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none;
+  box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent);transition:left .25s,transform .25s}
+:root[data-style="glass"] .progress-pill{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent)}
 .progress-text{margin:.35rem 0 0;font-size:.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ---- First-run onboarding ---- */
 .onboarding{
@@ -526,7 +534,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .tab svg{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
 .tab.active svg{transform:translateY(-2px) scale(1.12)}
 .subtab{transition:color .2s,border-color .2s}
-#feed .row,#upcomingFeed .row{transition:border-color .15s,transform .35s cubic-bezier(.34,1.56,.64,1)}   /* springy press */
+#feed .row,#upcomingFeed .row,#otdFeed .row{transition:border-color .15s,transform .35s cubic-bezier(.34,1.56,.64,1)}   /* springy press */
 
 /* ---- Glass style (Menu > Appearance > Style). Blur is limited to the few big surfaces; release cards are only tinted,
    because blurring dozens of cards makes scrolling stutter. ---- */
@@ -545,18 +553,18 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"] .tabs,:root[data-style="glass"] .toast,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,
 :root[data-style="glass"] .artist-search,:root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,
 :root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding,
-:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month,:root[data-style="glass"] #otdFeed .month{backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
 :root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,:root[data-style="glass"] .artist-library,
 :root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding{
   background:var(--glass);border-color:var(--edge-lo);box-shadow:var(--glass-shadow)}
 :root[data-style="glass"] .tabs{background:color-mix(in srgb,var(--card) var(--a-bar),transparent);border-top-color:var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-edge),0 -6px 24px rgba(20,32,58,.08)}
 :root[data-style="glass"] .toast{background:color-mix(in srgb,var(--ink) 80%,transparent)}
-:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{
+:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month,:root[data-style="glass"] #otdFeed .month{
   justify-self:start;background:color-mix(in srgb,var(--bg) var(--a-month),transparent);border-radius:12px;padding:.35rem .75rem}
-:root[data-style="glass"] #feed .row,:root[data-style="glass"] #upcomingFeed .row{
+:root[data-style="glass"] #feed .row,:root[data-style="glass"] #upcomingFeed .row,:root[data-style="glass"] #otdFeed .row{
   background:var(--glass);border-color:var(--edge-lo);box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
-:root[data-style="glass"][data-layout="condensed"] #feed .row,:root[data-style="glass"][data-layout="condensed"] #upcomingFeed .row{box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo)}
-:root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty{background:var(--glass);border-color:var(--glass-edge)}
+:root[data-style="glass"][data-layout="condensed"] #feed .row,:root[data-style="glass"][data-layout="condensed"] #upcomingFeed .row,:root[data-style="glass"][data-layout="condensed"] #otdFeed .row{box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo)}
+:root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty,:root[data-style="glass"] #otdFeed .empty{background:var(--glass);border-color:var(--glass-edge)}
 :root[data-style="glass"] input[type=search],:root[data-style="glass"] select,:root[data-style="glass"] #filterBtn,:root[data-style="glass"] .stat,
 :root[data-style="glass"] .disco-group summary,:root[data-style="glass"] .chip{background:color-mix(in srgb,var(--card) var(--a-chip),transparent)}
 /* Opaque status-bar strip (see detectSolidBar): the glow fades in below it instead of starting at the top edge. */
@@ -672,8 +680,8 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"][data-tabbar="floating"] .tab-pill{box-shadow:inset 1px 1px 0 var(--edge-hi),0 4px 16px color-mix(in srgb,var(--accent) 20%,transparent)}
 :root[data-style="glass"][data-tabbar="floating"] .tab-pill.drag{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 @keyframes sheen{from{background-position:130% 0}to{background-position:-30% 0}}
-/* A light streak crosses a button while it is pressed (:not(#n) outranks the glass button backgrounds, which would reset it). */
-:root[data-style="glass"] :is(.btn,.favorite-btn,.suggest-chip,.layout-pick,.icon-pick,.tab):not(#n):active{
+/* A light streak crosses a button while it is pressed (not the tab bars: they only get the color highlight) (:not(#n) outranks the glass button backgrounds, which would reset it). */
+:root[data-style="glass"] :is(.btn,.favorite-btn,.suggest-chip,.layout-pick,.icon-pick):not(#n):active{
   background-image:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);background-size:260% 100%;background-repeat:no-repeat;animation:sheen .55s ease-out}
 /* ---- Menu rows open and close (Menu > each row is a tab with a chevron) ---- */
 details.menu-row{padding:.15rem 0}
@@ -695,12 +703,12 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
   :root[data-style="glass"] body::before{display:none}
   :root[data-style="glass"] .tabs,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,
   :root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding,
-  :root[data-style="glass"] #feed .row,:root[data-style="glass"] #upcomingFeed .row,:root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty{background:var(--card)!important}
-  :root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{background:var(--bg)!important}
+  :root[data-style="glass"] #feed .row,:root[data-style="glass"] #upcomingFeed .row,:root[data-style="glass"] #otdFeed .row,:root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty,:root[data-style="glass"] #otdFeed .empty{background:var(--card)!important}
+  :root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month,:root[data-style="glass"] #otdFeed .month{background:var(--bg)!important}
   :root[data-style="glass"] .toast{background:var(--ink)!important}
   :root[data-style="glass"] .tabs,:root[data-style="glass"] .toast,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,
   :root[data-style="glass"] .artist-search,:root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,
-  :root[data-style="glass"] .onboarding,:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  :root[data-style="glass"] .onboarding,:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month,:root[data-style="glass"] #otdFeed .month{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .glow-art,.glow-spots{display:none!important}
@@ -711,8 +719,8 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
   :root[data-style="glass"] body::before{display:none}
   :root[data-style="glass"] .tabs,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,
   :root[data-style="glass"] .artist-library,:root[data-style="glass"] .profile-head,:root[data-style="glass"] .profile-section,:root[data-style="glass"] .onboarding,
-  :root[data-style="glass"] #feed .row,:root[data-style="glass"] #upcomingFeed .row,:root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty{background:var(--card)!important}
-  :root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month{background:var(--bg)!important}
+  :root[data-style="glass"] #feed .row,:root[data-style="glass"] #upcomingFeed .row,:root[data-style="glass"] #otdFeed .row,:root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty,:root[data-style="glass"] #otdFeed .empty{background:var(--card)!important}
+  :root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month,:root[data-style="glass"] #otdFeed .month{background:var(--bg)!important}
   :root[data-style="glass"] .toast{background:var(--ink)!important}
 }
 /* ---- Accent color, text size and density (Menu > Appearance). The accent has a light and a dark variant (computed in the script so white / dark
@@ -731,23 +739,23 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
 :root[data-text-size="small"]{font-size:93.75%}
 :root[data-text-size="large"]{font-size:112.5%}
 /* Compact density: tighter cards, gaps and month headings in the Default and Grid layouts (Condensed is already compact), and a tighter artist list. */
-:root[data-density="compact"]:not([data-layout="condensed"]) :is(#feed,#upcomingFeed){row-gap:.35rem}
-:root[data-density="compact"][data-layout="grid"] :is(#feed,#upcomingFeed){row-gap:.5rem;column-gap:.45rem}
-:root[data-density="compact"]:not([data-layout="condensed"]) :is(#feed,#upcomingFeed) .month{margin-top:.75rem;padding:.25rem 0}
-:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed) .row{--dart:80px;gap:.65rem;padding:.55rem .65rem;contain-intrinsic-size:auto calc(var(--dart) + 1.1rem + 2px)}
-:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed) .day{font-size:1.45rem}
-:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed) .day small{font-size:.52rem;margin-top:.1rem}
-:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed) .title{font-size:.88rem;margin-bottom:.15rem}
-:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed) .meta{font-size:.74rem}
-:root[data-density="compact"][data-layout="grid"] :is(#feed,#upcomingFeed) .row{gap:.4rem;padding:.4rem .4rem .5rem}
-:root[data-density="compact"][data-layout="grid"] :is(#feed,#upcomingFeed) .title{font-size:.84rem}
+:root[data-density="compact"]:not([data-layout="condensed"]) :is(#feed,#upcomingFeed,#otdFeed){row-gap:.35rem}
+:root[data-density="compact"][data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed){row-gap:.5rem;column-gap:.45rem}
+:root[data-density="compact"]:not([data-layout="condensed"]) :is(#feed,#upcomingFeed,#otdFeed) .month{margin-top:.75rem;padding:.25rem 0}
+:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed,#otdFeed) .row{--dart:80px;gap:.65rem;padding:.55rem .65rem;contain-intrinsic-size:auto calc(var(--dart) + 1.1rem + 2px)}
+:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed,#otdFeed) .day{font-size:1.45rem}
+:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed,#otdFeed) .day small{font-size:.52rem;margin-top:.1rem}
+:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed,#otdFeed) .title{font-size:.88rem;margin-bottom:.15rem}
+:root[data-density="compact"]:not([data-layout]) :is(#feed,#upcomingFeed,#otdFeed) .meta{font-size:.74rem}
+:root[data-density="compact"][data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{gap:.4rem;padding:.4rem .4rem .5rem}
+:root[data-density="compact"][data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .title{font-size:.84rem}
 /* Large text: in the Grid layout the date, type pill and flags are drawn a little smaller (the same sizes as on the narrowest phones) so they still sit on one line, and the off-screen placeholder matches the taller card. */
-:root[data-text-size="large"][data-layout="grid"] :is(#feed,#upcomingFeed) .row{--type-w:3rem;--flag-h:1rem;--flag-gap:.2rem}
+:root[data-text-size="large"][data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{--type-w:3rem;--flag-h:1rem;--flag-gap:.2rem}
 :root[data-text-size="large"][data-layout="grid"] .strip .pill{height:1.25rem;font-size:.62rem}
 :root[data-text-size="large"][data-layout="grid"] .flags .badge.new{font-size:.55rem;letter-spacing:.02em}
 @media (min-width:701px){
-  :root[data-text-size="large"][data-layout="grid"] :is(#feed,#upcomingFeed) .row{contain-intrinsic-size:auto 328px}
-  :root[data-text-size="large"][data-layout="grid"] #upcomingFeed .row{contain-intrinsic-size:auto 354px}
+  :root[data-text-size="large"][data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{contain-intrinsic-size:auto 328px}
+  :root[data-text-size="large"][data-layout="grid"] #upcomingFeed .row,:root[data-text-size="large"][data-layout="grid"] #otdFeed .row{contain-intrinsic-size:auto 354px}
 }
 :root[data-density="compact"] .artist-list li{padding-top:.35rem;padding-bottom:.35rem}
 :root[data-density="compact"]:not([data-artist-layout="grid"]) .artist-list .artist-avatar{flex-basis:40px;width:40px;height:40px}
@@ -871,7 +879,7 @@ html.sheet-open{overflow:hidden}
     </div>
   </header>
   <p class="status" id="status" role="status" aria-live="polite"></p>
-  <div class="progress" id="progress" hidden><div class="progress-bar" role="progressbar" aria-label="Release check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill"></span></div><p class="progress-text" id="progressText"></p></div>
+  <div class="progress" id="progress" hidden><div class="progress-track"><div class="progress-bar" role="progressbar" aria-label="Release check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill"></span></div><span class="progress-pill" id="progressPill" aria-hidden="true">0%</span></div><p class="progress-text" id="progressText"></p></div>
 
   <section id="trackerPanel" class="tab-panel" role="tabpanel" aria-labelledby="releasesSub">
     
@@ -901,6 +909,11 @@ html.sheet-open{overflow:hidden}
       <button class="btn filter-toggle" type="button" id="upcomingToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
     </div>
     <div id="upcomingFeed"></div>
+  </section>
+
+  <section id="otdPanel" class="tab-panel" role="tabpanel" aria-labelledby="otdSub" hidden>
+    <p class="panel-sub" id="otdSubtitle"></p>
+    <div id="otdFeed"></div>
   </section>
 
   <section id="profilePanel" class="tab-panel" role="tabpanel" aria-label="Artist profile" hidden>
@@ -1045,10 +1058,11 @@ html.sheet-open{overflow:hidden}
   <span class="tab-pill off" id="subPill" aria-hidden="true"></span>
   <button class="subtab active" id="releasesSub" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel">Releases<span class="cnt" id="subNewCount" hidden></span></button>
   <button class="subtab" id="upcomingSub" type="button" role="tab" aria-selected="false" aria-controls="upcomingPanel">Upcoming<span class="cnt" id="upCount" hidden></span></button>
+  <button class="subtab" id="otdSub" type="button" role="tab" aria-selected="false" aria-controls="otdPanel">On this day<span class="cnt" id="otdCount" hidden></span></button>
 </div>
 <nav class="tabs" aria-label="Main navigation" role="tablist">
   <span class="tab-pill off" id="tabPill" aria-hidden="true"></span>
-  <button class="tab active" id="musicTab" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel upcomingPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Music</span><span class="tbadge" id="newCount" hidden></span></button>
+  <button class="tab active" id="musicTab" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel upcomingPanel otdPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Music</span><span class="tbadge" id="newCount" hidden></span></button>
   <button class="tab" id="artistsTab" type="button" role="tab" aria-selected="false" aria-controls="artistsPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="tl">Artists</span></button>
   <button class="tab" id="menuTab" type="button" role="tab" aria-selected="false" aria-controls="menuPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="tl">Menu</span></button>
 </nav>
@@ -1503,6 +1517,7 @@ function showCheckProgress(p) {
   const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
   box.hidden = false;
   $('#progressFill').style.width = pct + '%';
+  const pill = $('#progressPill'); pill.textContent = pct + '%'; pill.style.left = pct + '%'; pill.style.transform = `translate(-${pct}%,-50%)`;
   box.querySelector('[role=progressbar]').setAttribute('aria-valuenow', String(pct));
   $('#progressText').textContent = `Checking ${Math.min(p.done + 1, p.total)} of ${p.total}${p.artist ? ' · ' + p.artist : ''}`;
   btn.textContent = `↻ ${p.done}/${p.total}`;
@@ -1564,10 +1579,11 @@ function swapRow(oldNode, r, opts) { harvestImgs(oldNode); let fresh; try { fres
 //   Default   date column (star and New above the date, type under the weekday, as tall as the artwork) | artwork | title, credits
 //   Condensed date column | artwork | title (star and New at its right end), credits with the type at the right end
 //   Grid      one tight row above the artwork (date, type, star and New side by side), then artwork, title, credits
-function releaseRow(r, { upcoming = false } = {}) {
-  const lay = layout, row = el('article', upcoming ? 'row upcoming' : 'row');
-  const fav = isFavorite(r), isNew = !upcoming && r.is_new, ids = r.group_ids || [r.collection_id];
-  const cells = flagCells(true, !upcoming);
+function releaseRow(r, { upcoming = false, otd = false } = {}) {
+  const plain = upcoming || otd;   // Upcoming and On this day rows carry no New flag and cannot be swiped
+  const lay = layout, row = el('article', upcoming ? 'row upcoming' : otd ? 'row otd' : 'row');
+  const fav = isFavorite(r), isNew = !plain && r.is_new, ids = r.group_ids || [r.collection_id];
+  const cells = flagCells(true, !plain);
   if (isNew) {
     const nb = el('button', 'badge new', 'New'); nb.type = 'button'; nb.title = 'Mark as seen';
     nb.setAttribute('aria-label', 'Mark ' + cleanName(r.name || '') + ' as seen');
@@ -1583,6 +1599,10 @@ function releaseRow(r, { upcoming = false } = {}) {
     const n = daysUntil(r.release_date), when = el('div', 'meta when');
     when.append(el('span', 'countdown', n === 1 ? 'Tomorrow' : `In ${n} days`)); info.append(when);
   }
+  if (otd) {   // how long ago, on its own line under the credits
+    const n = new Date().getFullYear() - Number(r.release_date.slice(0, 4)), when = el('div', 'meta when');
+    when.append(el('span', 'countdown', n <= 0 ? 'Today' : n === 1 ? '1 year ago' : `${n} years ago`)); info.append(when);
+  }
   if (lay === 'default') row.append(day, artTile(r), info);
   else if (lay === 'condensed') { const side = el('div', 'side'); side.append(cells.box, pill); row.append(day, artTile(r), info, side); }
   else { const strip = el('div', 'strip'); strip.append(day, pill); if (cells.count) strip.append(cells.box); row.append(strip, artTile(r), info); }
@@ -1590,7 +1610,7 @@ function releaseRow(r, { upcoming = false } = {}) {
   const open = el('button', 'row-link'); open.type = 'button'; open.setAttribute('aria-label', 'Show details for ' + cleanName(r.name || ''));
   open.onclick = () => openSheet(r);
   row.append(open);
-  if (upcoming) return row;
+  if (plain) return row;
   // Releases can be swiped: left clears the New flag, right sets it. The labels wait behind the row (see the swipe handlers).
   const wrap = el('div', 'swipe');
   wrap.dataset.new = isNew ? '1' : '0'; wrap.dataset.ids = ids.join(',');
@@ -1774,6 +1794,32 @@ function renderUpcomingNow() {
   appendUpcomingMore(feed);
   syncMonths(true);
 }
+// ---- On this day: releases that came out on today's month and day, in any year, newest year first.
+const otdList = () => { const t = localDateString(), md = t.slice(5);
+  return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date.slice(5) === md && isOut(r, t) && formatOn.has(typeOf(r))); };
+let otdDay = localDateString();
+function updateOtdBadge() { const n = otdList().length, b = $('#otdCount'); b.textContent = n || ''; b.hidden = !n; }
+function renderOtd() { return keepImgs($('#otdFeed'), renderOtdNow); }
+function renderOtdNow() {
+  const feed = $('#otdFeed'); feed.replaceChildren(); otdDay = localDateString();
+  const day = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  $('#otdSubtitle').textContent = `Releases from your followed artists that came out on ${day}, in any year.`;
+  const list = otdList().sort((a, b) => b.release_date.localeCompare(a.release_date) || isFavorite(b) - isFavorite(a) || a.name.localeCompare(b.name));
+  if (!list.length) {
+    feed.append(el('p', 'empty', artists.length ? `Nothing from your followed artists came out on ${day}.` : 'Follow some artists to see what came out on this day.'));
+    return;
+  }
+  const thisYear = new Date().getFullYear(); let year = null;
+  for (const r of list) {
+    const y = r.release_date.slice(0, 4);
+    if (y !== year) {
+      year = y; const n = thisYear - Number(y);
+      feed.append(el('h2', 'month', n <= 0 ? `Today \u00b7 ${y}` : `${y} \u00b7 ${n} year${n === 1 ? '' : 's'} ago`));
+    }
+    feed.append(releaseRow(r, { otd: true }));
+  }
+  syncMonths(true);
+}
 let upState = { list: [], month: null, ids: new Set(), more: null };
 function drawUpcomingRows(feed, batch, prev) {
   const st = upState; let n = 0;
@@ -1952,19 +1998,20 @@ function renderResultsNow() {
 const RENDER = {
   tracker: () => renderFeed(),
   upcoming: () => renderUpcoming(),
+  otd: () => renderOtd(),
   artists: () => { renderFollowing(); renderResults(); },
   profile: () => rerenderProfile(),
 };
 function flushDirty() { if (dirtyViews.delete(activeView)) RENDER[activeView]?.(); }   // the Menu has nothing to render
 function updateChrome() {
-  updateCounts(); updateNew(); updateUpcomingBadge();
+  updateCounts(); updateNew(); updateUpcomingBadge(); updateOtdBadge();
   if (activeView !== 'tracker') updateHeader();   // the feed updates it itself when it is the visible view
 }
 function renderAll() { updateChrome(); for (const v of Object.keys(RENDER)) dirtyViews.add(v); flushDirty(); scheduleGlow(); refreshScrollUI(true); }
 
 // Views: tracker (Music > Releases), upcoming (Music > Upcoming), artists, menu, and the profile page.
 // The bottom bar has three tabs (Music, Artists, Menu); Music holds the two sub-views.
-const MUSIC_VIEWS = new Set(['tracker', 'upcoming']);
+const MUSIC_VIEWS = new Set(['tracker', 'upcoming', 'otd']);
 // Each view remembers its own scroll position: the page is one long scroll, so without this, scrolling in one view moved the others.
 const scrollPos = {};
 function selectTab(which) {
@@ -1972,14 +2019,14 @@ function selectTab(which) {
   document.body.classList.toggle('profile-open', which === 'profile');
   document.body.classList.toggle('releases-view', which === 'tracker');   // Filters and Mark all seen belong to Releases only
   document.body.classList.toggle('music-view', MUSIC_VIEWS.has(which));   // the Releases / Upcoming bar is showing
-  for (const t of ['tracker', 'upcoming', 'artists', 'menu', 'profile']) $('#' + t + 'Panel').hidden = t !== which;
+  for (const t of ['tracker', 'upcoming', 'otd', 'artists', 'menu', 'profile']) $('#' + t + 'Panel').hidden = t !== which;
   $('#subTabs').hidden = !MUSIC_VIEWS.has(which);
   const tabOf = MUSIC_VIEWS.has(which) ? 'music' : which;   // the profile page has no tab
   for (const t of ['music', 'artists', 'menu']) {
     const tab = $('#' + t + 'Tab'), on = t === tabOf;
     tab.classList.toggle('active', on); tab.setAttribute('aria-selected', String(on));
   }
-  for (const [view, id] of [['tracker', '#releasesSub'], ['upcoming', '#upcomingSub']]) {
+  for (const [view, id] of [['tracker', '#releasesSub'], ['upcoming', '#upcomingSub'], ['otd', '#otdSub']]) {
     const sub = $(id), on = view === which;
     sub.classList.toggle('active', on); sub.setAttribute('aria-selected', String(on));
   }
@@ -2044,8 +2091,8 @@ function commitGlow(want) {   // want: {url, img} to show that cover, or '' to f
 }
 function pickGlow() {   // the cover to show now: {url, img}; '' for none; null to keep what is showing
   const root = document.documentElement;
-  if (!root || root.dataset.style !== 'glass' || root.dataset.glassBg === 'spots' || (activeView !== 'tracker' && activeView !== 'upcoming')) return '';
-  const feed = activeView === 'upcoming' ? '#upcomingFeed' : '#feed';
+  if (!root || root.dataset.style !== 'glass' || root.dataset.glassBg === 'spots' || (activeView !== 'tracker' && activeView !== 'upcoming' && activeView !== 'otd')) return '';
+  const feed = activeView === 'upcoming' ? '#upcomingFeed' : activeView === 'otd' ? '#otdFeed' : '#feed';
   let row = null;
   probe: for (const fy of [.28, .33, .23, .38]) for (const fx of [.5, .25, .75]) {   // the card under a point near the top of the screen; more probes get past the gaps between cards
     const hit = document.elementFromPoint(innerWidth * fx, innerHeight * fy);
@@ -2426,9 +2473,9 @@ function reduceMotion() { try { return typeof matchMedia === 'function' && match
 function scrollToTop() { try { scroller.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); } catch { setY(0); } }
 function updateJump() {
   const b = $('#jumpBtn'); if (!b) return;
-  const feedView = activeView === 'tracker' || activeView === 'upcoming';
+  const feedView = activeView === 'tracker' || activeView === 'upcoming' || activeView === 'otd';
   const long = getY() > (window.innerHeight || 800) * 1.5;   // about a screen and a half down
-  const today = activeView === 'upcoming' || selectedPeriod === 'recent', label = today ? 'Today' : 'Top';
+  const today = activeView === 'upcoming' || (activeView === 'tracker' && selectedPeriod === 'recent'), label = today ? 'Today' : 'Top';
   if (b.dataset.label !== label) { b.dataset.label = label; b.textContent = '\u2191 ' + label; b.setAttribute('aria-label', today ? 'Jump to today' : 'Back to top'); }
   b.classList.toggle('show', feedView && long);
 }
@@ -2438,7 +2485,7 @@ function updateJump() {
 // their tops never decrease, so a binary search finds the right one in a few measurements per frame.
 function syncMonths(force) {
   try {
-    const feed = activeView === 'upcoming' ? $('#upcomingFeed') : activeView === 'tracker' ? $('#feed') : null;
+    const feed = activeView === 'upcoming' ? $('#upcomingFeed') : activeView === 'otd' ? $('#otdFeed') : activeView === 'tracker' ? $('#feed') : null;
     if (!feed) return;
     const heads = feed.getElementsByClassName('month'), n = heads.length;
     if (!n) { feed._under = -1; return; }
@@ -2614,6 +2661,9 @@ document.addEventListener('keydown', e => {
 $('#musicTab').addEventListener('click', () => MUSIC_VIEWS.has(activeView) ? scrollToTop() : goTab(lastMusic));   // already on Music: top; otherwise back to whichever of Releases / Upcoming you were on
 $('#releasesSub').addEventListener('click', () => activeView === 'tracker' ? scrollToTop() : goTab('tracker'));
 $('#upcomingSub').addEventListener('click', () => activeView === 'upcoming' ? scrollToTop() : goTab('upcoming'));
+$('#otdSub').addEventListener('click', () => activeView === 'otd' ? scrollToTop() : goTab('otd'));
+// Left open past midnight: when the app comes back, the day has changed, so the list and its badge are recomputed.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && localDateString() !== otdDay) { otdDay = localDateString(); updateOtdBadge(); dirtyViews.add('otd'); flushDirty(); } });
 $('#artistsTab').addEventListener('click', () => activeView === 'artists' ? scrollToTop() : goTab('artists'));
 $('#menuTab').addEventListener('click', () => activeView === 'menu' ? scrollToTop() : goTab('menu'));
 // Leave the profile the way Back does, then remove the artist (the usual Undo toast follows).
