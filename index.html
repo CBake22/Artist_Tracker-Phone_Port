@@ -45,6 +45,12 @@
 :root{--gb1:var(--accent);--gb2:var(--c-ep);--gb3:var(--c-single);--gb4:var(--c-live);--gb5:var(--c-feature);--gb6:var(--c-album)}
 /* ---- Base, header and shared controls ---- */
 *{box-sizing:border-box}
+/* The page itself never scrolls: the content scrolls inside #scroller, and the tab bars, jump button and toast sit OUTSIDE it.
+   On iOS a touch that lands on a coasting scroll view only stops it and is not passed on; with the bars outside the scroller they receive every touch,
+   so Menu, Today and the other buttons work while the list is still moving. */
+html,body{height:100%;overflow:hidden}
+.scroller{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+html.sheet-open .scroller{overflow:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
 .wrap{margin:0 auto;max-width:1120px;padding:calc(clamp(1rem,3vw,2rem) + env(safe-area-inset-top,0px)) clamp(1rem,3vw,1.5rem) calc(7rem + env(safe-area-inset-bottom,0px))}
 header{margin-bottom:1.2rem}
@@ -852,6 +858,7 @@ html.sheet-open{overflow:hidden}
 <body>
 <div class="glow-art" id="glowArt" aria-hidden="true"><canvas class="glow-layer" width="40" height="40"></canvas><canvas class="glow-layer" width="40" height="40"></canvas></div>
 <div class="glow-spots" id="glowSpots" aria-hidden="true"><div class="pal pa"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div><div class="pal pb"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div></div>
+<div class="scroller" id="scroller">
 <div class="wrap">
   <header>
     <div class="head-row">
@@ -863,19 +870,6 @@ html.sheet-open{overflow:hidden}
       <button class="btn" id="markSeenBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Mark all seen</button>
     </div>
   </header>
-  <div class="dock" id="dock">
-  <div class="subtabs" id="subTabs" role="tablist" aria-label="Music sections">
-    <span class="tab-pill off" id="subPill" aria-hidden="true"></span>
-    <button class="subtab active" id="releasesSub" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel">Releases<span class="cnt" id="subNewCount" hidden></span></button>
-    <button class="subtab" id="upcomingSub" type="button" role="tab" aria-selected="false" aria-controls="upcomingPanel">Upcoming<span class="cnt" id="upCount" hidden></span></button>
-  </div>
-  <nav class="tabs" aria-label="Main navigation" role="tablist">
-    <span class="tab-pill off" id="tabPill" aria-hidden="true"></span>
-    <button class="tab active" id="musicTab" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel upcomingPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Music</span><span class="tbadge" id="newCount" hidden></span></button>
-    <button class="tab" id="artistsTab" type="button" role="tab" aria-selected="false" aria-controls="artistsPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="tl">Artists</span></button>
-    <button class="tab" id="menuTab" type="button" role="tab" aria-selected="false" aria-controls="menuPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="tl">Menu</span></button>
-  </nav>
-  </div>
   <p class="status" id="status" role="status" aria-live="polite"></p>
   <div class="progress" id="progress" hidden><div class="progress-bar" role="progressbar" aria-label="Release check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill"></span></div><p class="progress-text" id="progressText"></p></div>
 
@@ -1045,6 +1039,20 @@ html.sheet-open{overflow:hidden}
     </div>
   </section>
 </div>
+</div>
+<div class="dock" id="dock">
+<div class="subtabs" id="subTabs" role="tablist" aria-label="Music sections">
+  <span class="tab-pill off" id="subPill" aria-hidden="true"></span>
+  <button class="subtab active" id="releasesSub" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel">Releases<span class="cnt" id="subNewCount" hidden></span></button>
+  <button class="subtab" id="upcomingSub" type="button" role="tab" aria-selected="false" aria-controls="upcomingPanel">Upcoming<span class="cnt" id="upCount" hidden></span></button>
+</div>
+<nav class="tabs" aria-label="Main navigation" role="tablist">
+  <span class="tab-pill off" id="tabPill" aria-hidden="true"></span>
+  <button class="tab active" id="musicTab" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel upcomingPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Music</span><span class="tbadge" id="newCount" hidden></span></button>
+  <button class="tab" id="artistsTab" type="button" role="tab" aria-selected="false" aria-controls="artistsPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="tl">Artists</span></button>
+  <button class="tab" id="menuTab" type="button" role="tab" aria-selected="false" aria-controls="menuPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="tl">Menu</span></button>
+</nav>
+</div>
 <div class="sheet-back" id="sheetBack" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-top" id="sheetTop">
@@ -1060,6 +1068,9 @@ html.sheet-open{overflow:hidden}
 <script src="store.js"></script>
 <script>
 const $ = s => document.querySelector(s);
+const scroller = $('#scroller');   // the element that scrolls (see the CSS note at .scroller)
+const getY = () => (scroller && scroller.scrollTop) || 0;
+const setY = y => { if (scroller) scroller.scrollTop = y; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 let releases = [], artists = [], lastResults = [], shown = 40;
 const FAVORITES_KEY = 'artistTracker.favoriteArtistIds';
@@ -1583,7 +1594,7 @@ function moreTrigger(key, label, load) {   // the node to put after the list
     const b = el('button', 'btn', label); b.type = 'button'; if (key !== 'artists') b.style.marginTop = '1rem'; b.onclick = load; return b;
   }
   const s = el('div', 'more-sentinel', 'Loading more\u2026');
-  const io = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { stopMore(key); load(); } }, { rootMargin: '0px 0px 900px 0px' });
+  const io = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { stopMore(key); load(); } }, { root: scroller, rootMargin: '0px 0px 900px 0px' });
   moreWatch.set(key, io); io.observe(s);   // (it also fires at once if the marker is already that close, so a tall screen fills up)
   return s;
 }
@@ -1698,7 +1709,7 @@ async function markNew(ids) {
 function patchFeedRows(ids) {
   if (activeView !== 'tracker') { dirtyViews.add('tracker'); return; }
   const feed = $('#feed'), set = new Set(ids.map(Number));
-  const full = () => { const y = window.scrollY; renderFeed(); window.scrollTo(0, y); };
+  const full = () => { const y = getY(); renderFeed(); setY(y); };
   const onScreen = new Map([...feed.querySelectorAll('.swipe')].map(w => [swipeIds(w)[0], w]));
   const gone = [];
   for (const r of releases) {
@@ -1936,7 +1947,7 @@ const MUSIC_VIEWS = new Set(['tracker', 'upcoming']);
 // Each view remembers its own scroll position: the page is one long scroll, so without this, scrolling in one view moved the others.
 const scrollPos = {};
 function selectTab(which) {
-  scrollPos[activeView] = window.scrollY || 0;   // where the view we are leaving was scrolled to
+  scrollPos[activeView] = getY();   // where the view we are leaving was scrolled to
   document.body.classList.toggle('profile-open', which === 'profile');
   document.body.classList.toggle('releases-view', which === 'tracker');   // Filters and Mark all seen belong to Releases only
   document.body.classList.toggle('music-view', MUSIC_VIEWS.has(which));   // the Releases / Upcoming bar is showing
@@ -1955,7 +1966,7 @@ function selectTab(which) {
   if (which !== 'profile') { currentTab = lastTab = which; if (MUSIC_VIEWS.has(which)) lastMusic = which; document.title = 'Release Tracker'; }
   activeView = which;
   flushDirty();
-  window.scrollTo(0, which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
+  setY(which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
   placeTabPill(); scheduleGlow(); syncTabBar(true); refreshScrollUI(true);   // a view comes back with the full-size bar
 }
 // ---- Glass: the glass pill under the active tab
@@ -2020,7 +2031,7 @@ function pickGlow() {   // the cover to show now: {url, img}; '' for none; null 
     row = hit && hit.closest ? hit.closest(feed + ' .row') : null;
     if (row) break probe;
   }
-  if (!row && scrollY < 300) row = document.querySelector(feed + ' .row');   // at the top of the page the header is there: use the first card
+  if (!row && getY() < 300) row = document.querySelector(feed + ' .row');   // at the top of the page the header is there: use the first card
   if (!row) return null;
   const img = row.querySelector('img.art');
   if (!img) return '';   // a card with no artwork has no cover to borrow
@@ -2045,7 +2056,7 @@ function updateGlow() {
   } catch {}
 }
 function scheduleGlow() { if (glowState.queued || typeof requestAnimationFrame !== 'function') return; glowState.queued = true; requestAnimationFrame(updateGlow); }
-addEventListener('scroll', scheduleGlow, { passive: true });
+scroller.addEventListener('scroll', scheduleGlow, { passive: true });
 addEventListener('resize', () => { placeTabPill(); scheduleGlow(); });
 // ---- Floating tab bar: slims down (labels fold away) while you scroll up or down, and expands again when scrolling stops,
 // near the top, or when you touch the bar. Small movements never slim it.
@@ -2087,14 +2098,14 @@ let tabShrinkOn = true; try { if (localStorage.getItem('artistTracker.tabShrink'
 function syncTabBar(reset) {
   const bar = document.querySelector('.tabs'); if (!bar) return;
   clearTimeout(tabBarIdle);
-  const y = Math.max(0, window.scrollY || 0);
+  const y = Math.max(0, getY());
   if (reset || y < 40 || !tabShrinkOn || (document.documentElement && document.documentElement.dataset.tabbar === 'attached')) { tabBarY = y; bar.classList.remove('compact'); return; }
   if (Date.now() < tabBarHold) { tabBarY = y; bar.classList.remove('compact'); return; }   // being touched: scrolling must not slim it again
   const d = y - tabBarY;
   if ((d > 14 && y > 90) || d < -10) { bar.classList.add('compact'); tabBarY = y; }   // moved far enough, either way
-  tabBarIdle = setTimeout(() => { tabBarY = Math.max(0, window.scrollY || 0); bar.classList.remove('compact'); }, TABBAR_IDLE_MS);   // scrolling stopped
+  tabBarIdle = setTimeout(() => { tabBarY = Math.max(0, getY()); bar.classList.remove('compact'); }, TABBAR_IDLE_MS);   // scrolling stopped
 }
-addEventListener('scroll', () => {
+scroller.addEventListener('scroll', () => {
   lastScrollAt = Date.now();
   if (tabBarQueued || typeof requestAnimationFrame !== 'function') return;
   tabBarQueued = true; requestAnimationFrame(() => { tabBarQueued = false; syncTabBar(); });
@@ -2234,7 +2245,7 @@ function showProfile(id) {
   const artist = artists.find(a => Number(a.artist_id) === Number(id));
   dirtyViews.delete('profile');   // renderProfile below draws the right artist; skip a pointless redraw of the old one
   selectTab('profile');
-  window.scrollTo(0, 0);
+  setY(0);
   if (!artist) {
     profileArtist = null; document.title = 'Release Tracker';
     $('#profile').replaceChildren(el('p', 'empty', 'This artist is not in your followed list.'));
@@ -2389,11 +2400,11 @@ function renderProfile(artist) {
 // Jump controls. Tapping the tab you are already on scrolls its view back to the top (smooth, or instant under reduce motion).
 // The round button in long feeds does the same; it says "Today" where the top of the list is the present (Releases' Most Recent, Upcoming).
 function reduceMotion() { try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } }
-function scrollToTop() { try { window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); } catch { window.scrollTo(0, 0); } }
+function scrollToTop() { try { scroller.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); } catch { setY(0); } }
 function updateJump() {
   const b = $('#jumpBtn'); if (!b) return;
   const feedView = activeView === 'tracker' || activeView === 'upcoming';
-  const long = (window.scrollY || 0) > (window.innerHeight || 800) * 1.5;   // about a screen and a half down
+  const long = getY() > (window.innerHeight || 800) * 1.5;   // about a screen and a half down
   const today = activeView === 'upcoming' || selectedPeriod === 'recent', label = today ? 'Today' : 'Top';
   if (b.dataset.label !== label) { b.dataset.label = label; b.textContent = '\u2191 ' + label; b.setAttribute('aria-label', today ? 'Jump to today' : 'Back to top'); }
   b.classList.toggle('show', feedView && long);
@@ -2420,7 +2431,7 @@ function syncMonths(force) {
 }
 function refreshScrollUI(force) { updateJump(); syncMonths(force); }
 let jumpQueued = false;
-addEventListener('scroll', () => { if (jumpQueued || typeof requestAnimationFrame !== 'function') return; jumpQueued = true; requestAnimationFrame(() => { jumpQueued = false; refreshScrollUI(false); }); }, { passive: true });
+scroller.addEventListener('scroll', () => { if (jumpQueued || typeof requestAnimationFrame !== 'function') return; jumpQueued = true; requestAnimationFrame(() => { jumpQueued = false; refreshScrollUI(false); }); }, { passive: true });
 addEventListener('resize', () => syncMonths(true));
 // A touch on the button while the feed is still coasting only stops the scroll (no click is sent), so a press that starts then is handled on release.
 let jumpTap = null;
@@ -2750,7 +2761,7 @@ setInterval(refreshUpdated, 60000);
   const bar = el('div', 'ptr', '↓ Pull to check for new releases'); document.body.append(bar);
   let y0 = null, x0 = 0, dy = 0;
   const PULL_GO = 170;   // how far to pull before letting go refreshes (was 110: too easy to trigger by accident)
-  addEventListener('touchstart', e => { const ok = window.scrollY <= 0 && e.touches.length === 1 && !sheetRelease; y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; dy = 0; }, { passive: true });
+  addEventListener('touchstart', e => { const ok = getY() <= 0 && e.touches.length === 1 && !sheetRelease; y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; dy = 0; }, { passive: true });
   addEventListener('touchmove', e => {
     if (y0 === null) return;
     dy = Math.max(0, e.touches[0].clientY - y0);
