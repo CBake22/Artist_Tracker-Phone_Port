@@ -1087,6 +1087,13 @@ const $ = s => document.querySelector(s);
 const scroller = $('#scroller');   // the element that scrolls (see the CSS note at .scroller)
 const getY = () => (scroller && scroller.scrollTop) || 0;
 const setY = y => { if (scroller) scroller.scrollTop = y; };
+// Ends a scroll that is still coasting after the finger lifted. Setting scrollTop does not stop it on iOS, but taking the scroller out of scrolling for a moment does.
+let coastStopTimer = 0;
+function stopCoast() {
+  if (!scroller) return;
+  scroller.style.overflowY = 'hidden'; void scroller.offsetHeight;
+  clearTimeout(coastStopTimer); coastStopTimer = setTimeout(() => { scroller.style.overflowY = ''; }, 80);
+}
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 let releases = [], artists = [], lastResults = [], shown = 40;
 const FAVORITES_KEY = 'artistTracker.favoriteArtistIds';
@@ -2017,7 +2024,8 @@ const MUSIC_VIEWS = new Set(['tracker', 'upcoming', 'otd']);
 // Each view remembers its own scroll position: the page is one long scroll, so without this, scrolling in one view moved the others.
 const scrollPos = {};
 function selectTab(which) {
-  scrollPos[activeView] = getY();   // where the view we are leaving was scrolled to
+  scrollPos[activeView] = getY();
+  if (which !== activeView && scrollingNow(400)) stopCoast();   // a new view must not keep drifting with the last view's momentum   // where the view we are leaving was scrolled to
   document.body.classList.toggle('profile-open', which === 'profile');
   document.body.classList.toggle('releases-view', which === 'tracker');   // Filters and Mark all seen belong to Releases only
   document.body.classList.toggle('music-view', MUSIC_VIEWS.has(which));   // the Releases / Upcoming bar is showing
