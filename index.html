@@ -2047,6 +2047,8 @@ addEventListener('scroll', scheduleGlow, { passive: true });
 addEventListener('resize', () => { placeTabPill(); scheduleGlow(); });
 // ---- Floating tab bar: slims down (labels fold away) while you scroll up or down, and expands again when scrolling stops,
 // near the top, or when you touch the bar. Small movements never slim it.
+let lastScrollAt = 0;   // time of the latest scroll event: momentum scrolling (finger already lifted) keeps firing them
+const scrollingNow = (ms = 250) => Date.now() - lastScrollAt < ms;
 let tabBarY = 0, tabBarQueued = false, tabBarIdle = 0, tabBarHold = 0;   // tabBarHold: until this time (ms) the bar is being used and stays expanded
 const TABBAR_IDLE_MS = 450;
 let badgeOn = false; try { badgeOn = localStorage.getItem('artistTracker.badge') === 'on'; } catch {}   // Menu > App badge
@@ -2062,6 +2064,7 @@ function syncTabBar(reset) {
   tabBarIdle = setTimeout(() => { tabBarY = Math.max(0, window.scrollY || 0); bar.classList.remove('compact'); }, TABBAR_IDLE_MS);   // scrolling stopped
 }
 addEventListener('scroll', () => {
+  lastScrollAt = Date.now();
   if (tabBarQueued || typeof requestAnimationFrame !== 'function') return;
   tabBarQueued = true; requestAnimationFrame(() => { tabBarQueued = false; syncTabBar(); });
 }, { passive: true });
@@ -2110,12 +2113,12 @@ addEventListener('scroll', () => {
   };
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
   bar.addEventListener('pointerdown', e => {   // touching the bar always expands it, and scrolling cannot slim it again while it is in use
-    const wasCompact = bar.classList.contains('compact');
+    const wasCompact = bar.classList.contains('compact'), moving = scrollingNow();
     tabBarHold = Date.now() + 3000; syncTabBar(true);
     const t = e.target.closest ? e.target.closest('.tab') : null, root = document.documentElement;
     tap = t && root && root.dataset.tabbar === 'floating' ? { id: e.pointerId, x0: e.clientX, y0: e.clientY, tab: t } : null;
     // A shrunk bar means the page is moving or has only just stopped, when the browser may hold back the tap: a touch on another tab opens it at once.
-    if (wasCompact && tap && t !== bar.querySelector('.tab.active')) { tap = null; t.click(); blockUntil = Date.now() + 450; }   // (the guard against a drag's trailing click goes up after our own click)
+    if ((wasCompact || moving) && t && (moving || t !== bar.querySelector('.tab.active'))) { tap = null; d = null; t.click(); blockUntil = Date.now() + 450; }   // (the guard against a drag's trailing click goes up after our own click)
   });
   bar.addEventListener('click', e => { if (Date.now() < blockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
 })();
@@ -2151,6 +2154,12 @@ addEventListener('scroll', () => {
     if (near === s.active) placeSubPill(); else near.click();
     blockUntil = Date.now() + 450;   // the click that ends a drag must not also press an item
   };
+  bar.addEventListener('pointerdown', e => {   // a touch while the page is still coasting is swallowed by the browser as "stop scrolling": act on it here
+    const t = e.target.closest ? e.target.closest('.subtab') : null;
+    if (!t || !scrollingNow()) return;
+    tabBarHold = Date.now() + 3000; syncTabBar(true);
+    d = null; t.click(); blockUntil = Date.now() + 450;
+  });
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
   bar.addEventListener('click', e => { if (Date.now() < blockUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
 })();
@@ -2383,7 +2392,15 @@ function refreshScrollUI(force) { updateJump(); syncMonths(force); }
 let jumpQueued = false;
 addEventListener('scroll', () => { if (jumpQueued || typeof requestAnimationFrame !== 'function') return; jumpQueued = true; requestAnimationFrame(() => { jumpQueued = false; refreshScrollUI(false); }); }, { passive: true });
 addEventListener('resize', () => syncMonths(true));
-$('#jumpBtn').addEventListener('click', scrollToTop);
+// A touch on the button while the feed is still coasting only stops the scroll (no click is sent), so a press that starts then is handled on release.
+let jumpTap = null, jumpBlockUntil = 0;
+$('#jumpBtn').addEventListener('pointerdown', e => { jumpTap = scrollingNow() ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
+$('#jumpBtn').addEventListener('pointerup', e => {
+  const s = jumpTap; jumpTap = null;
+  if (s && e.pointerId === s.id && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 10) { jumpBlockUntil = Date.now() + 450; scrollToTop(); }
+});
+$('#jumpBtn').addEventListener('pointercancel', () => { jumpTap = null; });
+$('#jumpBtn').addEventListener('click', () => { if (Date.now() < jumpBlockUntil) return; scrollToTop(); });
 // Keep the jump button just above the dock, whatever is in it: Releases / Upcoming plus the main bar, or only the main bar once the sub bar folds away (the observer fires on every frame of the fold).
 (function trackDock() {
   const dock = $('#dock'); if (!dock) return;
