@@ -13,7 +13,7 @@ const fetchTimed = (url, ms = NET_TIMEOUT_MS) => {
 };
 const tag = r => r.headers.get('etag') || r.headers.get('last-modified') || '';
 const notify = () => self.clients.matchAll().then(cs => cs.forEach(c => c.postMessage('updated')));
-async function trimArtwork(cache, max = 250) {
+async function trimArtwork(cache, max = 600) {
   const keys = await cache.keys();
   for (const key of keys.slice(0, Math.max(0, keys.length - max))) await cache.delete(key);
 }
@@ -32,14 +32,13 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const url = new URL(r.url);
   if (url.origin !== location.origin && ART_HOSTS.has(url.hostname) && r.destination === 'image') {
+    // Cache first, no background refresh: an artwork URL always returns the same picture (a changed cover gets a new URL), so re-downloading a cached one is wasted work.
     e.respondWith(caches.open(ART).then(async cache => {
       const hit = await cache.match(r);
-      const refresh = fetch(r).then(async response => {
-        if (response.ok || response.type === 'opaque') { await cache.put(r, response.clone()); await trimArtwork(cache); }
-        return response;
-      }).catch(() => hit);
-      if (hit) { e.waitUntil(refresh); return hit; }
-      return refresh;
+      if (hit) return hit;
+      const response = await fetch(r);
+      if (response.ok || response.type === 'opaque') { await cache.put(r, response.clone()); await trimArtwork(cache); }
+      return response;
     }));
     return;
   }

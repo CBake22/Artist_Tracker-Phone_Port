@@ -1191,7 +1191,7 @@ function patchFavoriteRows(artistId) {
   for (const r of releases) {
     if (!releaseArtistIds(r).some(x => Number(x) === id)) continue;
     const w = wraps.get(Number(r.collection_id)); if (!w) continue;   // not drawn (paged out or filtered)
-    const fresh = releaseRow(r); w.replaceWith(fresh); wraps.set(Number(r.collection_id), fresh);
+    const fresh = swapRow(w, r); wraps.set(Number(r.collection_id), fresh);
     days.add(r.release_date || '');
   }
   for (const day of days) {
@@ -1537,11 +1537,27 @@ function artTile(r) {
   const name = r.artist_name || r.credited_artist || r.name || '?';
   const tile = () => { const d = el('div', 'art', initialOf(name)); d.setAttribute('aria-hidden', 'true'); tint(d, name); return d; };
   if (!r.artwork_url) return tile();
-  const img = el('img', 'art'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
-  img.src = layout === 'grid' ? r.artwork_url.replace('300x300bb', '400x400bb') : r.artwork_url;   // the grid shows it larger
+  const src = layout === 'grid' ? r.artwork_url.replace('300x300bb', '400x400bb') : r.artwork_url;   // the grid shows it larger
+  let img = takeImg(src);
+  if (!img) { img = el('img', 'art'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = src; }
   img.onerror = () => img.replaceWith(tile());
   return img;
 }
+// Keeping loaded images across redraws: a list is rebuilt from scratch, and a brand-new <img> is blank for a moment while the browser decodes it
+// (the "blink"). Before a redraw the loaded images in that container are set aside by address; the redraw takes them back instead of creating new ones.
+let imgPool = null;
+function harvestImgs(box) {
+  const m = new Map();
+  if (box && box.querySelectorAll) for (const i of box.querySelectorAll('img')) {
+    if (!(i.complete && i.naturalWidth)) continue;
+    const k = i.getAttribute('src'); if (k) (m.get(k) || m.set(k, []).get(k)).push(i);
+  }
+  imgPool = m;
+}
+function takeImg(url) { const a = imgPool && url ? imgPool.get(url) : null; return a && a.length ? a.shift() : null; }
+const keepImgs = (box, fn) => { harvestImgs(box); try { return fn(); } finally { imgPool = null; } };
+// Replace one on-screen row with a fresh one, keeping its artwork.
+function swapRow(oldNode, r, opts) { harvestImgs(oldNode); let fresh; try { fresh = releaseRow(r, opts); } finally { imgPool = null; } oldNode.replaceWith(fresh); return fresh; }
 // One release row, shared by the Releases feed and the Upcoming tab.
 // Feed rows can carry a "New" badge (and opening one marks it seen); Upcoming rows get a countdown instead.
 // Where things go, per layout:
@@ -1598,7 +1614,8 @@ function moreTrigger(key, label, load) {   // the node to put after the list
   moreWatch.set(key, io); io.observe(s);   // (it also fires at once if the marker is already that close, so a tall screen fills up)
   return s;
 }
-function renderFeed() {
+function renderFeed() { return keepImgs($('#feed'), renderFeedNow); }
+function renderFeedNow() {
   const feed = $('#feed'); feed.replaceChildren(); stopMore('feed');
   updateFilterBadge(); updateJump();   // (the jump button's label depends on the period)
   const today = localDateString();
@@ -1716,7 +1733,7 @@ function patchFeedRows(ids) {
     if (!(r.group_ids || [r.collection_id]).some(id => set.has(Number(id)))) continue;
     const w = onScreen.get(Number(r.collection_id));
     if (!w) { if (unseenOnly && r.is_new) return full(); continue; }   // not drawn: either paged out, or it must come back under "Unseen only"
-    if (unseenOnly && !r.is_new) gone.push(w); else w.replaceWith(releaseRow(r));
+    if (unseenOnly && !r.is_new) gone.push(w); else swapRow(w, r);
   }
   if (!gone.length) return;
   if (isMoreNode(feed.lastElementChild)) return full();   // rows still to come were chosen before this change
@@ -1736,7 +1753,8 @@ function daysUntil(dateStr) {
   return Math.round((new Date(y, m - 1, d) - today) / 86400000);
 }
 
-function renderUpcoming() {
+function renderUpcoming() { return keepImgs($('#upcomingFeed'), renderUpcomingNow); }
+function renderUpcomingNow() {
   const feed = $('#upcomingFeed'); feed.replaceChildren(); stopMore('upcoming');
   const list = upcomingList()
     .sort((a, b) => a.release_date.localeCompare(b.release_date)
@@ -1794,7 +1812,8 @@ function artistArtwork(artistId) {
 function artistIdentity(name, artworkUrl, artistId, sub) {
   const identity = el('div', 'artist-identity'); const avatar = el('div', 'artist-avatar');
   if (artworkUrl) {
-    const img = el('img'); img.src = artworkUrl; img.alt = ''; img.loading = 'lazy';
+    let img = takeImg(artworkUrl);
+    if (!img) { img = el('img'); img.src = artworkUrl; img.alt = ''; img.loading = 'lazy'; }
     img.onerror = () => { avatar.textContent = initialOf(name); tint(avatar, name); };
     avatar.append(img);
   } else { avatar.textContent = initialOf(name); tint(avatar, name); }
@@ -1804,7 +1823,8 @@ function artistIdentity(name, artworkUrl, artistId, sub) {
   else identity.append(avatar, nameEl);
   return identity;
 }
-function renderFollowing() {
+function renderFollowing() { return keepImgs($('#following'), renderFollowingNow); }
+function renderFollowingNow() {
   const ul = $('#following'); ul.replaceChildren();
   const isFav = a => favoriteArtistIds.has(String(a.artist_id));
   const favoriteCount = artists.filter(isFav).length;
@@ -1905,7 +1925,8 @@ async function hydrateResultArt(list, seq) {
     }
   }
 }
-function renderResults() {
+function renderResults() { return keepImgs($('#results'), renderResultsNow); }
+function renderResultsNow() {
   const ul = $('#results'); ul.replaceChildren();
   const followed = new Set(artists.map(a => a.artist_id));
   for (const a of lastResults) {
@@ -2265,8 +2286,8 @@ function discoGroup(title, items, open, showFullDate) {
     const hasUrl = r.url && r.url.startsWith('https://');
     const item = el(hasUrl ? 'a' : 'div', 'disco-item');
     if (hasUrl) { item.href = r.url; item.target = '_blank'; item.rel = 'noopener'; }
-    const img = el('img'); img.alt = ''; img.loading = 'lazy';
-    if (r.artwork_url) img.src = r.artwork_url;
+    let img = takeImg(r.artwork_url);
+    if (!img) { img = el('img'); img.alt = ''; img.loading = 'lazy'; if (r.artwork_url) img.src = r.artwork_url; }
     img.onerror = () => img.removeAttribute('src');
     const title = el('span', 't', cleanName(r.name || ''));
     const when = isoDate(r.release_date) ? (showFullDate ? fmtDate(r.release_date, true) : r.release_date.slice(0, 4)) : '';
@@ -2277,7 +2298,8 @@ function discoGroup(title, items, open, showFullDate) {
   return d;
 }
 
-function renderProfile(artist) {
+function renderProfile(artist) { return keepImgs($('#profile'), () => renderProfileNow(artist)); }
+function renderProfileNow(artist) {
   profileArtist = artist;
   const id = Number(artist.artist_id), fav = favoriteArtistIds.has(String(id));
   const box = $('#profile'); box.replaceChildren();
@@ -2294,7 +2316,8 @@ function renderProfile(artist) {
   const photo = el('div', 'profile-photo'), initial = initialOf(artist.name);
   const imgUrl = artistArtwork(id);
   if (imgUrl) {
-    const img = el('img'); img.src = imgUrl; img.alt = '';
+    let img = takeImg(imgUrl);
+    if (!img) { img = el('img'); img.src = imgUrl; img.alt = ''; }
     img.onerror = () => { img.remove(); photo.textContent = initial; tint(photo, artist.name); };
     photo.append(img);
   } else { photo.textContent = initial; tint(photo, artist.name); }
