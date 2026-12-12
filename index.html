@@ -777,9 +777,11 @@ body:has(#toast:not([hidden])) .jump{bottom:calc(9rem + env(safe-area-inset-bott
 .dock>*{pointer-events:auto}
 .subtabs{position:relative;display:flex;gap:0;margin:0;border-top:1px solid var(--line);border-top-left-radius:16px;border-top-right-radius:16px;
   box-shadow:0 -5px 22px rgba(20,32,58,.055);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);background:color-mix(in srgb,var(--card) 94%,transparent)}
-.subtab{position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;margin:0;padding:.2rem .5rem;font:inherit;font-size:.88rem;font-weight:650;
+.subtab{position:relative;flex:1 1 auto;white-space:nowrap;display:flex;align-items:center;justify-content:center;min-height:46px;margin:0;padding:.2rem .35rem;font:inherit;font-size:.88rem;font-weight:650;
   color:var(--muted);background:transparent;border:0;border-top:3px solid transparent;cursor:pointer}
 .subtab.active{color:var(--accent);border-top-color:var(--accent)}
+.subtab .cnt{margin-left:.3rem}   /* three items share the bar: each takes the room its words need (no wrapping) and the spare space is split evenly */
+@media (max-width:359px){.subtab{font-size:.8rem;padding:.2rem .2rem}.subtab .cnt{margin-left:.2rem;min-width:1rem;padding:0 .25rem}}
 #subTabs .tab-pill{bottom:6px}
 .subtabs{touch-action:pan-y}   /* a sideways drag moves the selection pill instead of panning the page */
 /* Attached: the two bars read as one stack. The main bar loses its rounded top corners and shadow while the sub bar is on top of it. */
