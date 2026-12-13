@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact'}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -863,6 +863,12 @@ html.sheet-open{overflow:hidden}
 :root[data-style="glass"] .sheet{background:color-mix(in srgb,var(--card) 94%,transparent);border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 @media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .sheet{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-style="glass"] .sheet{background:var(--card)!important}}
+/* ---- Cheaper Glass (Menu > Appearance > Glass performance). If scrolling turns out slow on this phone the app steps down on its own:
+   level 1 swaps the moving background (Color spots, cover glow) for a still one; level 2 also turns the blur off and makes the glass a little more solid so text stays readable. ---- */
+:root[data-style="glass"][data-glass-lite] .glow-spots,:root[data-style="glass"][data-glass-lite] .glow-art{display:none!important}
+:root[data-style="glass"][data-glass-bg="spots"][data-glass-lite] body::before{display:block}
+:root[data-style="glass"][data-glass-lite="2"]{--a-glass:93%;--a-bar:95%;--a-chip:90%;--a-month:98%}
+:root[data-style="glass"][data-glass-lite="2"] *,:root[data-style="glass"][data-glass-lite="2"] *::before,:root[data-style="glass"][data-glass-lite="2"] *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 </style>
 </head>
 <body>
@@ -979,6 +985,11 @@ html.sheet-open{overflow:hidden}
           <details class="menu-row" data-menu="glasslevel" id="glassLevelRow" hidden>
             <summary><h3>Glass intensity</h3></summary><p class="panel-sub">Subtle is the easiest to read and the lightest on an older phone. Strong lets more of the colored background show through the glass.</p>
             <div class="seg" role="group" aria-label="Glass intensity"><button class="btn" type="button" data-glass-opt="subtle" aria-pressed="false">Subtle</button><button class="btn" type="button" data-glass-opt="medium" aria-pressed="true">Medium</button><button class="btn" type="button" data-glass-opt="strong" aria-pressed="false">Strong</button></div>
+          </details>
+          <details class="menu-row" data-menu="glassperf" id="glassPerfRow" hidden>
+            <summary><h3>Glass performance</h3></summary><p class="panel-sub">Automatic watches how smoothly the lists scroll. If it is choppy on this phone, it first replaces the moving background with a still one, then turns the blur off, and tells you when it does. Full quality never changes anything.</p>
+            <div class="seg" role="group" aria-label="Glass performance"><button class="btn" type="button" data-perf-opt="auto" aria-pressed="true">Automatic</button><button class="btn" type="button" data-perf-opt="full" aria-pressed="false">Full quality</button></div>
+            <p class="panel-sub" id="glassPerfNote"></p>
           </details>
           <details class="menu-row" data-menu="tabbar" id="tabBarRow">
             <summary><h3>Tab bar</h3></summary><p class="panel-sub">Floating is a rounded bar that hovers above the bottom edge, slims down as you scroll and lets you drag the selection pill between tabs (solid in Standard, glass in Glass). Attached is the full-width bar fixed to the bottom of the screen.</p>
@@ -2101,7 +2112,7 @@ function commitGlow(want) {   // want: {url, img} to show that cover, or '' to f
 }
 function pickGlow() {   // the cover to show now: {url, img}; '' for none; null to keep what is showing
   const root = document.documentElement;
-  if (!root || root.dataset.style !== 'glass' || root.dataset.glassBg === 'spots' || (activeView !== 'tracker' && activeView !== 'upcoming' && activeView !== 'otd')) return '';
+  if (!root || root.dataset.style !== 'glass' || root.dataset.glassBg === 'spots' || root.dataset.glassLite || (activeView !== 'tracker' && activeView !== 'upcoming' && activeView !== 'otd')) return '';
   const feed = activeView === 'upcoming' ? '#upcomingFeed' : activeView === 'otd' ? '#otdFeed' : '#feed';
   let row = null;
   probe: for (const fy of [.28, .33, .23, .38]) for (const fx of [.5, .25, .75]) {   // the card under a point near the top of the screen; more probes get past the gaps between cards
@@ -3082,7 +3093,7 @@ function applyStyle(mode) {
   const glass = mode === 'glass', root = document.documentElement;
   if (root) { if (glass) root.dataset.style = 'glass'; else delete root.dataset.style; }
   document.querySelectorAll('[data-style-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.styleOpt === (glass ? 'glass' : 'standard'))));
-  for (const id of ['#glassBgRow', '#glassLevelRow']) { const row = $(id); if (row) row.hidden = !glass; }   // these only mean something in Glass
+  for (const id of ['#glassBgRow', '#glassLevelRow', '#glassPerfRow']) { const row = $(id); if (row) row.hidden = !glass; }   // these only mean something in Glass
   scheduleGlow(); applyTabBar();   // the tab bar's default follows the style, so refresh it too
 }
 function savedStyle() { try { return localStorage.getItem(STYLE_KEY) === 'glass' ? 'glass' : 'standard'; } catch { return 'standard'; } }
@@ -3121,6 +3132,65 @@ document.querySelectorAll('[data-glass-opt]').forEach(b => b.addEventListener('c
   applyGlassLevel(level);
 }));
 applyGlassLevel(savedGlassLevel());
+// ---- Cheaper Glass: step Glass down by itself when scrolling is slow. glassLite: 0 = full, 1 = still background, 2 = also no blur. Kept on this device.
+const GLASS_LITE_KEY = 'artistTracker.glassLite', GLASS_PERF_KEY = 'artistTracker.glassPerf';
+let glassLite = 0, glassPerfFull = false;
+try { glassPerfFull = localStorage.getItem(GLASS_PERF_KEY) === 'full'; const v = localStorage.getItem(GLASS_LITE_KEY); glassLite = !glassPerfFull && (v === '1' || v === '2') ? Number(v) : 0; } catch {}
+const LITE_NOTE = ['Glass is at full quality.', 'Automatic replaced the moving background with a still one.', 'Automatic also turned the blur off.'];
+function syncGlassPerfUI() {
+  document.querySelectorAll('[data-perf-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.perfOpt === (glassPerfFull ? 'full' : 'auto'))));
+  const n = $('#glassPerfNote'); if (n) n.textContent = LITE_NOTE[glassLite] + (glassLite ? ' Choose Automatic or Full quality above to start over.' : '');
+}
+function applyGlassLite(level, persist) {
+  glassLite = level;
+  const root = document.documentElement;
+  if (root) { if (level) root.dataset.glassLite = String(level); else delete root.dataset.glassLite; }
+  if (persist) { try { level ? localStorage.setItem(GLASS_LITE_KEY, String(level)) : localStorage.removeItem(GLASS_LITE_KEY); } catch {} }
+  syncGlassPerfUI(); scheduleGlow(); placeTabPill();
+}
+document.querySelectorAll('[data-perf-opt]').forEach(b => b.addEventListener('click', () => {
+  glassPerfFull = b.dataset.perfOpt === 'full';
+  try { glassPerfFull ? localStorage.setItem(GLASS_PERF_KEY, 'full') : localStorage.removeItem(GLASS_PERF_KEY); } catch {}
+  applyGlassLite(0, true);   // either choice starts over from full quality
+}));
+applyGlassLite(glassLite, false);
+// Watches frame times while a list is being scrolled in Glass. A burst of scrolling (25+ frames) counts as slow when 30% or more of its frames took over 40 ms;
+// two slow bursts step Glass down one level, and a smooth burst forgives one. Not counted: the first seconds after opening, a running release check,
+// the detail sheet, swiping a row, a hidden page, and any frame over 250 ms (the app was suspended, not slow).
+(function watchGlassSpeed() {
+  if (!scroller || typeof requestAnimationFrame !== 'function') return;
+  const SLOW_MS = 40, MIN_FRAMES = 25, SLOW_SHARE = 0.3, QUIET_MS = 150, born = performance.now();
+  let running = false, last = 0, frames = 0, slow = 0, strikes = 0;
+  const eligible = () => !glassPerfFull && glassLite < 2 && document.documentElement.dataset.style === 'glass' && !document.hidden
+    && !checking && !sheetRelease && !swipe && performance.now() - born > 4000;
+  function stepDown() {
+    const next = glassLite + 1;
+    applyGlassLite(next, true);
+    swipeToast(next === 1 ? 'Scrolling looked slow, so Glass now has a still background.' : 'Still slow, so Glass blur is now off.', () => {
+      glassPerfFull = true; try { localStorage.setItem(GLASS_PERF_KEY, 'full'); } catch {}
+      applyGlassLite(0, true);
+    }, 9000);
+  }
+  function end() {
+    running = false;
+    if (frames >= MIN_FRAMES) {
+      if (slow / frames >= SLOW_SHARE) { if (++strikes >= 2) { strikes = 0; stepDown(); } }
+      else if (slow / frames < 0.15) strikes = Math.max(0, strikes - 1);
+    }
+    frames = slow = 0;
+  }
+  function tick(now) {
+    if (!running) return;
+    const dt = now - last; last = now;
+    if (dt < 250) { frames++; if (dt > SLOW_MS) slow++; }
+    if (Date.now() - lastScrollAt > QUIET_MS || !eligible()) { end(); return; }
+    requestAnimationFrame(tick);
+  }
+  scroller.addEventListener('scroll', () => {
+    if (running || !eligible()) return;
+    running = true; last = performance.now(); frames = slow = 0; requestAnimationFrame(tick);
+  }, { passive: true });
+})();
 document.querySelectorAll('[data-tabshrink-opt]').forEach(b => b.addEventListener('click', () => {
   tabShrinkOn = b.dataset.tabshrinkOpt === 'on';
   try { tabShrinkOn ? localStorage.removeItem('artistTracker.tabShrink') : localStorage.setItem('artistTracker.tabShrink', 'off'); } catch {}
