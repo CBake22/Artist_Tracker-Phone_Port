@@ -90,13 +90,13 @@ li small{display:block;color:var(--muted)}
 }
 .period-field[hidden]{display:none}
 .period-field select{width:100%;min-width:0;font-size:.9rem}
-.filters,.format-chips{border:0;padding:0;display:flex;flex-wrap:wrap;gap:.45rem;margin:0}
-.filters label,.format-chips label{
+.filters,.vtypes,.format-chips{border:0;padding:0;display:flex;flex-wrap:wrap;gap:.45rem;margin:0}
+.filters label,.vtypes label,.format-chips label{
   display:flex;align-items:center;gap:.4rem;border:1px solid var(--line);border-radius:99px;font-size:.9rem;cursor:pointer;
   background:var(--bg);padding:.42rem .75rem;font-weight:550;min-height:38px;
 }
-.filters label:has(input:checked),.format-chips label:has(input:checked){color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card));border-color:var(--accent)}
-.filters .n{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.filters label:has(input:checked),.vtypes label:has(input:checked),.format-chips label:has(input:checked){color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card));border-color:var(--accent)}
+.filters .n,.vtypes .n{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
 /* ---- Bottom tab bar ---- */
 .tabs{
   display:flex;position:relative;z-index:20;margin:0;gap:0;border-bottom:0;
@@ -264,7 +264,7 @@ a.hist-title:hover{color:var(--accent)}
 #filterCount{margin:0;min-width:1.45rem;text-align:center}
 #filterPanel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;margin:0 0 1.25rem;box-shadow:var(--shadow)}
 #filterPanel[hidden]{display:none}
-.filters input,.format-chips input{accent-color:var(--accent);width:17px;height:17px;margin:0}
+.filters input,.vtypes input,.format-chips input{accent-color:var(--accent);width:17px;height:17px;margin:0}
 /* ---- Release cards (shared by the feed and Upcoming) ---- */
 #feed .month,#upcomingFeed .month,#otdFeed .month{
   font-size:.95rem;font-weight:750;letter-spacing:-.015em;margin:1.15rem 0 .2rem;padding:.35rem 0;background:var(--bg);
@@ -627,8 +627,8 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"] .btn:not(.primary):not(.danger):not([aria-pressed="true"]){background:color-mix(in srgb,var(--card) var(--a-chip),transparent);box-shadow:inset 1px 1px 0 var(--edge-hi)}
 :root[data-style="glass"] input[type=search],:root[data-style="glass"] select{box-shadow:inset 1px 1px 0 var(--edge-hi)}
 /* Filter chips, type pills and the New pill */
-:root[data-style="glass"] .filters label,:root[data-style="glass"] .format-chips label{background:color-mix(in srgb,var(--card) var(--a-chip),transparent);box-shadow:inset 1px 1px 0 var(--edge-hi)}
-:root[data-style="glass"] .filters label:has(input:checked),:root[data-style="glass"] .format-chips label:has(input:checked){background:color-mix(in srgb,var(--accent) 12%,var(--glass))}
+:root[data-style="glass"] .filters label,:root[data-style="glass"] .vtypes label,:root[data-style="glass"] .format-chips label{background:color-mix(in srgb,var(--card) var(--a-chip),transparent);box-shadow:inset 1px 1px 0 var(--edge-hi)}
+:root[data-style="glass"] .filters label:has(input:checked),:root[data-style="glass"] .vtypes label:has(input:checked),:root[data-style="glass"] .format-chips label:has(input:checked){background:color-mix(in srgb,var(--accent) 12%,var(--glass))}
 :root[data-style="glass"] .pill{box-shadow:inset 1px 1px 0 var(--edge-hi)}
 :root[data-style="glass"] .badge.new{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent)}
 
@@ -697,7 +697,7 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
   .glow-art,.glow-spots{display:none!important}
   :root[data-style="glass"] .status:not(:empty){background:color-mix(in srgb,var(--accent) 7%,var(--card))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   :root[data-style="glass"] .btn.primary,:root[data-style="glass"] #checkBtn{background:var(--accent)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-  :root[data-style="glass"] .btn:not(.primary):not(.danger):not([aria-pressed="true"]),:root[data-style="glass"] .filters label,:root[data-style="glass"] .format-chips label{background:var(--bg)!important}
+  :root[data-style="glass"] .btn:not(.primary):not(.danger):not([aria-pressed="true"]),:root[data-style="glass"] .filters label,:root[data-style="glass"] .vtypes label,:root[data-style="glass"] .format-chips label{background:var(--bg)!important}
   :root[data-style="glass"] .tab-pill{backdrop-filter:none;-webkit-backdrop-filter:none}
   body::after,:root[data-style="glass"] body::after{background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   :root[data-style="glass"] body::before{display:none}
@@ -714,7 +714,7 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
   .glow-art,.glow-spots{display:none!important}
   :root[data-style="glass"] .status:not(:empty){background:color-mix(in srgb,var(--accent) 7%,var(--card))!important}
   :root[data-style="glass"] .btn.primary,:root[data-style="glass"] #checkBtn{background:var(--accent)!important}
-  :root[data-style="glass"] .btn:not(.primary):not(.danger):not([aria-pressed="true"]),:root[data-style="glass"] .filters label,:root[data-style="glass"] .format-chips label{background:var(--bg)!important}
+  :root[data-style="glass"] .btn:not(.primary):not(.danger):not([aria-pressed="true"]),:root[data-style="glass"] .filters label,:root[data-style="glass"] .vtypes label,:root[data-style="glass"] .format-chips label{background:var(--bg)!important}
   body::after,:root[data-style="glass"] body::after{background:var(--bg)!important}
   :root[data-style="glass"] body::before{display:none}
   :root[data-style="glass"] .tabs,:root[data-style="glass"] #filterPanel,:root[data-style="glass"] .menu-card,:root[data-style="glass"] .artist-search,
@@ -882,6 +882,16 @@ html.sheet-open{overflow:hidden}
 #failuresList .f-why{display:block;color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
 .failures-actions{padding:.4rem .8rem .7rem}
 :root[data-style="glass"] .failures{background:color-mix(in srgb,var(--err) 9%,var(--glass));border-color:var(--edge-lo)}
+
+/* ---- Filter panel for Upcoming and On this day (opened by the Filters button in the header, like Releases) ---- */
+.vpanel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;margin:0 0 1.25rem;box-shadow:var(--shadow)}
+.vpanel[hidden]{display:none}
+.vpanel:not([hidden]){animation:dropIn .24s cubic-bezier(.2,.8,.2,1) backwards}
+.vpanel .filter-toggles{margin-bottom:.9rem}
+:root[data-style="glass"] .vpanel{background:var(--glass);border-color:var(--edge-lo);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+@media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .vpanel{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+body.music-view .filter-bar.head-actions:not([hidden]){display:flex;flex-wrap:nowrap;gap:.6rem;margin:.7rem 0 0}
+body:not(.releases-view) #markSeenBtn{display:none}   /* Mark all seen belongs to Releases only */
 </style>
 </head>
 <body>
@@ -931,14 +941,35 @@ html.sheet-open{overflow:hidden}
 
   <section id="upcomingPanel" class="tab-panel" role="tabpanel" aria-labelledby="upcomingSub" hidden>
     <p class="panel-sub">Announced albums, EPs, and singles that haven't come out yet, soonest first.</p>
+    <div class="vpanel" id="upFilterPanel" hidden>
     <div class="filter-toggles">
       <button class="btn filter-toggle" type="button" id="upcomingToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
+    </div>
+      <fieldset class="vtypes" id="upTypes" aria-label="Release types">
+        <label><input type="checkbox" value="album" checked> Albums</label>
+        <label><input type="checkbox" value="ep" checked> EPs</label>
+        <label><input type="checkbox" value="single" checked> Singles</label>
+        <label><input type="checkbox" value="feature" checked> Features</label>
+        <label><input type="checkbox" value="live" checked> Live</label>
+      </fieldset>
     </div>
     <div id="upcomingFeed"></div>
   </section>
 
   <section id="otdPanel" class="tab-panel" role="tabpanel" aria-labelledby="otdSub" hidden>
     <p class="panel-sub" id="otdSubtitle"></p>
+    <div class="vpanel" id="otdFilterPanel" hidden>
+    <div class="filter-toggles">
+      <button class="btn filter-toggle" type="button" id="otdToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
+    </div>
+      <fieldset class="vtypes" id="otdTypes" aria-label="Release types">
+        <label><input type="checkbox" value="album" checked> Albums</label>
+        <label><input type="checkbox" value="ep" checked> EPs</label>
+        <label><input type="checkbox" value="single" checked> Singles</label>
+        <label><input type="checkbox" value="feature" checked> Features</label>
+        <label><input type="checkbox" value="live" checked> Live</label>
+      </fieldset>
+    </div>
     <div id="otdFeed"></div>
   </section>
 
@@ -1129,7 +1160,8 @@ const FAVORITES_KEY = 'artistTracker.favoriteArtistIds';
 let favoriteArtistIds = new Set();
 let artistSort = 'favorites';
 let artistFilter = 'all';
-let upcomingScope = 'all';
+let upcomingScope = 'all', otdScope = 'all';
+const upcomingTypes = new Set(), otdTypes = new Set();   // release types shown in Upcoming / On this day (filled with all of them just below)
 let unseenOnly = false;
 let artistQuery = '', artistView = 'all', artistsShown = 30;
 const ARTIST_PAGE = 30;
@@ -1147,6 +1179,8 @@ let selectedPeriod = 'recent', selectedDecade = '', selectedYear = 'all';
 // Release formats the user wants to see at all (Menu > Release format). Filters can only narrow this further.
 const FORMATS = ['album', 'ep', 'single', 'feature', 'live'], FORMATS_KEY = 'artistTracker.formats';
 let formatOn = new Set(FORMATS);
+FORMATS.forEach(t => { upcomingTypes.add(t); otdTypes.add(t); });
+const typesNarrowed = set => FORMATS.some(t => formatOn.has(t) && !set.has(t));   // some format that is allowed in the Menu is switched off here
 try {
   const saved = JSON.parse(localStorage.getItem(FORMATS_KEY) || 'null');
   const keep = Array.isArray(saved) ? saved.filter(x => FORMATS.includes(x)) : [];
@@ -1154,12 +1188,12 @@ try {
 } catch {}
 function applyFormatsUI() {
   document.querySelectorAll('.format-chips input').forEach(i => { i.checked = formatOn.has(i.value); });
-  document.querySelectorAll('.filters label').forEach(l => { const i = l.querySelector('input'); l.hidden = !!i && !formatOn.has(i.value); });
+  document.querySelectorAll('.filters label, .vtypes label').forEach(l => { const i = l.querySelector('input'); l.hidden = !!i && !formatOn.has(i.value); });
 }
 const FILTERS_KEY = 'artistTracker.filters';
 function saveFilters() {
   try {
-    localStorage.setItem(FILTERS_KEY, JSON.stringify({ artistFilter, selectedPeriod, selectedDecade, selectedYear, upcomingScope, unseenOnly,
+    localStorage.setItem(FILTERS_KEY, JSON.stringify({ artistFilter, selectedPeriod, selectedDecade, selectedYear, upcomingScope, otdScope, unseenOnly, upTypes: [...upcomingTypes], otdTypes: [...otdTypes],
       types: [...document.querySelectorAll('.filters input:checked')].map(i => i.value) }));
   } catch {}
 }
@@ -1167,7 +1201,8 @@ function saveFilters() {
   try {
     const f = JSON.parse(localStorage.getItem(FILTERS_KEY) || 'null'); if (!f) return;
     artistFilter = f.artistFilter || 'all'; selectedPeriod = f.selectedPeriod || 'recent';
-    selectedDecade = f.selectedDecade || ''; selectedYear = f.selectedYear || 'all'; upcomingScope = f.upcomingScope || 'all';
+    selectedDecade = f.selectedDecade || ''; selectedYear = f.selectedYear || 'all'; upcomingScope = f.upcomingScope || 'all'; otdScope = f.otdScope || 'all';
+    for (const [set, list] of [[upcomingTypes, f.upTypes], [otdTypes, f.otdTypes]]) if (Array.isArray(list)) { set.clear(); list.filter(x => FORMATS.includes(x)).forEach(x => set.add(x)); }
     unseenOnly = !!f.unseenOnly;
     syncFilterToggles();
     if (Array.isArray(f.types)) document.querySelectorAll('.filters input').forEach(i => { i.checked = f.types.includes(i.value); });
@@ -1184,14 +1219,31 @@ function syncFilterToggles() {
   };
   set('#artistToggle', artistFilter === 'favorites', 'All artists', 'Favorites', 'Showing all artists. Press to show favorite artists only.', 'Showing favorite artists only. Press to show all artists.');
   set('#seenToggle', unseenOnly, 'All releases', 'New releases', 'Showing all releases. Press to show new releases only.', 'Showing new releases only. Press to show all releases.');
+  set('#otdToggle', otdScope === 'favorites', 'All artists', 'Favorites', 'Showing all artists. Press to show favorite artists only.', 'Showing favorite artists only. Press to show all artists.');
   set('#upcomingToggle', upcomingScope === 'favorites', 'All artists', 'Favorites', 'Showing all artists. Press to show favorite artists only.', 'Showing favorite artists only. Press to show all artists.');
 }
 function updateFilterBadge() {
   syncFilterToggles();
-  const n = (artistFilter !== 'all') + (selectedPeriod !== 'recent') + unseenOnly +
-    [...document.querySelectorAll('.filters input:not(:checked)')].filter(i => formatOn.has(i.value)).length;   // formats turned off in the Menu do not count
+  const view = MUSIC_VIEWS.has(activeView) ? activeView : lastMusic;
+  const off = set => FORMATS.filter(t => formatOn.has(t) && !set.has(t)).length;   // formats turned off in the Menu do not count
+  const n = view === 'upcoming' ? (upcomingScope !== 'all') + off(upcomingTypes)
+    : view === 'otd' ? (otdScope !== 'all') + off(otdTypes)
+    : (artistFilter !== 'all') + (selectedPeriod !== 'recent') + unseenOnly +
+      [...document.querySelectorAll('.filters input:not(:checked)')].filter(i => formatOn.has(i.value)).length;
   const b = $('#filterCount'); b.textContent = n || ''; b.hidden = !n;
+  syncFilterBtn();
   saveFilters();
+}
+// The Filters button in the header opens the filter panel of whichever list is showing.
+function filterPanelFor(view) { return $(view === 'upcoming' ? '#upFilterPanel' : view === 'otd' ? '#otdFilterPanel' : '#filterPanel'); }
+function syncFilterBtn() {
+  const view = MUSIC_VIEWS.has(activeView) ? activeView : lastMusic, p = filterPanelFor(view), b = $('#filterBtn');
+  if (!p || !b) return;
+  b.setAttribute('aria-controls', p.id); b.setAttribute('aria-expanded', String(!p.hidden));
+}
+function syncTypeChips() {
+  for (const [box, set] of [['#upTypes', upcomingTypes], ['#otdTypes', otdTypes]])
+    document.querySelectorAll(box + ' input').forEach(i => { i.checked = set.has(i.value); });
 }
 
 // Favorites live in IndexedDB (meta store) next to everything else, so they are backed up,
@@ -1570,7 +1622,7 @@ function updateHeader(total) {
 }
 const upcomingList = () => { const today = localDateString();
   return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today && !r.early_out &&
-    formatOn.has(typeOf(r)) && (upcomingScope !== 'favorites' || isFavorite(r))); };
+    formatOn.has(typeOf(r)) && upcomingTypes.has(typeOf(r)) && (upcomingScope !== 'favorites' || isFavorite(r))); };
 function updateUpcomingBadge() { const n = upcomingList().length, b = $('#upCount'); b.textContent = n || ''; b.hidden = !n; }
 function titleLine(r) { const t = el('div', 'title'); t.append(el('span', 'title-text', splitTitle(r).title)); return t; }
 // Reserved flag cells (favorite, New): a flag always sits in the same cell whatever the text around it does.
@@ -1639,7 +1691,8 @@ function releaseRow(r, { upcoming = false, otd = false } = {}) {
   }
   if (otd) {   // how long ago, on its own line under the credits
     const n = new Date().getFullYear() - Number(r.release_date.slice(0, 4)), when = el('div', 'meta when');
-    when.append(el('span', 'countdown', n <= 0 ? 'Today' : n === 1 ? '1 year ago' : `${n} years ago`)); info.append(when);
+    const leap = r.release_date.slice(5) === '02-29' && localDateString().slice(5) !== '02-29' ? ' \u00b7 leap day' : '';   // a Feb 29 release shown on Feb 28
+    when.append(el('span', 'countdown', (n <= 0 ? 'Today' : n === 1 ? '1 year ago' : `${n} years ago`) + leap)); info.append(when);
   }
   if (lay === 'default') row.append(day, artTile(r), info);
   else if (lay === 'condensed') { const side = el('div', 'side'); side.append(cells.box, pill); row.append(day, artTile(r), info, side); }
@@ -1821,8 +1874,8 @@ function renderUpcomingNow() {
   if (!list.length) {
     feed.append(el('p', 'empty', !artists.length
       ? 'Follow some artists to see their announced releases here.'
-      : upcomingScope === 'favorites'
-        ? 'No upcoming releases from your favorite artists.'
+      : upcomingScope === 'favorites' || typesNarrowed(upcomingTypes)
+        ? 'No upcoming releases match these filters.'
         : 'No announced releases right now. New ones show up after a check.'));
     return;
   }
@@ -1833,18 +1886,25 @@ function renderUpcomingNow() {
   syncMonths(true);
 }
 // ---- On this day: releases that came out on today's month and day, in any year, newest year first.
-const otdList = () => { const t = localDateString(), md = t.slice(5);
-  return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date.slice(5) === md && isOut(r, t) && formatOn.has(typeOf(r))); };
+const isLeapYear = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+// Today's month-day, plus February 29 on February 28 in a year that has no leap day (those releases would otherwise have no anniversary until the next leap year).
+function otdDays() { const t = localDateString(), md = t.slice(5); return md === '02-28' && !isLeapYear(Number(t.slice(0, 4))) ? ['02-28', '02-29'] : [md]; }
+const otdList = () => { const t = localDateString(), days = otdDays();
+  return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && days.includes(r.release_date.slice(5)) && isOut(r, t) && formatOn.has(typeOf(r)) && otdTypes.has(typeOf(r))
+    && (otdScope !== 'favorites' || isFavorite(r))); };
 let otdDay = localDateString();
 function updateOtdBadge() { const n = otdList().length, b = $('#otdCount'); b.textContent = n || ''; b.hidden = !n; }
 function renderOtd() { return keepImgs($('#otdFeed'), renderOtdNow); }
 function renderOtdNow() {
   const feed = $('#otdFeed'); feed.replaceChildren(); otdDay = localDateString();
   const day = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-  $('#otdSubtitle').textContent = `Releases from your followed artists that came out on ${day}, in any year.`;
+  const leapNote = otdDays().length > 1 ? ' Leap-day releases (February 29) are included, since this year has no February 29.' : '';
+  $('#otdSubtitle').textContent = `Releases from ${otdScope === 'favorites' ? 'your favorite' : 'your followed'} artists that came out on ${day}, in any year.${leapNote}`;
+  syncFilterToggles();
   const list = otdList().sort((a, b) => b.release_date.localeCompare(a.release_date) || isFavorite(b) - isFavorite(a) || a.name.localeCompare(b.name));
   if (!list.length) {
-    feed.append(el('p', 'empty', artists.length ? `Nothing from your followed artists came out on ${day}.` : 'Follow some artists to see what came out on this day.'));
+    feed.append(el('p', 'empty', !artists.length ? 'Follow some artists to see what came out on this day.'
+      : otdScope === 'favorites' || typesNarrowed(otdTypes) ? `Nothing matching these filters came out on ${day}.` : `Nothing from your followed artists came out on ${day}.`));
     return;
   }
   const thisYear = new Date().getFullYear(); let year = null;
@@ -2093,7 +2153,7 @@ function selectTab(which) {
   activeView = which;
   flushDirty();
   setY(which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
-  placeTabPill(); scheduleGlow(); syncTabBar(true); refreshScrollUI(true);   // a view comes back with the full-size bar
+  updateFilterBadge(); placeTabPill(); scheduleGlow(); syncTabBar(true); refreshScrollUI(true);   // a view comes back with the full-size bar
 }
 // ---- Glass: the glass pill under the active tab
 function placeSubPill() {   // the selection pill under Releases / Upcoming (only drawn in Glass or with a floating bar)
@@ -2719,6 +2779,9 @@ document.addEventListener('keydown', e => {
 $('#musicTab').addEventListener('click', () => MUSIC_VIEWS.has(activeView) ? scrollToTop() : goTab(lastMusic));   // already on Music: top; otherwise back to whichever of Releases / Upcoming you were on
 $('#releasesSub').addEventListener('click', () => activeView === 'tracker' ? scrollToTop() : goTab('tracker'));
 $('#upcomingSub').addEventListener('click', () => activeView === 'upcoming' ? scrollToTop() : goTab('upcoming'));
+$('#otdToggle').addEventListener('click', () => {
+  otdScope = otdScope === 'favorites' ? 'all' : 'favorites'; updateFilterBadge(); updateOtdBadge(); renderOtd();
+});
 $('#otdSub').addEventListener('click', () => activeView === 'otd' ? scrollToTop() : goTab('otd'));
 // Left open past midnight: when the app comes back, the day has changed, so the list and its badge are recomputed.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && localDateString() !== otdDay) { otdDay = localDateString(); updateOtdBadge(); dirtyViews.add('otd'); flushDirty(); } });
@@ -2738,7 +2801,7 @@ $('#profileBack').addEventListener('click', () => {
 });
 window.addEventListener('hashchange', () => { if (loaded) routeFromHash(); });
 $('#upcomingToggle').addEventListener('click', () => {
-  upcomingScope = upcomingScope === 'favorites' ? 'all' : 'favorites'; upcomingShown = 40; saveFilters(); syncFilterToggles(); updateUpcomingBadge(); renderUpcoming();
+  upcomingScope = upcomingScope === 'favorites' ? 'all' : 'favorites'; upcomingShown = 40; updateFilterBadge(); updateUpcomingBadge(); renderUpcoming();
 });
 $('#seenToggle').addEventListener('click', () => { unseenOnly = !unseenOnly; shown = 40; renderFeed(); });
 // ---- Swipe a release row: left clears its New flag, right sets it ----
@@ -2800,7 +2863,9 @@ $('#markSeenBtn').addEventListener('click', () => {
   markSeen(ids);
   swipeToast(`Marked ${rows.length} release${rows.length === 1 ? '' : 's'} as seen`, () => markNew(ids), 8000);
 });
-$('#filterBtn').addEventListener('click', () => { const p = $('#filterPanel'); p.hidden = !p.hidden; $('#filterBtn').setAttribute('aria-expanded', String(!p.hidden)); });
+$('#filterBtn').addEventListener('click', () => { const p = filterPanelFor(MUSIC_VIEWS.has(activeView) ? activeView : lastMusic); p.hidden = !p.hidden; syncFilterBtn(); });
+for (const [box, set, redraw] of [['#upTypes', upcomingTypes, () => { upcomingShown = 40; updateUpcomingBadge(); renderUpcoming(); }], ['#otdTypes', otdTypes, () => { updateOtdBadge(); renderOtd(); }]])
+  $(box).addEventListener('change', e => { const i = e.target; if (!i.value) return; i.checked ? set.add(i.value) : set.delete(i.value); updateFilterBadge(); redraw(); });
 $('#artistToggle').addEventListener('click', () => {
   artistFilter = artistFilter === 'favorites' ? 'all' : 'favorites'; shown = 40; updateCounts(); renderFeed();
 });
@@ -3291,7 +3356,7 @@ document.querySelectorAll('[data-artist-layout-opt]').forEach(b => b.addEventLis
 applyArtistLayout(followedLayout);
 
 // Release formats: Menu checkboxes. At least one stays on.
-applyFormatsUI();
+syncTypeChips(); applyFormatsUI();
 document.querySelectorAll('.format-chips input').forEach(box => box.addEventListener('change', () => {
   const next = new Set([...document.querySelectorAll('.format-chips input:checked')].map(i => i.value));
   if (!next.size) {
