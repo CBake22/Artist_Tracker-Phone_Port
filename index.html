@@ -869,6 +869,19 @@ html.sheet-open{overflow:hidden}
 :root[data-style="glass"][data-glass-bg="spots"][data-glass-lite] body::before{display:block}
 :root[data-style="glass"][data-glass-lite="2"]{--a-glass:93%;--a-bar:95%;--a-chip:90%;--a-month:98%}
 :root[data-style="glass"][data-glass-lite="2"] *,:root[data-style="glass"][data-glass-lite="2"] *::before,:root[data-style="glass"][data-glass-lite="2"] *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* ---- Artists the last check could not read: a small list under the status line, closed until opened ---- */
+.failures{margin:0 0 .9rem;border:1px solid color-mix(in srgb,var(--err) 28%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--err) 7%,var(--card))}
+.failures[hidden]{display:none}
+.failures>summary{cursor:pointer;list-style:none;padding:.6rem .8rem;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:.6rem;color:var(--err);font-size:.88rem;font-weight:650}
+.failures>summary::-webkit-details-marker{display:none}
+.failures>summary::after{content:"";flex:none;width:.5rem;height:.5rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-.2rem;transition:transform .25s ease}
+.failures[open]>summary::after{transform:rotate(-135deg);margin-top:.2rem}
+#failuresList{margin:0;padding:0 .8rem}
+#failuresList li{display:block;padding:.5rem 0;font-size:.88rem}
+#failuresList .f-name{font-weight:650}
+#failuresList .f-why{display:block;color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
+.failures-actions{padding:.4rem .8rem .7rem}
+:root[data-style="glass"] .failures{background:color-mix(in srgb,var(--err) 9%,var(--glass));border-color:var(--edge-lo)}
 </style>
 </head>
 <body>
@@ -888,6 +901,11 @@ html.sheet-open{overflow:hidden}
   </header>
   <p class="status" id="status" role="status" aria-live="polite"></p>
   <div class="progress" id="progress" hidden><div class="progress-track"><div class="progress-bar" role="progressbar" aria-label="Release check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill"></span></div><span class="progress-pill" id="progressPill" aria-hidden="true">0%</span></div><p class="progress-text" id="progressText"></p></div>
+  <details class="failures" id="checkFailures" hidden>
+    <summary id="failuresSummary"></summary>
+    <ul id="failuresList"></ul>
+    <div class="failures-actions"><button class="btn quiet" id="failuresRetry" type="button">Check again</button></div>
+  </details>
 
   <section id="trackerPanel" class="tab-panel" role="tabpanel" aria-labelledby="releasesSub">
     
@@ -2023,8 +2041,27 @@ const RENDER = {
   profile: () => rerenderProfile(),
 };
 function flushDirty() { if (dirtyViews.delete(activeView)) RENDER[activeView]?.(); }   // the Menu has nothing to render
+// Artists whose latest check failed (kept in the per-artist check status, so the list survives a reload and clears itself once they check out again).
+function renderFailures() {
+  const box = $('#checkFailures'); if (!box) return;
+  const byId = new Map(artists.map(a => [String(a.artist_id), a]));
+  const failed = Object.entries(artistCheckStatuses || {}).filter(([id, st]) => st && st.status === 'error' && byId.has(id))
+    .map(([id, st]) => ({ a: byId.get(id), st })).sort((x, y) => COLLATOR.compare(x.a.name, y.a.name));
+  box.hidden = !failed.length;
+  if (!failed.length) return;
+  $('#failuresSummary').textContent = `${failed.length} artist${failed.length === 1 ? '' : 's'} could not be checked`;
+  const ul = $('#failuresList'); ul.replaceChildren();
+  for (const { a, st } of failed) {
+    const li = el('li'), why = String(st.error || 'Unknown error').replace(/^Apple Music request failed:\s*/, '');
+    const ok = st.last_success_at && Number.isFinite(new Date(st.last_success_at).getTime()) ? ` \u00b7 last OK ${new Date(st.last_success_at).toLocaleDateString()}` : '';
+    const name = artistLink(a.artist_id, a.name); name.classList.add('f-name');
+    li.append(name, el('span', 'f-why', why + ok));
+    ul.append(li);
+  }
+}
+$('#failuresRetry').addEventListener('click', () => { const b = $('#checkBtn'); if (!b.disabled) b.click(); });
 function updateChrome() {
-  updateCounts(); updateNew(); updateUpcomingBadge(); updateOtdBadge();
+  updateCounts(); updateNew(); updateUpcomingBadge(); updateOtdBadge(); renderFailures();
   if (activeView !== 'tracker') updateHeader();   // the feed updates it itself when it is the visible view
 }
 function renderAll() { updateChrome(); for (const v of Object.keys(RENDER)) dirtyViews.add(v); flushDirty(); scheduleGlow(); refreshScrollUI(true); }
