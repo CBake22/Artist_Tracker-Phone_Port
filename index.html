@@ -3067,6 +3067,58 @@ async function removeArtistWithUndo(a) {
   });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) commitRemoval(); });
+// ---- Holiday snow: a few small, slow flakes on one canvas over the page (below the tab bars and the sheet). Only while the Holiday theme is on; off under reduce motion,
+// stopped while the app is hidden, never takes a touch. One cheap 2D canvas, about 25-70 flakes depending on screen size.
+const snow = { cv: null, g: null, flakes: [], raf: 0, last: 0, w: 0, h: 0, on: false };
+function snowFlake(anywhere) {
+  const r = .8 + Math.random() * 1.6;
+  return { x: Math.random() * snow.w, y: anywhere ? Math.random() * snow.h : -6 - Math.random() * 40, r, v: 12 + r * 9 + Math.random() * 10, ph: Math.random() * 6.28, sw: 5 + Math.random() * 12, a: .45 + Math.random() * .4 };
+}
+function snowResize() {
+  if (!snow.cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  snow.w = window.innerWidth || 400; snow.h = window.innerHeight || 800;
+  snow.cv.width = Math.round(snow.w * dpr); snow.cv.height = Math.round(snow.h * dpr);
+  snow.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const want = Math.max(25, Math.min(70, Math.round(snow.w * snow.h / 16000)));
+  while (snow.flakes.length < want) snow.flakes.push(snowFlake(true));
+  snow.flakes.length = want;
+}
+function snowFrame(now) {
+  snow.raf = 0;
+  if (!snow.on || document.hidden) return;
+  const dt = Math.min(.05, (now - snow.last) / 1000); snow.last = now;
+  const g = snow.g; g.clearRect(0, 0, snow.w, snow.h);
+  for (let i = 0; i < snow.flakes.length; i++) {
+    let f = snow.flakes[i];
+    f.y += f.v * dt; f.ph += dt * .7;
+    if (f.y > snow.h + 6) f = snow.flakes[i] = snowFlake(false);
+    const x = f.x + Math.sin(f.ph) * f.sw;
+    g.beginPath(); g.arc(x, f.y, f.r, 0, 6.2832);
+    g.fillStyle = 'rgba(255,255,255,' + f.a + ')'; g.fill();
+    g.strokeStyle = 'rgba(110,130,160,' + (f.a * .45) + ')'; g.lineWidth = .7; g.stroke();   // a faint edge, so white flakes show on the light page too
+  }
+  snow.raf = requestAnimationFrame(snowFrame);
+}
+function setSnow(want) {
+  const on = !!want && !reduceMotion() && typeof requestAnimationFrame === 'function';
+  snow.on = on;
+  if (!on) {
+    if (snow.raf) { cancelAnimationFrame(snow.raf); snow.raf = 0; }
+    if (snow.cv) { snow.cv.remove(); snow.cv = snow.g = null; snow.flakes = []; }
+    return;
+  }
+  if (!snow.cv) {
+    const c = document.createElement('canvas');
+    c.setAttribute('aria-hidden', 'true'); c.id = 'snow';
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:19;pointer-events:none';
+    document.body.append(c); snow.cv = c; snow.g = c.getContext('2d'); snow.flakes = [];
+    snowResize();
+  }
+  if (!snow.raf && !document.hidden) { snow.last = performance.now(); snow.raf = requestAnimationFrame(snowFrame); }
+}
+addEventListener('resize', snowResize);
+document.addEventListener('visibilitychange', () => { if (snow.on && !document.hidden && !snow.raf) { snow.last = performance.now(); snow.raf = requestAnimationFrame(snowFrame); } });
 // Theme: System follows the device; Light and Dark override it. The choice is a device setting, so it lives in
 // localStorage (the <head> script applies it before first paint).
 const THEME_KEY = 'artistTracker.theme';
@@ -3078,7 +3130,8 @@ function applyTheme(mode) {
     if (holiday) root.dataset.holiday = '1'; else delete root.dataset.holiday;
   }
   document.querySelectorAll('[data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === (forced ? mode : 'system'))));
-  const note = $('#accentHolidayNote'); if (note) note.hidden = !holiday;   // the accent picker is overruled while Holiday is on
+  const note = $('#accentHolidayNote'); if (note) note.hidden = !holiday;
+  setSnow(holiday);   // falling snow only in Holiday   // the accent picker is overruled while Holiday is on
   // Browser/status-bar color: follow the device by default, or the page's own choice when Light, Dark or Holiday is forced.
   const bg = { light: '#ECEFF3', dark: '#0F1218' }, holidayBg = '#F1EADF';
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
