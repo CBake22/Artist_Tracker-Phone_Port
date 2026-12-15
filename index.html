@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='holiday'){document.documentElement.dataset.theme='light';document.documentElement.dataset.holiday='1'}if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -892,6 +892,22 @@ html.sheet-open{overflow:hidden}
 @media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .vpanel{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 body.music-view .filter-bar.head-actions:not([hidden]){display:flex;flex-wrap:nowrap;gap:.6rem;margin:.7rem 0 0}
 body:not(.releases-view) #markSeenBtn{display:none}   /* Mark all seen belongs to Releases only */
+
+/* ---- Holiday theme (Menu > Appearance > App theme > Holiday): red / green / white candy stripes. It is built on the Light theme (data-theme="light" is set
+   with it) and overrules the accent color, so it wins over any custom accent. Works in Standard and Glass: Glass keeps its blur and gets red and green glows. ---- */
+:root[data-holiday][data-theme="light"]{
+  --bg:#FBF6EE;--card:#FFFDF9;--line:#E3D3C8;--line-strong:#857570;--muted:#3F4756;
+  --accent:#C0262D;--on-accent:#fff;--c-album:#B01F27;--c-ep:#17683B;--c-single:#8A1C6B;
+  --gb1:#C0262D;--gb2:#1F7A45;--gb3:#C0262D;--gb4:#1F7A45;--gb5:#C0262D;--gb6:#1F7A45;
+}
+:root[data-holiday] body{background-color:var(--bg);
+  background-image:repeating-linear-gradient(135deg,rgba(192,38,45,.14) 0 20px,#fff 20px 40px,rgba(31,122,69,.15) 40px 60px,#fff 60px 80px)}
+/* Standard: month headers become small cards, so the stripes are not cut by full-width bands */
+:root[data-holiday]:not([data-style="glass"]) :is(#feed,#upcomingFeed,#otdFeed) .month{justify-self:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.35rem .75rem}
+:root[data-holiday]:not([data-style="glass"]) .tabs{border-top-color:#C0262D}
+:root[data-holiday] .tab-pill{border-color:color-mix(in srgb,#1F7A45 45%,transparent);background:color-mix(in srgb,#1F7A45 14%,var(--card))}
+:root[data-holiday] .progress-bar span,:root[data-holiday] .progress-pill{background:repeating-linear-gradient(135deg,#C0262D 0 8px,#1F7A45 8px 16px);color:#fff}
+:root[data-holiday] .progress-pill{text-shadow:0 0 3px rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -1008,12 +1024,13 @@ body:not(.releases-view) #markSeenBtn{display:none}   /* Mark all seen belongs t
         <h2 id="mhAppearance">Appearance</h2>
         <div class="menu-card">
           <details class="menu-row" data-menu="theme">
-            <summary><h3>App theme</h3></summary><p class="panel-sub">Follow your device, or always use light or dark.</p>
-            <div class="seg" role="group" aria-label="App theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button></div>
+            <summary><h3>App theme</h3></summary><p class="panel-sub">Follow your device, or always use light or dark. Holiday is a red, green and white striped Christmas look with its own colors, so it replaces your accent color while it is on.</p>
+            <div class="seg" role="group" aria-label="App theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button><button class="btn" type="button" data-theme-opt="holiday" aria-pressed="false">🎄 Holiday</button></div>
           </details>
           <details class="menu-row" data-menu="accent">
             <summary><h3>Accent color</h3></summary><p class="panel-sub">The color of buttons, badges, highlights and the active tab. Pick one, or tap the rainbow circle for any color. A lighter shade is used automatically in dark mode, and a color that would make text hard to read is adjusted.</p>
             <div class="swatches" id="accentPicks" role="radiogroup" aria-label="Accent color"></div>
+            <p class="menu-note" id="accentHolidayNote" hidden><strong>Holiday theme is on.</strong> It uses its own red and green instead of your accent. Your choice comes back when you switch to another theme.</p>
           </details>
           <details class="menu-row" data-menu="textsize">
             <summary><h3>Text size</h3></summary><p class="panel-sub">Scales all text and the spacing around it.</p>
@@ -3046,17 +3063,22 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) commi
 // localStorage (the <head> script applies it before first paint).
 const THEME_KEY = 'artistTracker.theme';
 function applyTheme(mode) {
-  const forced = mode === 'light' || mode === 'dark', root = document.documentElement;
-  if (root) { if (forced) root.dataset.theme = mode; else delete root.dataset.theme; }
+  // Holiday is built on Light (data-theme="light") plus data-holiday, which the CSS uses for its colors and stripes.
+  const holiday = mode === 'holiday', forced = mode === 'light' || mode === 'dark' || holiday, effective = holiday ? 'light' : mode, root = document.documentElement;
+  if (root) {
+    if (forced) root.dataset.theme = effective; else delete root.dataset.theme;
+    if (holiday) root.dataset.holiday = '1'; else delete root.dataset.holiday;
+  }
   document.querySelectorAll('[data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === (forced ? mode : 'system'))));
-  // Browser/status-bar color: follow the device by default, or the page's own choice when Light or Dark is forced.
-  const bg = { light: '#ECEFF3', dark: '#0F1218' };
+  const note = $('#accentHolidayNote'); if (note) note.hidden = !holiday;   // the accent picker is overruled while Holiday is on
+  // Browser/status-bar color: follow the device by default, or the page's own choice when Light, Dark or Holiday is forced.
+  const bg = { light: '#ECEFF3', dark: '#0F1218' }, holidayBg = '#FBF6EE';
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
     const own = /dark/.test(m.getAttribute('media') || '') ? 'dark' : 'light';
-    m.setAttribute('content', bg[forced ? mode : own]);
+    m.setAttribute('content', holiday ? holidayBg : bg[forced ? mode : own]);
   });
 }
-function savedTheme() { try { return localStorage.getItem(THEME_KEY) || 'system'; } catch { return 'system'; } }
+function savedTheme() { try { const v = localStorage.getItem(THEME_KEY); return v === 'light' || v === 'dark' || v === 'holiday' ? v : 'system'; } catch { return 'system'; } }
 document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('click', () => {
   const mode = b.dataset.themeOpt;
   try { mode === 'system' ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, mode); } catch {}
