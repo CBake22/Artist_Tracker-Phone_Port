@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='holiday'){document.documentElement.dataset.theme='light';document.documentElement.dataset.holiday='1'}if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='holiday'&&(new Date().getMonth()===11||localStorage.getItem('artistTracker.holidayPreview')==='1')){document.documentElement.dataset.theme='light';document.documentElement.dataset.holiday='christmas'}if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1032,8 +1032,8 @@ body:not(.releases-view) #markSeenBtn{display:none}   /* Mark all seen belongs t
         <h2 id="mhAppearance">Appearance</h2>
         <div class="menu-card">
           <details class="menu-row" data-menu="theme">
-            <summary><h3>App theme</h3></summary><p class="panel-sub">Follow your device, or always use light or dark. Holiday is a red, green and white Christmas look with its own colors, so it replaces your accent color while it is on.</p>
-            <div class="seg" role="group" aria-label="App theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button><button class="btn" type="button" data-theme-opt="holiday" aria-pressed="false">🎄 Holiday</button></div>
+            <summary><h3>App theme</h3></summary><p class="panel-sub">Follow your device, or always use light or dark.<span id="holidayHelp" hidden> Holiday is the seasonal look for this time of year (red, green and white with falling snow). It has its own colors, so it replaces your accent color while it is on.</span></p>
+            <div class="seg" role="group" aria-label="App theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button><button class="btn" type="button" data-theme-opt="holiday" aria-pressed="false" hidden>🎄 Holiday</button></div>
           </details>
           <details class="menu-row" data-menu="accent">
             <summary><h3>Accent color</h3></summary><p class="panel-sub">The color of buttons, badges, highlights and the active tab. Pick one, or tap the rainbow circle for any color. A lighter shade is used automatically in dark mode, and a color that would make text hard to read is adjusted.</p>
@@ -1663,11 +1663,16 @@ function favFlag() { const f = el('span', 'flag-star'); f.title = 'Favorite arti
 const hueOf = s => { let h = 0; for (const ch of String(s || '')) h = (h * 31 + ch.codePointAt(0)) % 360; return h; };
 const initialOf = s => (String(s || '').match(/[\p{L}\p{N}]/u)?.[0] || '?').toUpperCase();
 function tint(node, name) { node.classList.add('ph'); node.setAttribute('style', '--h:' + hueOf(name)); }
+// Artwork is stored at 300x300 (store.js ART_SIZE). Each layout asks Apple for the size it actually draws, so a layout never downloads more than it shows:
+// Condensed draws 46px (150 covers 3x screens), Default 92px (300), Grid up to about 180px on a phone (400). Different sizes are different URLs, so the artwork
+// cache in sw.js (cap 600) holds the sizes of every layout you have tried; the cap is higher than a long feed on purpose.
+const ART_SIZES = { condensed: '150x150bb', default: '300x300bb', grid: '400x400bb' };
+const artFor = url => url.replace('300x300bb', ART_SIZES[layout] || ART_SIZES.default);
 function artTile(r) {
   const name = r.artist_name || r.credited_artist || r.name || '?';
   const tile = () => { const d = el('div', 'art', initialOf(name)); d.setAttribute('aria-hidden', 'true'); tint(d, name); return d; };
   if (!r.artwork_url) return tile();
-  const src = layout === 'grid' ? r.artwork_url.replace('300x300bb', '400x400bb') : r.artwork_url;   // the grid shows it larger
+  const src = artFor(r.artwork_url);   // the size follows the layout
   let img = takeImg(src);
   if (!img) { img = el('img', 'art'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = src; }
   img.onerror = () => img.replaceWith(tile());
@@ -3122,16 +3127,31 @@ document.addEventListener('visibilitychange', () => { if (snow.on && !document.h
 // Theme: System follows the device; Light and Dark override it. The choice is a device setting, so it lives in
 // localStorage (the <head> script applies it before first paint).
 const THEME_KEY = 'artistTracker.theme';
+// Seasonal themes live under the one Holiday button. Each entry is available only in its months (0 = January ... 11 = December); the button is hidden the rest of the year.
+// To add one: add an entry here, add CSS for :root[data-holiday="<key>"], and set snow:true for falling snow. Where months overlap, the first entry wins.
+const HOLIDAYS = [{ key: 'christmas', label: '\u{1F384} Holiday', months: [11], snow: true }];
+function activeHoliday() {
+  let preview = false; try { preview = localStorage.getItem('artistTracker.holidayPreview') === '1'; } catch {}   // testing: set to '1' to see Holiday in any month
+  if (preview) return HOLIDAYS[0];
+  const m = new Date().getMonth();
+  return HOLIDAYS.find(h => h.months.includes(m)) || null;
+}
 function applyTheme(mode) {
-  // Holiday is built on Light (data-theme="light") plus data-holiday, which the CSS uses for its colors and stripes.
-  const holiday = mode === 'holiday', forced = mode === 'light' || mode === 'dark' || holiday, effective = holiday ? 'light' : mode, root = document.documentElement;
+  // Holiday is built on Light (data-theme="light") plus data-holiday="<key>", which the CSS uses for its colors. Out of season, a saved Holiday choice
+  // behaves like System (it is kept, and comes back when the season does).
+  const h = mode === 'holiday' ? activeHoliday() : null, holiday = !!h;
+  if (mode === 'holiday' && !h) mode = 'system';
+  const forced = mode === 'light' || mode === 'dark' || holiday, effective = holiday ? 'light' : mode, root = document.documentElement;
   if (root) {
     if (forced) root.dataset.theme = effective; else delete root.dataset.theme;
-    if (holiday) root.dataset.holiday = '1'; else delete root.dataset.holiday;
+    if (holiday) root.dataset.holiday = h.key; else delete root.dataset.holiday;
   }
+  const season = activeHoliday();
+  const hb = document.querySelector('[data-theme-opt="holiday"]'); if (hb) { hb.hidden = !season; if (season) hb.textContent = season.label; }
+  const help = $('#holidayHelp'); if (help) help.hidden = !season;
   document.querySelectorAll('[data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === (forced ? mode : 'system'))));
-  const note = $('#accentHolidayNote'); if (note) note.hidden = !holiday;
-  setSnow(holiday);   // falling snow only in Holiday   // the accent picker is overruled while Holiday is on
+  const note = $('#accentHolidayNote'); if (note) note.hidden = !holiday;   // the accent picker is overruled while Holiday is on
+  setSnow(holiday && !!h.snow);   // falling snow only where the holiday wants it
   // Browser/status-bar color: follow the device by default, or the page's own choice when Light, Dark or Holiday is forced.
   const bg = { light: '#ECEFF3', dark: '#0F1218' }, holidayBg = '#F1EADF';
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
@@ -3146,6 +3166,7 @@ document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('c
   applyTheme(mode);
 }));
 applyTheme(savedTheme());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(savedTheme()); });   // left open past the end of the season: the theme steps back by itself
 // ---- Accent color, text size and card density (Menu > Appearance). Device settings kept in localStorage; the <head> script applies them before first paint.
 // The accent is stored as its base color plus the two shades computed from it, so the head script needs no color math.
 const ACCENT_KEY = 'artistTracker.accent', TEXT_KEY = 'artistTracker.textSize', DENSITY_KEY = 'artistTracker.density';
