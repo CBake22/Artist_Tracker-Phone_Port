@@ -892,6 +892,7 @@ html.sheet-open{overflow:hidden}
 @media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .vpanel{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 body.music-view .filter-bar.head-actions:not([hidden]){display:flex;flex-wrap:nowrap;gap:.6rem;margin:.7rem 0 0}
 body:not(.releases-view) #markSeenBtn{display:none}   /* Mark all seen belongs to Releases only */
+.tab:focus-visible,.subtab:focus-visible{outline:2px solid var(--accent);outline-offset:-5px;border-radius:26px}   /* keyboard focus ring inside the bar, clear of the selection pill */
 
 /* ---- Holiday theme (Menu > Appearance > App theme > Holiday): three big soft spots of red, green and white, like Glass's background but in both styles.
    It is built on the Light theme (data-theme="light" is set with it) and overrules the accent color, so it wins over any custom accent. ---- */
@@ -1143,13 +1144,13 @@ body:not(.releases-view) #markSeenBtn{display:none}   /* Mark all seen belongs t
 <div class="dock" id="dock">
 <div class="subtabs" id="subTabs" role="tablist" aria-label="Music sections">
   <span class="tab-pill off" id="subPill" aria-hidden="true"></span>
-  <button class="subtab active" id="releasesSub" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel">Releases<span class="cnt" id="subNewCount" hidden></span></button>
-  <button class="subtab" id="upcomingSub" type="button" role="tab" aria-selected="false" aria-controls="upcomingPanel">Upcoming<span class="cnt" id="upCount" hidden></span></button>
-  <button class="subtab" id="otdSub" type="button" role="tab" aria-selected="false" aria-controls="otdPanel">On this day<span class="cnt" id="otdCount" hidden></span></button>
+  <button class="subtab active" id="releasesSub" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel">Releases<span class="cnt" id="subNewCount" aria-hidden="true" hidden></span></button>
+  <button class="subtab" id="upcomingSub" type="button" role="tab" aria-selected="false" aria-controls="upcomingPanel">Upcoming<span class="cnt" id="upCount" aria-hidden="true" hidden></span></button>
+  <button class="subtab" id="otdSub" type="button" role="tab" aria-selected="false" aria-controls="otdPanel">On this day<span class="cnt" id="otdCount" aria-hidden="true" hidden></span></button>
 </div>
 <nav class="tabs" aria-label="Main navigation" role="tablist">
   <span class="tab-pill off" id="tabPill" aria-hidden="true"></span>
-  <button class="tab active" id="musicTab" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel upcomingPanel otdPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Music</span><span class="tbadge" id="newCount" hidden></span></button>
+  <button class="tab active" id="musicTab" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel upcomingPanel otdPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Music</span><span class="tbadge" id="newCount" aria-hidden="true" hidden></span></button>
   <button class="tab" id="artistsTab" type="button" role="tab" aria-selected="false" aria-controls="artistsPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="tl">Artists</span></button>
   <button class="tab" id="menuTab" type="button" role="tab" aria-selected="false" aria-controls="menuPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="tl">Menu</span></button>
 </nav>
@@ -1648,7 +1649,7 @@ function updateHeader(total) {
 const upcomingList = () => { const today = localDateString();
   return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today && !r.early_out &&
     formatOn.has(typeOf(r)) && upcomingTypes.has(typeOf(r)) && (upcomingScope !== 'favorites' || isFavorite(r))); };
-function updateUpcomingBadge() { const n = upcomingList().length, b = $('#upCount'); b.textContent = n || ''; b.hidden = !n; }
+function updateUpcomingBadge() { const n = upcomingList().length, b = $('#upCount'); b.textContent = n || ''; b.hidden = !n; $('#upcomingSub').setAttribute('aria-label', n ? `Upcoming, ${n} announced` : 'Upcoming'); }
 function titleLine(r) { const t = el('div', 'title'); t.append(el('span', 'title-text', splitTitle(r).title)); return t; }
 // Reserved flag cells (favorite, New): a flag always sits in the same cell whatever the text around it does.
 function flagCells(withFav, withNew) {
@@ -1843,6 +1844,8 @@ function updateNew() {
   const n = unseenReleases().length, badge = $('#newCount');
   badge.textContent = n > 99 ? '99+' : (n || ''); badge.hidden = !n;
   const sb = $('#subNewCount'); sb.textContent = n > 99 ? '99+' : (n || ''); sb.hidden = !n;   // same count on the Releases sub-heading
+  $('#musicTab').setAttribute('aria-label', n ? `Music, ${n} new release${n === 1 ? '' : 's'}` : 'Music');   // VoiceOver reads the count with the tab
+  $('#releasesSub').setAttribute('aria-label', n ? `Releases, ${n} new` : 'Releases');
   $('#markSeenBtn').hidden = !n;
   applyBadge(n);
 }
@@ -1923,7 +1926,7 @@ const otdList = () => { const t = localDateString(), days = otdDays();
   return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && days.includes(r.release_date.slice(5)) && isOut(r, t) && formatOn.has(typeOf(r)) && otdTypes.has(typeOf(r))
     && (otdScope !== 'favorites' || isFavorite(r))); };
 let otdDay = localDateString();
-function updateOtdBadge() { const n = otdList().length, b = $('#otdCount'); b.textContent = n || ''; b.hidden = !n; }
+function updateOtdBadge() { const n = otdList().length, b = $('#otdCount'); b.textContent = n || ''; b.hidden = !n; $('#otdSub').setAttribute('aria-label', n ? `On this day, ${n} release${n === 1 ? '' : 's'}` : 'On this day'); }
 function renderOtd() { return keepImgs($('#otdFeed'), renderOtdNow); }
 function renderOtdNow() {
   const feed = $('#otdFeed'); feed.replaceChildren(); otdDay = localDateString();
@@ -2183,8 +2186,30 @@ function selectTab(which) {
   activeView = which;
   flushDirty();
   setY(which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
-  updateFilterBadge(); placeTabPill(); scheduleGlow(); syncTabBar(true); refreshScrollUI(true);   // a view comes back with the full-size bar
+  updateFilterBadge(); placeTabPill(); syncTabStops(); scheduleGlow(); syncTabBar(true); refreshScrollUI(true);   // a view comes back with the full-size bar
 }
+// ---- Tab bars for keyboard and screen readers. Each bar is one tab stop (the selected item); Left / Right / Home / End move to and open the neighbouring item.
+// The sliding pill is decoration (aria-hidden) and simply follows the selection. Dragging the pill stays a pointer gesture; the keyboard never needs it.
+function syncTabStops() {
+  for (const [barSel, itemSel] of [['.tabs', '.tab'], ['#subTabs', '.subtab']]) {
+    const items = [...document.querySelectorAll(barSel + ' ' + itemSel)];
+    const cur = items.find(i => i.classList.contains('active')) || items[0];   // on the profile page no tab is selected: the first one stays reachable
+    for (const i of items) i.tabIndex = i === cur ? 0 : -1;
+  }
+}
+(function tabKeys() {
+  for (const [barSel, itemSel] of [['.tabs', '.tab'], ['#subTabs', '.subtab']]) {
+    const bar = document.querySelector(barSel); if (!bar) continue;
+    bar.addEventListener('keydown', e => {
+      const items = [...bar.querySelectorAll(itemSel)], i = items.indexOf(document.activeElement);
+      if (i < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+      const j = e.key === 'ArrowRight' ? (i + 1) % items.length : e.key === 'ArrowLeft' ? (i - 1 + items.length) % items.length
+        : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : -1;
+      if (j < 0) return;
+      e.preventDefault(); items[j].focus(); if (j !== i) items[j].click();
+    });
+  }
+})();
 // ---- Glass: the glass pill under the active tab
 function placeSubPill() {   // the selection pill under Releases / Upcoming (only drawn in Glass or with a floating bar)
   try {
@@ -2315,6 +2340,8 @@ function syncTabBar(reset) {
   const bar = document.querySelector('.tabs'); if (!bar) return;
   clearTimeout(tabBarIdle);
   const y = Math.max(0, getY());
+  let keyboard = false; try { keyboard = !!document.querySelector('#dock :focus-visible'); } catch {}   // someone is using the bar with a keyboard: it stays full size, labels showing
+  if (keyboard) { tabBarY = y; bar.classList.remove('compact'); return; }
   if (reset || y < 40 || !tabShrinkOn || (document.documentElement && document.documentElement.dataset.tabbar === 'attached')) { tabBarY = y; bar.classList.remove('compact'); return; }
   if (Date.now() < tabBarHold) { tabBarY = y; bar.classList.remove('compact'); return; }   // being touched: scrolling must not slim it again
   const d = y - tabBarY;
