@@ -527,6 +527,59 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Backup reminder: a card that appears only when a backup is out of date (old export AND artists/favorites changed since), can be snoozed, and goes away after an export
+  // (Run just this section with:  ONLY=nudge node Layout_test.js)
+  if (want('nudge')) {
+    const ok = makeCheck('backup reminder'), day = 864e5;
+    const { context, page } = await openLayout(browser, 'default', 390, { height: 900 });
+    const shown = () => page.evaluate(() => !document.querySelector('#backupNudge').hidden);
+    const text = () => page.evaluate(() => document.querySelector('#backupNudgeText').textContent);
+    const meta = k => page.evaluate(k => DB.getMeta(k), k);
+    const setMeta = (k, v) => page.evaluate(([k, v]) => DB.setMeta(k, v), [k, v]);
+    const refresh = () => page.evaluate(() => refreshBackupNudge());
+    await refresh();   // the very first time only starts the clock
+    ok(!(await shown()) && Number(await meta('first_run')) > Date.now() - 60000, 'the reminder showed on the first day, or the clock did not start');
+    await setMeta('first_run', Date.now() - 3 * day); await refresh();
+    ok(!(await shown()), 'never exported, but only 3 days of use: it is too early to ask');
+    await setMeta('first_run', Date.now() - 8 * day); await refresh();
+    ok(await shown() && /haven't exported/.test(await text()), `after a week without any export the reminder should show (${await text()})`);
+    ok(await page.evaluate(() => { const r = document.querySelector('#backupNudge').getBoundingClientRect(); return r.width > 200 && r.height > 40; }), 'the reminder is drawn with no size');
+    await page.evaluate("goTab('artists')"); ok(await shown(), 'the reminder should also show on the Artists tab');
+    await page.evaluate("goTab('menu')"); ok(!(await shown()), 'the reminder should not show on the Menu (the Export row is right there)');
+    await page.evaluate("goTab('tracker')"); ok(await shown(), 'the reminder did not come back with the Releases view');
+    // Remind me later
+    await page.click('#backupNudgeLater'); await page.waitForTimeout(150);
+    ok(!(await shown()) && Number(await meta('backup_snooze')) > Date.now() + 6 * day, 'Remind me later should hide it for about a week');
+    await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6); await page.waitForTimeout(1000);
+    ok(!(await shown()), 'the snooze was not remembered after a reload');
+    await setMeta('backup_snooze', 0); await refresh();
+    ok(await shown(), 'the reminder should come back once the snooze is over');
+    // Export from the reminder
+    const dl = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+    await page.click('#backupNudgeExport'); await dl; await page.waitForTimeout(600);
+    ok(!(await shown()), 'the reminder is still showing after an export');
+    ok(Number(await meta('last_export')) > Date.now() - 60000 && !!(await meta('export_sig')), 'an export should record the time and what the data looked like');
+    // old export, nothing changed: no reminder. Then a change: reminder with the age.
+    await setMeta('last_export', Date.now() - 40 * day); await refresh();
+    ok(!(await shown()), 'a 40 day old backup of unchanged data should not nag');
+    await page.evaluate(() => toggleFavorite(2)); await page.waitForTimeout(900);
+    ok(await shown() && /40 days ago/.test(await text()), `a changed favorite after an old backup should show the reminder (${await text()})`);
+    // a change after a RECENT backup: no reminder
+    await setMeta('last_export', Date.now() - 10 * day); await refresh();
+    ok(!(await shown()), 'a 10 day old backup is recent enough, changes or not');
+    // no artists: nothing to protect
+    await page.evaluate(() => { artists = []; artistsChanged(); }); await setMeta('last_export', Date.now() - 90 * day); await refresh();
+    ok(!(await shown()), 'with no followed artists there is nothing to back up');
+    await context.close();
+    process.stdout.write('.');
+  }
+  if (process.env.ONLY === 'nudge') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   for (const style of process.env.ONLY ? [] : STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
     const label = `${style} ${layout}@${width}px`;
     const { context, page } = await openLayout(browser, layout, width, { style });

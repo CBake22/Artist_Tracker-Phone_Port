@@ -341,7 +341,7 @@ const DB = {
       r.put(merged);
     }
     // Favorites and seen state are merged below / by the UI rather than overwritten.
-    const SKIP_META = new Set(['classifier_version', 'favorites', 'seen_releases', 'seen_migrated', 'new_marks', 'last_export']);   // last_export is when THIS device last exported: a restore must not overwrite it
+    const SKIP_META = new Set(['classifier_version', 'favorites', 'seen_releases', 'seen_migrated', 'new_marks', 'last_export', 'export_sig', 'backup_snooze', 'first_run']);   // last_export, export_sig, backup_snooze and first_run are about THIS device's backups (see the backup reminder in index.html): a restore must not overwrite them
     for (const item of data.meta || []) if (item?.key && !SKIP_META.has(item.key)) m.put(item);
     const seenItem = (data.meta || []).find(item => item?.key === 'seen_releases');
     let seenIds = [];

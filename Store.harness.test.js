@@ -211,9 +211,10 @@ const src = fs.readFileSync('classify.js','utf8') + '\n' + store + `
   console.log('early-out on follow ok');
 
   // ---- restoring a backup must not overwrite when this device last exported
-  reset(); setM('last_export', 111);
-  await DB.restoreData({ artists: [], releases: [], meta: [{ key: 'last_export', value: '5' }, { key: 'custom_key', value: 'x' }] });
+  reset(); setM('last_export', 111); setM('export_sig', 'mine'); setM('backup_snooze', 222); setM('first_run', 333);
+  await DB.restoreData({ artists: [], releases: [], meta: [{ key: 'last_export', value: '5' }, { key: 'export_sig', value: 'theirs' }, { key: 'backup_snooze', value: '1' }, { key: 'first_run', value: '2' }, { key: 'custom_key', value: 'x' }] });
   assert.strictEqual(S.meta.m.get('last_export').value, '111', 'a restore keeps the last export time of this device');
+  assert.deepStrictEqual(['export_sig', 'backup_snooze', 'first_run'].map(k => S.meta.m.get(k).value), ['mine', '222', '333'], 'a restore keeps the backup reminder state of this device');
   assert.strictEqual(S.meta.m.get('custom_key').value, 'x');
   console.log('last_export survives a restore ok');
 

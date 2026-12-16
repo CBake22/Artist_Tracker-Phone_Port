@@ -895,6 +895,12 @@ body:not(.releases-view) #markSeenBtn{display:none}   /* Mark all seen belongs t
 .swatch:focus-visible{outline:3px solid var(--accent);outline-offset:3px}   /* the selected swatch has its own ring (ink, 2px); focus is a different, thicker one */
 .swatch-custom:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:3px}   /* the color input is invisible, so its label shows the focus */
 details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--radius-sm)}
+.nudge{margin:0 0 .9rem;padding:.7rem .85rem;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--card))}
+.nudge[hidden]{display:none}
+.nudge p{margin:0 0 .55rem;font-size:.88rem;line-height:1.4}
+.nudge-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.nudge-actions .btn{min-height:44px}
+:root[data-style="glass"] .nudge{background:color-mix(in srgb,var(--accent) 9%,var(--glass));border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .tab:focus-visible,.subtab:focus-visible{outline:2px solid var(--accent);outline-offset:-5px;border-radius:26px}   /* keyboard focus ring inside the bar, clear of the selection pill */
 
 /* ---- Holiday theme (Menu > Appearance > App theme > Holiday): three big soft spots of red, green and white, like Glass's background but in both styles.
@@ -944,6 +950,11 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
     <ul id="failuresList"></ul>
     <div class="failures-actions"><button class="btn quiet" id="failuresRetry" type="button">Check again</button></div>
   </details>
+
+  <div class="nudge" id="backupNudge" role="status" hidden>
+    <p id="backupNudgeText"></p>
+    <div class="nudge-actions"><button class="btn primary" id="backupNudgeExport" type="button">Export backup</button><button class="btn quiet" id="backupNudgeLater" type="button">Remind me later</button></div>
+  </div>
 
   <section id="trackerPanel" class="tab-panel" role="tabpanel" aria-labelledby="releasesSub">
     
@@ -1203,6 +1214,9 @@ const COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 let artistCheckStatuses = {};
 let loaded = false, currentTab = 'tracker', lastTab = 'tracker', lastMusic = 'tracker', openedFromApp = false;
 let profileArtist = null;
+// Backup reminder: a card that asks for an export, only when a backup is actually out of date (see backupNeeded).
+const BACKUP_STALE_DAYS = 30, BACKUP_FIRST_GRACE_DAYS = 7, BACKUP_SNOOZE_DAYS = 7, BACKUP_NUDGE_VIEWS = new Set(['tracker', 'upcoming', 'otd', 'artists']);
+let nudgeInfo = null, nudgeTimer = 0;
 const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let selectedPeriod = 'recent', selectedDecade = '', selectedYear = 'all';
 // Release formats the user wants to see at all (Menu > Release format). Filters can only narrow this further.
@@ -2157,7 +2171,7 @@ function renderFailures() {
 }
 $('#failuresRetry').addEventListener('click', () => { const b = $('#checkBtn'); if (!b.disabled) b.click(); });
 function updateChrome() {
-  updateCounts(); updateNew(); updateUpcomingBadge(); updateOtdBadge(); renderFailures();
+  updateCounts(); updateNew(); updateUpcomingBadge(); updateOtdBadge(); renderFailures(); scheduleBackupNudge();
   if (activeView !== 'tracker') updateHeader();   // the feed updates it itself when it is the visible view
 }
 function renderAll() { updateChrome(); for (const v of Object.keys(RENDER)) dirtyViews.add(v); flushDirty(); scheduleGlow(); refreshScrollUI(true); }
@@ -2189,7 +2203,7 @@ function selectTab(which) {
   activeView = which;
   flushDirty();
   setY(which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
-  updateFilterBadge(); placeTabPill(); syncTabStops(); scheduleGlow(); syncTabBar(true); refreshScrollUI(true);   // a view comes back with the full-size bar
+  updateFilterBadge(); placeTabPill(); syncTabStops(); paintBackupNudge(); scheduleGlow(); syncTabBar(true); refreshScrollUI(true);   // a view comes back with the full-size bar
 }
 // ---- Tab bars for keyboard and screen readers. Each bar is one tab stop (the selected item); Left / Right / Home / End move to and open the neighbouring item.
 // The sliding pill is decoration (aria-hidden) and simply follows the selection. Dragging the pill stays a pointer gesture; the keyboard never needs it.
@@ -3613,6 +3627,45 @@ async function refreshLastBackup() {
   full.textContent = 'Last exported ' + d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + ' at ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' (' + rel + ').';
 }
 refreshLastBackup();
+// ---- Backup reminder. A backup is "out of date" only when BOTH hold: the last export is old (30 days), AND the things a backup protects have changed since it
+// (which artists are followed, and which are favorites; releases are fetched again from Apple, so they do not count). Never exported: asked once, after a week of use.
+// "Remind me later" is quiet for 7 days. A restore leaves all of this alone (store.js SKIP_META).
+function dataSig() {   // a short fingerprint of the followed artists and the favorites
+  const text = artists.map(a => Number(a.artist_id)).sort((x, y) => x - y).join(',') + '|' + [...favoriteArtistIds].sort().join(',');
+  let h = 5381; for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return String(h);
+}
+async function backupNeeded() {
+  if (!artists.length) return null;   // nothing to protect
+  const [last, sig, snooze, first] = await Promise.all(['last_export', 'export_sig', 'backup_snooze', 'first_run'].map(k => DB.getMeta(k)));
+  const now = Date.now();
+  if (!Number(first)) { await DB.setMeta('first_run', now); return null; }   // the clock starts the first time there is something to protect
+  if (Number(snooze || 0) > now) return null;
+  const t = Number(last || 0);
+  if (!t) return now - Number(first) >= BACKUP_FIRST_GRACE_DAYS * 864e5 ? { never: true } : null;
+  if (now - t < BACKUP_STALE_DAYS * 864e5) return null;   // a recent backup is good enough
+  if (sig === dataSig()) return null;                     // old, but nothing has changed since: it is still up to date
+  return { days: Math.floor((now - t) / 864e5) };
+}
+function paintBackupNudge() {
+  const box = $('#backupNudge'); if (!box) return;
+  const show = !!nudgeInfo && BACKUP_NUDGE_VIEWS.has(activeView);
+  if (show) $('#backupNudgeText').textContent = nudgeInfo.never
+    ? "You haven't exported a backup yet. Your followed artists and favorites are only stored on this device, so a backup keeps them safe."
+    : `Your last backup was ${nudgeInfo.days} days ago, and you have followed, removed or starred artists since. A fresh backup keeps your list safe.`;
+  box.hidden = !show;
+}
+async function refreshBackupNudge() {
+  try { nudgeInfo = await backupNeeded(); } catch { nudgeInfo = null; }
+  paintBackupNudge();
+}
+function scheduleBackupNudge() { clearTimeout(nudgeTimer); nudgeTimer = setTimeout(refreshBackupNudge, 600); }   // data changes come in bursts; look once they settle
+$('#backupNudgeExport').addEventListener('click', () => $('#exportBtn').click());   // a tap is what lets the share sheet open; a cancelled export leaves the reminder up
+$('#backupNudgeLater').addEventListener('click', async () => {
+  try { await DB.setMeta('backup_snooze', Date.now() + BACKUP_SNOOZE_DAYS * 864e5); } catch {}
+  nudgeInfo = null; paintBackupNudge();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleBackupNudge(); });
 $('#exportBtn').addEventListener('click', async () => {
   try {
     const db = await DB.exportData();
@@ -3621,8 +3674,8 @@ $('#exportBtn').addEventListener('click', async () => {
     const file = new File([JSON.stringify(data, null, 2)], `artist-tracker-backup-${localDateString()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
-    try { await DB.setMeta('last_export', Date.now()); } catch {}   // only reached when the share sheet or download went through (a cancelled share throws first)
-    refreshLastBackup();
+    try { await DB.setMeta('last_export', Date.now()); await DB.setMeta('export_sig', dataSig()); } catch {}   // only reached when the share sheet or download went through (a cancelled share throws first); export_sig is what the data looked like, so the reminder can tell whether anything changed since
+    refreshLastBackup(); refreshBackupNudge();
     status(`Exported ${db.artists.length} artists and ${db.releases.length} releases.`);
   } catch (e) { if (e.name !== 'AbortError') status('Export failed: ' + e.message, true); }
 });
