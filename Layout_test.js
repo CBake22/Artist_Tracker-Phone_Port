@@ -460,6 +460,73 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Tab bars for keyboard and VoiceOver: the main bar (Music / Artists / Menu) and the Releases / Upcoming / On this day bar behave the same way.
+  // Each is one tab stop (the selected item), Left / Right / Home / End move to and open the neighbour (wrapping), the spoken labels carry the counts,
+  // the count chips are hidden from screen readers, a focus ring shows for keyboard focus, and a floating bar does not slim down while it is in use.
+  // (Run just this section with:  ONLY=tabkeys node Layout_test.js)
+  if (want('tabkeys')) {
+    const BARS = [
+      { name: 'main', bar: '.tabs', item: '.tab', ids: ['#musicTab', '#artistsTab', '#menuTab'], views: ['tracker', 'artists', 'menu'] },
+      { name: 'sub', bar: '#subTabs', item: '.subtab', ids: ['#releasesSub', '#upcomingSub', '#otdSub'], views: ['tracker', 'upcoming', 'otd'] },
+    ];
+    for (const [style, tabbar] of [['standard', 'attached'], ['standard', 'floating'], ['glass', 'floating']]) {
+      const ok = makeCheck(`tab bar keys ${style}/${tabbar}`);
+      const { context, page } = await openLayout(browser, 'default', 390, { style, height: 700 });
+      await page.evaluate(b => { localStorage.setItem('artistTracker.tabBar', b); }, tabbar); await page.reload();
+      await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6); await page.waitForTimeout(600);
+      const items = (bar, item) => page.evaluate(([b, i]) => [...document.querySelectorAll(b + ' ' + i)].map(e => ({ tab: e.tabIndex, sel: e.getAttribute('aria-selected'),
+        label: e.getAttribute('aria-label') || e.textContent.trim(), focus: document.activeElement === e })), [bar, item]);
+      const view = () => page.evaluate(() => activeView);
+      const press = async k => { await page.keyboard.press(k); await page.waitForTimeout(120); };
+      // spoken labels: the seeded feed has 3 New releases, 1 announced release and nothing on this day
+      let m = await items('.tabs', '.tab'), sb = await items('#subTabs', '.subtab');
+      ok(m[0].label === 'Music, 3 new releases', `the Music tab is read as "${m[0].label}"`);
+      ok(sb[0].label === 'Releases, 3 new' && sb[1].label === 'Upcoming, 1 announced' && sb[2].label === 'On this day', `the Releases / Upcoming bar is read as ${JSON.stringify(sb.map(x => x.label))}`);
+      ok(await page.evaluate(() => ['#newCount', '#subNewCount', '#upCount', '#otdCount'].every(s => document.querySelector(s).getAttribute('aria-hidden') === 'true')), 'a count chip is not hidden from screen readers (its number would be read twice)');
+      for (const B of BARS) {
+        const tag = B.name + ' bar';
+        let it = await items(B.bar, B.item);
+        ok(it.filter(x => x.tab === 0).length === 1 && it[0].tab === 0 && it.slice(1).every(x => x.tab === -1), `${tag}: should be one tab stop, on the selected item (${JSON.stringify(it.map(x => x.tab))})`);
+        ok(it.filter(x => x.sel === 'true').length === 1 && it[0].sel === 'true', `${tag}: exactly the first item should be selected to begin with`);
+        await page.focus(B.ids[0]);
+        // Right, Right, Right wraps; Left wraps the other way; End and Home jump
+        const walk = [['ArrowRight', 1], ['ArrowRight', 2], ['ArrowRight', 0], ['ArrowLeft', 2], ['Home', 0], ['End', 2], ['Home', 0]];
+        for (const [key, want] of walk) {
+          await press(key); it = await items(B.bar, B.item);
+          ok(it[want].focus && it[want].sel === 'true' && it[want].tab === 0 && it.every((x, i) => i === want || (x.tab === -1 && x.sel === 'false')), `${tag}: ${key} should select and focus item ${want + 1} (${JSON.stringify(it.map(x => [x.tab, x.sel, x.focus]))})`);
+          ok(await view() === B.views[want], `${tag}: ${key} should open ${B.views[want]}, but the view is ${await view()}`);
+        }
+        // the focus ring is drawn for keyboard focus
+        const ring = await page.evaluate(sel => { const c = getComputedStyle(document.querySelector(sel)); return { style: c.outlineStyle, width: parseFloat(c.outlineWidth) }; }, B.ids[0]);
+        ok(ring.style === 'solid' && ring.width >= 2, `${tag}: no visible focus ring for keyboard focus (${JSON.stringify(ring)})`);
+        // a key that is not an arrow does nothing, and the arrows do nothing when focus is elsewhere
+        await press('ArrowDown'); ok(await view() === B.views[0], `${tag}: ArrowDown changed the view`);
+      }
+      // keyboard focus keeps a floating bar at full size while scrolling
+      if (tabbar === 'floating') {
+        await page.focus('#releasesSub'); await press('ArrowRight'); await press('ArrowLeft');   // focus is now a keyboard focus on Releases
+        await page.evaluate(() => window.scrollTo(0, 700)); await page.waitForTimeout(250);
+        ok(await page.evaluate(() => !document.querySelector('.tabs').classList.contains('compact')), 'the floating bar slimmed down while a keyboard focus ring was in it');
+        await page.evaluate(() => document.activeElement.blur()); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(100);
+        await page.evaluate(() => window.scrollTo(0, 700)); await page.waitForTimeout(250);
+        ok(await page.evaluate(() => document.querySelector('.tabs').classList.contains('compact')), 'without keyboard focus the bar should still slim down on scroll');
+      }
+      // on the artist profile no main tab is selected: the first one must stay reachable, and the sub bar is not reachable at all
+      await page.evaluate(() => { window.scrollTo(0, 0); showProfile(1); }); await page.waitForTimeout(300);
+      const prof = await items('.tabs', '.tab');
+      ok(prof.filter(x => x.tab === 0).length === 1 && prof.every(x => x.sel === 'false'), `the profile page should leave exactly one main tab reachable (${JSON.stringify(prof.map(x => [x.tab, x.sel]))})`);
+      ok(await page.evaluate(() => getComputedStyle(document.querySelector('#subTabs')).display === 'none'), 'the Releases / Upcoming bar should not be in the tab order on the profile page');
+      await context.close();
+      process.stdout.write('.');
+    }
+  }
+  if (process.env.ONLY === 'tabkeys') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   for (const style of process.env.ONLY ? [] : STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
     const label = `${style} ${layout}@${width}px`;
     const { context, page } = await openLayout(browser, layout, width, { style });
