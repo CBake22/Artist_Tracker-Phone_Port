@@ -892,6 +892,9 @@ html.sheet-open{overflow:hidden}
 @media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .vpanel{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 body.music-view .filter-bar.head-actions:not([hidden]){display:flex;flex-wrap:nowrap;gap:.6rem;margin:.7rem 0 0}
 body:not(.releases-view) #markSeenBtn{display:none}   /* Mark all seen belongs to Releases only */
+.swatch:focus-visible{outline:3px solid var(--accent);outline-offset:3px}   /* the selected swatch has its own ring (ink, 2px); focus is a different, thicker one */
+.swatch-custom:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:3px}   /* the color input is invisible, so its label shows the focus */
+details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--radius-sm)}
 .tab:focus-visible,.subtab:focus-visible{outline:2px solid var(--accent);outline-offset:-5px;border-radius:26px}   /* keyboard focus ring inside the bar, clear of the selection pill */
 
 /* ---- Holiday theme (Menu > Appearance > App theme > Holiday): three big soft spots of red, green and white, like Glass's background but in both styles.
@@ -1064,7 +1067,7 @@ body:not(.releases-view) #markSeenBtn{display:none}   /* Mark all seen belongs t
           <details class="menu-row" data-menu="glassperf" id="glassPerfRow" hidden>
             <summary><h3>Glass performance</h3></summary><p class="panel-sub">Automatic watches how smoothly the lists scroll. If it is choppy on this phone, it first replaces the moving background with a still one, then turns the blur off, and tells you when it does. Full quality never changes anything.</p>
             <div class="seg" role="group" aria-label="Glass performance"><button class="btn" type="button" data-perf-opt="auto" aria-pressed="true">Automatic</button><button class="btn" type="button" data-perf-opt="full" aria-pressed="false">Full quality</button></div>
-            <p class="panel-sub" id="glassPerfNote"></p>
+            <p class="panel-sub" id="glassPerfNote" aria-live="polite"></p>
           </details>
           <details class="menu-row" data-menu="tabbar" id="tabBarRow">
             <summary><h3>Tab bar</h3></summary><p class="panel-sub">Floating is a rounded bar that hovers above the bottom edge, slims down as you scroll and lets you drag the selection pill between tabs (solid in Standard, glass in Glass). Attached is the full-width bar fixed to the bottom of the screen.</p>
@@ -3501,6 +3504,26 @@ document.querySelectorAll('.format-chips input').forEach(box => box.addEventList
   shown = 40; upcomingShown = 40; applyFormatsUI(); renderAll();
 }));
 
+// Radio groups in the Menu (accent swatches, release and artist layout, app icon): one tab stop per group (the selected option), and the arrow keys
+// move to and select the neighbouring option, as in a native radio group. Without this every swatch and picture was its own tab stop.
+(function radioGroups() {
+  const sync = g => {
+    const rs = [...g.querySelectorAll('[role="radio"]')], cur = rs.find(r => r.getAttribute('aria-checked') === 'true') || rs[0];
+    rs.forEach(r => { r.tabIndex = r === cur ? 0 : -1; });
+  };
+  for (const g of document.querySelectorAll('[role="radiogroup"]')) {
+    g.addEventListener('keydown', e => {
+      const rs = [...g.querySelectorAll('[role="radio"]')], i = rs.indexOf(document.activeElement);
+      if (i < 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+      const n = rs.length, j = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % n : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i - 1 + n) % n
+        : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+      if (j < 0) return;
+      e.preventDefault(); rs[j].focus(); if (j !== i) rs[j].click();
+    });
+    if (typeof MutationObserver === 'function') new MutationObserver(() => sync(g)).observe(g, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-checked'] });
+    sync(g);
+  }
+})();
 // Menu rows open and close; which ones are open is remembered on this device.
 (function menuRows() {
   const KEY = 'artistTracker.menu', rows = [...document.querySelectorAll('#menuPanel details.menu-row')];
