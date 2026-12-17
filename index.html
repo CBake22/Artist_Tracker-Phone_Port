@@ -2520,6 +2520,8 @@ function rerenderProfile() {
 function discoGroup(title, items, open, showFullDate) {
   const d = el('details', 'disco-group'); d.open = open;
   d.append(el('summary', null, title));
+  let built = false;
+  const build = () => { if (built) return; built = true;   // closed groups cost nothing: a big catalog has groups of hundreds of covers
   const grid = el('div', 'disco-grid');
   for (const r of items) {
     const hasUrl = r.url && r.url.startsWith('https://');
@@ -2533,7 +2535,8 @@ function discoGroup(title, items, open, showFullDate) {
     item.append(img, title, el('span', 'y', when));
     grid.append(item);
   }
-  d.append(grid);
+  d.append(grid); };
+  if (open) build(); else d.addEventListener('toggle', () => { if (d.open) build(); });
   return d;
 }
 
@@ -2583,6 +2586,8 @@ function renderProfileNow(artist) {
       const detail = check.status === 'error' ? 'Last check failed' + lastOk
         : validDate ? `Checked ${new Date(check.checked_at).toLocaleDateString()}` : 'Checked';
       chips.append(el('span', 'chip' + (check.status === 'error' ? ' check-error' : ''), detail));
+      if (check.truncated) { const c = el('span', 'chip', 'Older releases may be missing'); c.title = 'Apple Music returned the most it allows for this artist, so the oldest releases could not be loaded.'; chips.append(c); }
+      else if (check.partial) { const c = el('span', 'chip', 'Last check was incomplete'); c.title = 'Part of this artist\'s catalog could not be loaded; the next check tries again.'; chips.append(c); }
     }
     text.append(chips);
   }
@@ -2632,7 +2637,7 @@ function renderProfileNow(artist) {
     years.forEach((y, i) => {
       const list = byYear.get(y), d = el('details', 'year'); d.open = false;
       d.append(el('summary', null, `${y} · ${list.length} release${list.length === 1 ? '' : 's'}`));
-      for (const r of list) {
+      const fill = () => { for (const r of list) {
         const row = el('div', 'hist-row'), body = el('span');
         const hasUrl = r.url && r.url.startsWith('https://');
         const title = el(hasUrl ? 'a' : 'span', 'hist-title', cleanName(r.name || ''));
@@ -2641,7 +2646,8 @@ function renderProfileNow(artist) {
         body.append(el('span', 'meta', ` · ${CAT_LABEL[typeOf(r)] || 'Album'}`));
         row.append(el('span', 'd', fmtDate(r.release_date, false)), body);
         d.append(row);
-      }
+      } };
+      let filled = false; d.addEventListener('toggle', () => { if (d.open && !filled) { filled = true; fill(); } });   // rows are built when a year is opened
       hist.append(d);
     });
   }

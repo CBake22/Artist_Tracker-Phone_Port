@@ -159,41 +159,54 @@ function parseRelease(x, followed, artistId, followedNames = []) {
     ...Classify.classify(name, credited, followed, artistId, parseInt(x.trackCount, 10) || 0),
   };
 }
-// Apple returns at most `limit` (200) albums per lookup. For full lookups, keep asking for the next page
-// while pages come back nearly full, up to MAX_PAGES. If Apple ignores `offset` the page repeats ids we
-// already have, nothing new arrives, and we stop; a failed extra page keeps what was already fetched.
+// Apple returns at most `limit` (200) albums per lookup. For full lookups, keep asking for the next page while pages come back nearly full,
+// up to MAX_PAGES (about 1000 releases). What can go wrong with a big catalog is reported, not hidden:
+//   partial   a later page failed: what was fetched is kept, but the lookup is NOT a complete refresh (the caller must not count it as one)
+//   truncated Apple has more than we could load: the page cap was reached, or Apple ignores `offset` (the next page repeats the first). In the second
+//             case one more request asks for Apple's "popular" ordering, which usually reaches older albums the newest-first list cannot.
 const MAX_PAGES = 5;
 async function lookupPages(id, limit) {
   let results = (await get('/lookup', { id, entity: 'album', sort: 'recent', limit })).results || [];
-  if (limit < FULL_LIMIT) return results;
+  const out = { results, partial: false, truncated: false };
+  if (limit < FULL_LIMIT) return out;
   const seen = new Set(results.filter(x => x.wrapperType === 'collection').map(x => x.collectionId));
-  let pageSize = seen.size;
-  for (let page = 1; page < MAX_PAGES && pageSize >= limit - 5; page++) {
+  let pageSize = seen.size, page = 1, offsetIgnored = false;
+  for (; page < MAX_PAGES && pageSize >= limit - 5; page++) {
     let more;
     try { more = (await get('/lookup', { id, entity: 'album', sort: 'recent', limit, offset: seen.size })).results || []; }
-    catch { break; }
+    catch { out.partial = true; break; }
     const cols = more.filter(x => x.wrapperType === 'collection');
     const fresh = cols.filter(x => !seen.has(x.collectionId));
-    if (!fresh.length) break;
+    if (!fresh.length) { offsetIgnored = cols.length > pageSize / 2; break; }   // nothing new: either the end (an empty or tiny page) or the same page again
     for (const x of fresh) seen.add(x.collectionId);
     results = results.concat(fresh);
     pageSize = cols.length;
   }
-  return results;
+  if (!out.partial && (offsetIgnored || (page >= MAX_PAGES && pageSize >= limit - 5))) out.truncated = true;
+  if (offsetIgnored) {
+    try {
+      const pop = (await get('/lookup', { id, entity: 'album', sort: 'popular', limit })).results || [];
+      results = results.concat(pop.filter(x => x.wrapperType === 'collection' && !seen.has(x.collectionId)));
+    } catch {}
+  }
+  out.results = results;
+  return out;
 }
 async function lookupArtist(id, limit = 200, knownNames = null) {
   const followedNames = knownNames || (await DB.artists()).map(a => a.name);
-  const results = await lookupPages(id, limit);
+  const pages = await lookupPages(id, limit), results = pages.results;
   const a = results.find(x => x.wrapperType === 'artist');
   if (!a || !a.artistId || !a.artistName) return null;
+  const names = Classify.knownMap([...followedNames, a.artistName]);   // built once for the whole catalog, not once per release
   const releases = []; let skipped = 0;
   for (const x of results) {
     if (x.wrapperType !== 'collection') continue;
-    const r = parseRelease(x, a.artistName, a.artistId, [...followedNames, a.artistName]);
+    const r = parseRelease(x, a.artistName, a.artistId, names);
     r ? releases.push(r) : skipped++;
   }
   releases.sort((p, q) => q.release_date.localeCompare(p.release_date));
-  return { artist_id: a.artistId, name: a.artistName, url: a.artistLinkUrl, genre: a.primaryGenreName || '', releases, skipped };
+  return { artist_id: a.artistId, name: a.artistName, url: a.artistLinkUrl, genre: a.primaryGenreName || '', releases, skipped,
+           partial: pages.partial, truncated: pages.truncated };
 }
 
 // ---------- IndexedDB ----------
@@ -229,16 +242,21 @@ const ownerIds = row => {
   const ids = Array.isArray(row?.artist_ids) && row.artist_ids.length ? row.artist_ids : [row?.artist_id];
   return [...new Set(ids.map(Number).filter(x => Number.isSafeInteger(x) && x > 0))];
 };
-const creditedOwnerIds = (credits, arts) => {
-  const knownNames = arts.map(a => a.name);
-  const parsed = (Array.isArray(credits) ? credits : [credits])
-    .flatMap(credit => Classify.splitCredits(credit, knownNames));
+// Lookups for matching credits to followed artists. Build once and pass to creditedOwnerIds when matching many releases (a big catalog, a full reclassify):
+// without it every release re-normalized every followed name.
+const ownerContext = arts => {
+  const keys = arts.map(a => Classify.norm(a.name)), uses = new Map();
+  for (const k of keys) uses.set(k, (uses.get(k) || 0) + 1);
+  return { arts, keys, uses, known: Classify.knownMap(arts.map(a => a.name)) };
+};
+const creditedOwnerIds = (credits, arts, ctx = ownerContext(arts)) => {
+  const parsed = (Array.isArray(credits) ? credits : [credits]).flatMap(credit => Classify.splitCredits(credit, ctx.known));
   const credited = new Set(parsed.map(Classify.norm).filter(Boolean));
   // A name shared by several followed artists does not say which of them is credited, so it never assigns
   // ownership by itself: the artist whose lookup returned the release keeps it, the namesake does not get it.
-  const uses = new Map();
-  for (const a of arts) { const k = Classify.norm(a.name); uses.set(k, (uses.get(k) || 0) + 1); }
-  return arts.filter(a => { const k = Classify.norm(a.name); return credited.has(k) && uses.get(k) === 1; }).map(a => Number(a.artist_id));
+  const out = [];
+  ctx.arts.forEach((a, i) => { const k = ctx.keys[i]; if (credited.has(k) && ctx.uses.get(k) === 1) out.push(Number(a.artist_id)); });
+  return out;
 };
 async function tx(stores, mode, fn) {
   const t = (await dbp).transaction(stores, mode);
@@ -296,7 +314,7 @@ const DB = {
   }),
   // `detected` and first_seen_at are only set on first insert, like the SQL upsert.
   addReleases: (id, list) => tx(['releases', 'artists'], 'readwrite', async (s, a) => {
-    const followed = await req(a.getAll());
+    const followed = await req(a.getAll()), ctx = ownerContext(followed);
     if (!followed.some(x => Number(x.artist_id) === Number(id))) return { inserted: 0, changed: 0 };  // unfollowed during the check: write nothing
     // Issue every read at once instead of awaiting them one by one.
     const olds = await Promise.all(list.map(r => req(s.get(r.collection_id))));
@@ -304,7 +322,7 @@ const DB = {
     list.forEach((r, i) => {
       const old = olds[i];
       const owners = new Set([...ownerIds(old), Number(id),
-        ...creditedOwnerIds([r.credited_artist, ...(r.featured_artists || [])].filter(Boolean), followed)].filter(Number.isSafeInteger));
+        ...creditedOwnerIds([r.credited_artist, ...(r.featured_artists || [])].filter(Boolean), followed, ctx)].filter(Number.isSafeInteger));
       const merged = { ...old, ...r, artist_id: old?.artist_id ?? id, artist_ids: [...owners],
               detected: old ? old.detected : (r.detected || 0),
               first_seen_at: old ? old.first_seen_at : Date.now() };
@@ -379,7 +397,7 @@ const DB = {
     if (needle && !needle.trim()) return 0;
     const arts = new Map((await req(a.getAll())).map(x => [x.artist_id, x]));
     const rows = await req(r.getAll());
-    const followed = [...arts.values()];
+    const followed = [...arts.values()], ctx = ownerContext(followed);
     let touched = 0;
     for (const x of rows) {
       const ar = arts.get(x.artist_id); if (!ar) continue;
@@ -387,10 +405,10 @@ const DB = {
       touched++;
       // Rebuild inferred ownership from the primary lookup owner and parsed credits.
       // This removes false collaborator links created by the old comma-splitting parser.
-      const featured = featuredCredits(x.name, followed.map(a => a.name));
+      const featured = featuredCredits(x.name, ctx.known);
       const credited = x.primary_artist_credit || x.credited_artist || '';
       const owners = new Set([Number(x.artist_id),
-        ...creditedOwnerIds([credited, ...featured].filter(Boolean), followed)].filter(Number.isSafeInteger));
+        ...creditedOwnerIds([credited, ...featured].filter(Boolean), followed, ctx)].filter(Number.isSafeInteger));
       r.put({ ...x, ...Classify.classify(x.name, credited, ar.name, ar.artist_id, x.track_count),
         primary_artist_credit: credited,
         primary_artists: credited ? [credited] : [],
@@ -435,11 +453,23 @@ async function listReleases() {
 // ---------- checking for new releases ----------
 async function checkArtist(artist, followedNames, limit = FULL_LIMIT) {
   const started = Date.now();
-  const data = await lookupArtist(artist.artist_id, limit, followedNames);
+  let data = await lookupArtist(artist.artist_id, limit, followedNames);
   if (!data) throw new Error('Artist was not returned by Apple Music');
   const existing = await DB.artistReleases(artist.artist_id);
+  const known = new Set(existing.map(r => r.collection_id));
+  // A routine check sees the newest 30 releases. If even the OLDEST dated one of them is new to us, more than 30 releases appeared since the last check
+  // and some may lie beyond the window: look again with a full lookup now, instead of waiting for the next scheduled full refresh. (If that lookup fails,
+  // the error fails this artist's check, nothing is stored, and the next check tries again: storing only the window would hide the rest for good.)
+  let escalated = false;
+  if (limit < FULL_LIMIT) {
+    const dated = data.releases.filter(r => r.release_date), oldest = dated[dated.length - 1];
+    if (data.releases.length >= limit - 2 && oldest && !known.has(oldest.collection_id)) {
+      const more = await lookupArtist(artist.artist_id, FULL_LIMIT, followedNames);
+      if (more) { data = more; escalated = true; }
+    }
+  }
   await markEarlyOut(data.releases, new Map(existing.map(r => [r.collection_id, r])));
-  const known = new Set(existing.map(r => r.collection_id)), seen = {};
+  const seen = {};
   for (const r of existing) {
     const d = Classify.parseDate(r.release_date);
     if (r.dedupe_key && d !== null) (seen[r.dedupe_key] ||= []).push(d);
@@ -454,8 +484,8 @@ async function checkArtist(artist, followedNames, limit = FULL_LIMIT) {
     if (r.dedupe_key && d !== null) (seen[r.dedupe_key] ||= []).push(d);
   }
   const wrote = (await DB.addReleases(artist.artist_id, data.releases)) || {};
-  return { found, releases: data.releases.length, changed: (wrote.inserted || 0) + (wrote.changed || 0),
-           duration_ms: Date.now() - started };
+  return { found, releases: data.releases.length, changed: (wrote.inserted || 0) + (wrote.changed || 0), escalated,
+           partial: !!data.partial, truncated: !!data.truncated, duration_ms: Date.now() - started };
 }
 let checking = false;
 // Decide who needs a lookup now, and whether it is a routine (newest 30) or full (200) one.
@@ -523,9 +553,11 @@ async function checkReleases(onProgress) {
       try {
         const result = await checkArtist(a, followedNames, full ? FULL_LIMIT : ROUTINE_LIMIT);
         summary.succeeded++; summary.found += result.found; summary.changed += result.changed; streak = 0;
+        const didFull = full || result.escalated;   // a routine check that found a flood of new releases turned into a full lookup
         statuses[a.artist_id] = { status: 'success', checked_at: Date.now(), releases: result.releases,
-          new_releases: result.found, duration_ms: result.duration_ms, error: '', full_at: full ? Date.now() : lastFull,
-          last_success_at: Date.now() };
+          new_releases: result.found, duration_ms: result.duration_ms, error: '',
+          full_at: didFull && !result.partial ? Date.now() : lastFull,   // a lookup that lost a page does not count: the next check does a full one again
+          last_success_at: Date.now(), partial: result.partial, truncated: didFull ? result.truncated : !!prev.truncated };
       } catch (e) {
         summary.failed++; summary.errors.push({ artist: a.name, message: e.message });
         // A failure must not erase when this artist last checked out fine.
