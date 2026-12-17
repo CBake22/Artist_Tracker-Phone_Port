@@ -901,6 +901,7 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 .nudge-actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .nudge-actions .btn{min-height:44px}
 :root[data-style="glass"] .nudge{background:color-mix(in srgb,var(--accent) 9%,var(--glass));border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.top-fill{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:-2;pointer-events:none;background:var(--bg)}   /* the strip behind the status bar / Dynamic Island: a layer of the page's own, under the glow and the scrim, so it never depends on what the browser last painted underneath */
 .tab:focus-visible,.subtab:focus-visible{outline:2px solid var(--accent);outline-offset:-5px;border-radius:26px}   /* keyboard focus ring inside the bar, clear of the selection pill */
 
 /* ---- Holiday theme (Menu > Appearance > App theme > Holiday): three big soft spots of red, green and white, like Glass's background but in both styles.
@@ -931,6 +932,7 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 <body>
 <div class="glow-art" id="glowArt" aria-hidden="true"><canvas class="glow-layer" width="40" height="40"></canvas><canvas class="glow-layer" width="40" height="40"></canvas></div>
 <div class="glow-spots" id="glowSpots" aria-hidden="true"><div class="pal pa"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div><div class="pal pb"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div></div>
+<div class="top-fill" id="topFill" aria-hidden="true"></div>
 <div class="scroller" id="scroller">
 <div class="wrap">
   <header>
@@ -3204,11 +3206,31 @@ function applyTheme(mode) {
   setSnow(holiday && !!h.snow);   // falling snow only where the holiday wants it
   // Browser/status-bar color: follow the device by default, or the page's own choice when Light, Dark or Holiday is forced.
   const bg = { light: '#ECEFF3', dark: '#0F1218' }, holidayBg = '#F1EADF';
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
-    const own = /dark/.test(m.getAttribute('media') || '') ? 'dark' : 'light';
-    m.setAttribute('content', holiday ? holidayBg : bg[forced ? mode : own]);
-  });
+  setThemeColor(forced ? (holiday ? holidayBg : bg[mode]) : null);
+  syncTopFill();
 }
+// The theme-color tags are replaced, not edited: iOS keeps the color it read when the tag first appeared and ignores a changed content attribute
+// (especially with two tags that differ by media query), so a theme switched while the app is open left the old color at the top of the screen.
+function setThemeColor(color) {   // a hex when a theme is forced; null = follow the device (one tag per device mode)
+  const head = document.head; if (!head) return;
+  head.querySelectorAll('meta[name="theme-color"]').forEach(m => m.remove());
+  const add = (content, media) => { const m = document.createElement('meta'); m.name = 'theme-color'; m.content = content; if (media) m.media = media; head.append(m); };
+  if (color) add(color); else { add('#ECEFF3', '(prefers-color-scheme: light)'); add('#0F1218', '(prefers-color-scheme: dark)'); }
+}
+// The strip under the status bar / Dynamic Island must change the moment the theme does. Besides following --bg by itself, its color is written out
+// (and on <html>, which the browser paints under everything), so a switch always changes a value the browser has to repaint; it is also redone when the
+// device flips between light and dark while the theme is System, and when the page comes back from the Home Screen.
+function syncTopFill() {
+  try {
+    if (typeof getComputedStyle !== 'function') return;
+    const root = document.documentElement, fill = $('#topFill'), color = getComputedStyle(root).getPropertyValue('--bg').trim();
+    if (!color) return;
+    if (fill) fill.style.backgroundColor = color;
+    root.style.backgroundColor = color;
+  } catch {}
+}
+try { if (typeof matchMedia === 'function') { const dm = matchMedia('(prefers-color-scheme: dark)'); (dm.addEventListener ? dm.addEventListener('change', syncTopFill) : dm.addListener && dm.addListener(syncTopFill)); } } catch {}
+addEventListener('pageshow', syncTopFill);
 function savedTheme() { try { const v = localStorage.getItem(THEME_KEY); return v === 'light' || v === 'dark' || v === 'holiday' ? v : 'system'; } catch { return 'system'; } }
 document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('click', () => {
   const mode = b.dataset.themeOpt;

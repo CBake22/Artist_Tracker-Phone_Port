@@ -580,6 +580,58 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- The strip behind the status bar / Dynamic Island follows a theme switched while the app is open (it used to keep the startup theme).
+  // Headless Chromium repaints correctly either way, so this guards the logic (the page's own strip layer, <html>, and the theme-color tags), not iOS's painting.
+  // (Run just this section with:  ONLY=topswitch node Layout_test.js)
+  if (want('topswitch')) {
+    for (const style of STYLES) {
+      const ok = makeCheck('top strip follows theme ' + style);
+      const { context, page } = await openLayout(browser, 'default', 390, { style, scheme: 'light' });
+      await page.evaluate(() => localStorage.setItem('artistTracker.holidayPreview', '1')); await page.reload();
+      await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+      const cdp = await context.newCDPSession(page);
+      try { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59 } }); } catch (e) { await context.close(); break; }
+      await page.evaluate(() => { document.querySelector('.wrap').style.visibility = 'hidden'; });
+      const pixel = async () => {
+        await page.waitForTimeout(250);
+        const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 120 } })).toString('base64');
+        return page.evaluate(async b64 => { const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+          return [...g.getImageData(40, 30, 1, 1).data].slice(0, 3); }, shot);
+      };
+      const lum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const tags = () => page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map(m => [m.content, m.media || '']));
+      for (const mode of ['dark', 'holiday', 'light', 'system', 'holiday', 'dark', 'light']) {
+        await page.evaluate(m => document.querySelector('[data-theme-opt="' + m + '"]').click(), mode);
+        const px = await pixel(), tg = await tags();
+        const want = mode === 'system' ? 'light' : mode;   // the emulated device is light
+        if (want === 'dark') ok(lum(px) < 90, `${mode}: the strip is rgb ${px}, not dark`);
+        if (want === 'light') ok(lum(px) > 170, `${mode}: the strip is rgb ${px}, not light`);
+        if (want === 'holiday') ok(lum(px) > 130 && px[0] - px[1] > 20, `holiday: the strip is rgb ${px}, not the warm red-tinted holiday color`);
+        const inline = await page.evaluate(() => ({ root: document.documentElement.style.backgroundColor, fill: document.querySelector('#topFill').style.backgroundColor,
+          css: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() }));
+        ok(inline.root && inline.root === inline.fill, `${mode}: <html> and the strip layer disagree (${inline.root} / ${inline.fill})`);
+        const hex = n => '#' + n.match(/\d+/g).slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
+        ok(hex(inline.fill).toLowerCase() === inline.css.toLowerCase(), `${mode}: the strip layer is ${inline.fill}, the page color is ${inline.css}`);
+        if (mode === 'system') ok(tg.length === 2 && tg.every(x => x[1]), `system: expected one theme-color tag per device mode, got ${JSON.stringify(tg)}`);
+        else ok(tg.length === 1 && !tg[0][1] && tg[0][0] === ({ dark: '#0F1218', light: '#ECEFF3', holiday: '#F1EADF' })[mode], `${mode}: theme-color tags are ${JSON.stringify(tg)}`);
+      }
+      // the device flips light / dark while the theme is System: the strip follows without a reload
+      await page.evaluate(() => document.querySelector('[data-theme-opt="system"]').click()); await page.emulateMedia({ colorScheme: 'dark' });
+      ok(lum(await pixel()) < 90, 'with System, the strip did not follow the device to dark');
+      await page.emulateMedia({ colorScheme: 'light' });
+      ok(lum(await pixel()) > 170, 'with System, the strip did not follow the device back to light');
+      await context.close();
+      process.stdout.write('.');
+    }
+  }
+  if (process.env.ONLY === 'topswitch') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   for (const style of process.env.ONLY ? [] : STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
     const label = `${style} ${layout}@${width}px`;
     const { context, page } = await openLayout(browser, layout, width, { style });
