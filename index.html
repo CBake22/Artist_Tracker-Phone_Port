@@ -837,6 +837,9 @@ html.sheet-open{overflow:hidden}
 .sheet-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem 1rem calc(1.2rem + env(safe-area-inset-bottom,0px))}
 .sheet-grab{width:42px;height:5px;border-radius:99px;background:var(--line-strong);opacity:.7}
 .sheet-x{position:absolute;right:-.4rem;top:0;min-height:40px;min-width:40px;padding:.2rem .6rem;font-size:1rem}
+.sheet-share{position:absolute;left:-.4rem;top:0;min-height:40px;display:inline-flex;align-items:center;gap:.4rem;padding:.2rem .6rem;font-size:.9rem}
+.sheet-share[hidden]{display:none}
+.sheet-share svg{width:18px;height:18px;flex:none}
 .sheet-head{display:grid;grid-template-columns:96px minmax(0,1fr);gap:.9rem;align-items:center;margin:0 0 .8rem}
 .sheet .art{width:96px;height:96px;border-radius:12px;box-shadow:0 2px 9px rgba(0,0,0,.16)}
 .sheet .art.ph{font-size:2.2rem}
@@ -1174,7 +1177,7 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 <div class="sheet-back" id="sheetBack" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-top" id="sheetTop">
-      <div class="sheet-handle"><span class="sheet-grab" aria-hidden="true"></span><button class="btn quiet sheet-x" id="sheetClose" type="button" aria-label="Close">✕</button></div>
+      <div class="sheet-handle"><button class="btn quiet sheet-share" id="sheetShare" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/></svg><span id="sheetShareText" aria-live="polite">Share</span></button><span class="sheet-grab" aria-hidden="true"></span><button class="btn quiet sheet-x" id="sheetClose" type="button" aria-label="Close">✕</button></div>
       <div id="sheetHeadBox"></div>
     </div>
     <div class="sheet-scroll" id="sheetScroll"><div id="sheetBody"></div></div>
@@ -1219,6 +1222,7 @@ let profileArtist = null;
 // Backup reminder: a card that asks for an export, only when a backup is actually out of date (see backupNeeded).
 const BACKUP_STALE_DAYS = 30, BACKUP_FIRST_GRACE_DAYS = 7, BACKUP_SNOOZE_DAYS = 7, BACKUP_NUDGE_VIEWS = new Set(['tracker', 'upcoming', 'otd', 'artists']);
 let nudgeInfo = null, nudgeTimer = 0;
+let loadedLook = null, lookReloadTimer = 0;   // the look (light / dark / holiday) this page load started with; see scheduleLookReload
 const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let selectedPeriod = 'recent', selectedDecade = '', selectedYear = 'all';
 // Release formats the user wants to see at all (Menu > Release format). Filters can only narrow this further.
@@ -1431,7 +1435,7 @@ function load() {
       releases = settleOrder(releaseData);  // the store already sorts by day; only same-day ties need ordering
       deriveFromReleases();
       renderAll(); refreshUpdated();
-      if (!loaded) { loaded = true; routeFromHash(); }  // open a profile link like #artist/123
+      if (!loaded) { loaded = true; routeFromHash(); restoreAfterReload(); }  // open a profile link like #artist/123; after a look change, return to where you were
     })
     .catch(e => status('Could not load your data: ' + e.message, true));
 }
@@ -2720,6 +2724,35 @@ $('#jumpBtn').addEventListener('click', scrollToTop);
   if (typeof ResizeObserver === 'function') new ResizeObserver(set).observe(dock);
 })();
 
+// ---- Share a release link. navigator.share opens the phone's own share sheet (Messages, Mail, AirDrop...); where it does not exist (most desktop browsers) the same
+// button copies the link instead. A cancelled share does nothing; any other share failure falls back to copying.
+let shareNoteTimer = 0;
+const canWebShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+const shareLabel = () => canWebShare() ? 'Share' : 'Copy link';
+function shareNote(text) {
+  const t = $('#sheetShareText'); if (!t) return;
+  clearTimeout(shareNoteTimer); t.textContent = text;
+  if (text !== shareLabel()) shareNoteTimer = setTimeout(() => { t.textContent = shareLabel(); }, 2200);
+}
+async function copyText(text) {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; } } catch {}
+  try {   // older browsers
+    const ta = el('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.append(ta); ta.select(); const done = document.execCommand('copy'); ta.remove(); return !!done;
+  } catch { return false; }
+}
+async function shareRelease(r) {
+  if (!r.url || !r.url.startsWith('https://')) return;
+  const title = splitTitle(r).title, by = r.primary_artist_credit || r.credited_artist || r.artist_name || '';
+  const data = { title, text: by ? `${title} by ${by}` : title, url: r.url };
+  let can = canWebShare();
+  if (can && typeof navigator.canShare === 'function') { try { can = navigator.canShare(data); } catch { can = false; } }
+  if (can) {
+    try { await navigator.share(data); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }   // closed the share sheet: nothing more to do
+  }
+  shareNote(await copyText(r.url) ? 'Link copied' : 'Could not copy');
+}
 // ---- Release detail sheet. The heading (cover, title, tags) stays put while the rest scrolls; dragging the heading down closes the sheet. Stored facts (track count, genre, credits) show at once; the track list comes from Apple Music when the sheet opens.
 let sheetRelease = null, sheetSeq = 0, sheetFocus = null;
 const fmtMs = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -2788,6 +2821,12 @@ function openSheet(r) {
   const tracks = el('section'), holder = el('div', 'sheet-state', 'Loading tracks\u2026');
   tracks.append(el('h3', null, 'Tracks'), holder);
   $('#sheetHeadBox').replaceChildren(sheetHead(r)); body.replaceChildren(sheetStats(r), credits, tracks);
+  const share = $('#sheetShare');   // a link to share only where there is one
+  if (share) {
+    share.hidden = !(r.url && r.url.startsWith('https://')); share.onclick = () => shareRelease(r);
+    clearTimeout(shareNoteTimer); $('#sheetShareText').textContent = shareLabel();
+    share.setAttribute('aria-label', shareLabel() + ': ' + splitTitle(r).title);
+  }
   // Actions: a New / seen switch (the swipe alternative, for releases that are out) and the Apple Music link.
   const act = el('div', 'sheet-actions'), ids = r.group_ids || [r.collection_id], autoSeen = !!r.is_new;   // opening a New release marks it seen (below)
   if (isOut(r)) {
@@ -3208,6 +3247,35 @@ function applyTheme(mode) {
   const bg = { light: '#ECEFF3', dark: '#0F1218' }, holidayBg = '#F1EADF';
   setThemeColor(forced ? (holiday ? holidayBg : bg[mode]) : null);
   syncTopFill();
+  const look = holiday ? 'holiday' : mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
+    : (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  if (loadedLook === null) loadedLook = look;                              // the first call, at startup
+  else if (look !== loadedLook && lookReloadWanted()) scheduleLookReload();
+}
+// iPhone: the strip behind the status bar / Dynamic Island keeps the look the page had when it LOADED; changing colors, tags and layers while the app is open
+// does not make iOS repaint it. A reload is exactly "startup", which does show the right color, so a change of look (light / dark / holiday, including the
+// device flipping while the theme is System) reloads the page and puts you back on the same view and scroll position. Everywhere else nothing reloads.
+// (localStorage artistTracker.reloadOnLook = '1' / '0' forces it on / off, for testing.)
+function lookReloadWanted() {
+  try { const f = localStorage.getItem('artistTracker.reloadOnLook'); if (f === '1') return true; if (f === '0') return false; } catch {}
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  return /iPhone|iPad|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function scheduleLookReload() {
+  clearTimeout(lookReloadTimer);
+  const go = () => {
+    if (checking || pending || ($('#checkBtn') && $('#checkBtn').disabled)) { lookReloadTimer = setTimeout(go, 1000); return; }   // never in the middle of a check or an undoable removal
+    try { sessionStorage.setItem('artistTracker.restore', JSON.stringify({ view: activeView, y: getY(), t: Date.now() })); } catch {}
+    location.reload();
+  };
+  lookReloadTimer = setTimeout(go, 150);   // long enough to see the button change first
+}
+function restoreAfterReload() {   // after such a reload: back to the same tab and place
+  let s = null;
+  try { s = JSON.parse(sessionStorage.getItem('artistTracker.restore') || 'null'); sessionStorage.removeItem('artistTracker.restore'); } catch {}
+  if (!s || !(Date.now() - s.t < 15000)) return;
+  if (activeView !== 'profile' && ['tracker', 'upcoming', 'otd', 'artists', 'menu'].includes(s.view)) selectTab(s.view);
+  const y = Number(s.y) || 0; if (y > 0) requestAnimationFrame(() => setY(y));
 }
 // The theme-color tags are replaced, not edited: iOS keeps the color it read when the tag first appeared and ignores a changed content attribute
 // (especially with two tags that differ by media query), so a theme switched while the app is open left the old color at the top of the screen.
@@ -3229,7 +3297,7 @@ function syncTopFill() {
     root.style.backgroundColor = color;
   } catch {}
 }
-try { if (typeof matchMedia === 'function') { const dm = matchMedia('(prefers-color-scheme: dark)'); (dm.addEventListener ? dm.addEventListener('change', syncTopFill) : dm.addListener && dm.addListener(syncTopFill)); } } catch {}
+try { if (typeof matchMedia === 'function') { const dm = matchMedia('(prefers-color-scheme: dark)'); const onFlip = () => applyTheme(savedTheme()); (dm.addEventListener ? dm.addEventListener('change', onFlip) : dm.addListener && dm.addListener(onFlip)); } } catch {}
 addEventListener('pageshow', syncTopFill);
 function savedTheme() { try { const v = localStorage.getItem(THEME_KEY); return v === 'light' || v === 'dark' || v === 'holiday' ? v : 'system'; } catch { return 'system'; } }
 document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('click', () => {

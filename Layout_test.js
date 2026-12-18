@@ -580,6 +580,71 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Share a release link from the detail sheet: navigator.share where it exists, copying the link where it does not
+  // (Run just this section with:  ONLY=share node Layout_test.js)
+  if (want('share')) {
+    const ok = makeCheck('share');
+    const { context, page } = await openLayout(browser, 'default', 390);
+    const open = async title => { await page.evaluate(t => [...document.querySelectorAll('#feed .swipe')].find(w => w.textContent.includes(t)).querySelector('.row-link').click(), title); await page.waitForTimeout(350); };
+    const close = async () => { await page.click('#sheetClose'); await page.waitForTimeout(250); };
+    const state = () => page.evaluate(() => ({ hidden: document.querySelector('#sheetShare').hidden, text: document.querySelector('#sheetShareText').textContent,
+      label: document.querySelector('#sheetShare').getAttribute('aria-label'), box: (r => ({ w: r.width, h: r.height, left: r.left, right: r.right }))(document.querySelector('#sheetShare').getBoundingClientRect()),
+      close: (r => ({ left: r.left }))(document.querySelector('#sheetClose').getBoundingClientRect()) }));
+    const stub = (shareImpl) => page.evaluate(impl => { window.__shared = []; window.__copied = [];
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__copied.push(t); } }, configurable: true });
+      Object.defineProperty(navigator, 'canShare', { value: impl === 'none' ? undefined : () => true, configurable: true });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: impl === 'none' ? undefined : async d => {
+        if (impl === 'abort') throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+        if (impl === 'fail') throw Object.assign(new Error('denied'), { name: 'NotAllowedError' });
+        window.__shared.push(d); } }); }, shareImpl);
+    const got = () => page.evaluate(() => ({ shared: window.__shared, copied: window.__copied }));
+    // Web Share available
+    await stub('ok'); await open('Fav New Album');
+    let s = await state();
+    ok(!s.hidden && s.text === 'Share' && /Fav New Album/.test(s.label), `the Share button should show with a Web Share browser: ${JSON.stringify(s)}`);
+    ok(s.box.h >= 40 && s.box.w >= 60 && s.box.right < s.close.left, `the Share button is cramped or overlaps Close: ${JSON.stringify([s.box, s.close])}`);
+    await page.click('#sheetShare'); await page.waitForTimeout(150);
+    let g = await got();
+    ok(JSON.stringify(g.shared) === JSON.stringify([{ title: 'Fav New Album', text: 'Fav New Album by Alpha', url: 'https://c/11' }]) && !g.copied.length, `navigator.share got ${JSON.stringify(g)}`);
+    await close();
+    // cancelled: nothing else happens
+    await stub('abort'); await open('Fav New Album'); await page.click('#sheetShare'); await page.waitForTimeout(150);
+    g = await got(); s = await state();
+    ok(!g.copied.length && s.text === 'Share', `a cancelled share should do nothing (${JSON.stringify(g)}, "${s.text}")`);
+    await close();
+    // any other failure falls back to copying, says so, and goes back to Share
+    await stub('fail'); await open('Fav New Album'); await page.click('#sheetShare'); await page.waitForTimeout(150);
+    g = await got(); s = await state();
+    ok(g.copied.length === 1 && g.copied[0] === 'https://c/11' && s.text === 'Link copied', `a failed share should copy the link (${JSON.stringify(g)}, "${s.text}")`);
+    await page.waitForTimeout(2500); s = await state();
+    ok(s.text === 'Share', `the button should go back to Share (it says "${s.text}")`);
+    await close();
+    // no Web Share at all: the same button copies
+    await stub('none'); await open('Fav New Album'); s = await state();
+    ok(s.text === 'Copy link', `without Web Share the button should say Copy link ("${s.text}")`);
+    await page.click('#sheetShare'); await page.waitForTimeout(150);
+    g = await got(); s = await state();
+    ok(g.copied[0] === 'https://c/11' && s.text === 'Link copied', `Copy link should copy the link (${JSON.stringify(g)}, "${s.text}")`);
+    await close();
+    // an upcoming release can be shared too; one without a link cannot
+    await stub('ok'); await page.evaluate("goTab('upcoming')"); await page.waitForTimeout(250);
+    await page.evaluate(() => document.querySelector('#upcomingFeed .row-link').click()); await page.waitForTimeout(350);
+    ok(!(await state()).hidden, 'an announced release should be shareable');
+    await close();
+    await page.evaluate("goTab('tracker')"); await page.waitForTimeout(250);
+    await page.evaluate(() => { releases.find(r => r.collection_id === 14).url = null; });
+    await open('Plain Seen Live');
+    ok((await state()).hidden, 'a release with no link should have no Share button');
+    await context.close();
+    process.stdout.write('.');
+  }
+  if (process.env.ONLY === 'share') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   // ---- The strip behind the status bar / Dynamic Island follows a theme switched while the app is open (it used to keep the startup theme).
   // Headless Chromium repaints correctly either way, so this guards the logic (the page's own strip layer, <html>, and the theme-color tags), not iOS's painting.
   // (Run just this section with:  ONLY=topswitch node Layout_test.js)
@@ -626,6 +691,48 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     }
   }
   if (process.env.ONLY === 'topswitch') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
+  // ---- iPhone: a change of look (light / dark / holiday) reloads the page, because iOS only repaints the strip behind the status bar / Dynamic Island at load.
+  // Chromium is not iOS, so the reload is switched on by a flag; this checks the reload happens exactly when the look changes, and that you land where you were.
+  // (Run just this section with:  ONLY=lookreload node Layout_test.js)
+  if (want('lookreload')) {
+    const ok = makeCheck('look reload');
+    const { context, page } = await openLayout(browser, 'default', 390, { height: 500, scheme: 'light' });
+    await page.evaluate(() => localStorage.setItem('artistTracker.reloadOnLook', '1')); await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+    let loads = 0; page.on('load', () => { loads++; });
+    const readyAgain = () => page.waitForFunction(() => document.querySelector('#count') && document.querySelector('#count').textContent !== 'Loading…' && typeof activeView !== 'undefined');
+    await page.evaluate("goTab('menu')"); await page.waitForTimeout(300);
+    await page.evaluate(() => { document.querySelector('#scroller').scrollTop = 150; }); await page.waitForTimeout(200);
+    const where = () => page.evaluate(() => ({ view: activeView, y: Math.round(document.querySelector('#scroller').scrollTop), theme: document.documentElement.dataset.theme || '', key: sessionStorage.getItem('artistTracker.restore') }));
+    const pick = async mode => { await page.evaluate(m => document.querySelector('[data-theme-opt="' + m + '"]').click(), mode); };
+    // light -> dark: a new look, so the page reloads and returns to the Menu at the same place
+    await pick('dark'); await page.waitForEvent('load', { timeout: 5000 }).catch(() => {}); await readyAgain(); await page.waitForTimeout(400);
+    let w = await where();
+    ok(loads === 1 && w.theme === 'dark', `switching to dark should reload once and apply dark (loads ${loads}, theme "${w.theme}")`);
+    ok(w.view === 'menu' && w.y >= 100 && w.y <= 200, `after the reload you should be on the Menu at the same place (${JSON.stringify(w)})`);
+    ok(w.key === null, 'the restore note should be used up');
+    // dark -> holiday needs the preview flag; dark -> system on a light device is a change too
+    await pick('system'); await page.waitForEvent('load', { timeout: 5000 }).catch(() => {}); await readyAgain(); await page.waitForTimeout(400);
+    w = await where(); ok(loads === 2 && w.theme === '', `System on a light device is a new look after dark: one more reload (loads ${loads}, theme "${w.theme}")`);
+    // light -> System on a light device: same look, so nothing reloads
+    await pick('light'); await page.waitForEvent('load', { timeout: 800 }).catch(() => {});
+    ok(loads === 2, `System and Light look the same on a light device: switching between them should not reload (loads ${loads})`);
+    await pick('system'); await page.waitForTimeout(900);
+    ok(loads === 2, `still no reload for the same look (loads ${loads})`);
+    // with the flag off (every other browser) nothing reloads
+    await page.evaluate(() => localStorage.setItem('artistTracker.reloadOnLook', '0')); 
+    await pick('dark'); await page.waitForTimeout(900);
+    ok(loads === 2 && (await where()).theme === 'dark', `without the flag the theme should change in place (loads ${loads})`);
+    await context.close();
+    process.stdout.write('.');
+  }
+  if (process.env.ONLY === 'lookreload') {
     await browser.close();
     console.log(`\n${checks} checks, ${failures.length} failed`);
     for (const m of failures) console.log('  FAIL ' + m);
