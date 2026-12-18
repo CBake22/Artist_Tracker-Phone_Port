@@ -675,6 +675,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
         if (want === 'holiday') ok(lum(px) > 130 && px[0] - px[1] > 20, `holiday: the strip is rgb ${px}, not the warm red-tinted holiday color`);
         const inline = await page.evaluate(() => ({ root: document.documentElement.style.backgroundColor, fill: document.querySelector('#topFill').style.backgroundColor,
           css: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() }));
+        ok(await page.evaluate(() => !document.documentElement.dataset.stripWake && !document.querySelector('#topFill').style.backgroundColor.includes('0.99')), `${mode}: the strip refresh did not finish (wake flag or the 99% color is still there)`);
         ok(inline.root && inline.root === inline.fill, `${mode}: <html> and the strip layer disagree (${inline.root} / ${inline.fill})`);
         const hex = n => '#' + n.match(/\d+/g).slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
         ok(hex(inline.fill).toLowerCase() === inline.css.toLowerCase(), `${mode}: the strip layer is ${inline.fill}, the page color is ${inline.css}`);
@@ -729,6 +730,9 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     await page.evaluate(() => localStorage.setItem('artistTracker.reloadOnLook', '0')); 
     await pick('dark'); await page.waitForTimeout(900);
     ok(loads === 2 && (await where()).theme === 'dark', `without the flag the theme should change in place (loads ${loads})`);
+    // an iPhone with no flag set no longer reloads: the strip is refreshed in place
+    await page.evaluate(() => { localStorage.removeItem('artistTracker.reloadOnLook'); Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', configurable: true }); });
+    ok(await page.evaluate(() => lookReloadWanted()) === false, 'an iPhone still reloads on a look change without being asked to');
     await context.close();
     process.stdout.write('.');
   }

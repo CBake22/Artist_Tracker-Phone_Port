@@ -519,6 +519,10 @@ input::placeholder{color:var(--muted);opacity:1}
 body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:24;pointer-events:none;
   background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 :root[data-style="glass"] body::after{background:color-mix(in srgb,var(--bg) 30%,transparent)}
+/* Standard: the strip is one flat, opaque layer of the page color. It no longer blurs what is behind it, so it cannot show a stale copy of the old theme's color after a switch. */
+:root:not([data-style="glass"]):not([data-holiday]) body::after{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* While the strip is refreshed after a look change (wakeTopStrip) the scrim is taken away for a frame, so iOS builds its blur layer again from the new colors. */
+:root[data-strip-wake] body::after{display:none}
 
 /* ---- Motion (all of it stops under "reduce motion") ---- */
 @keyframes rowIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
@@ -2324,7 +2328,7 @@ scroller.addEventListener('scroll', scheduleGlow, { passive: true });
 addEventListener('resize', () => { placeTabPill(); scheduleGlow(); });
 // ---- Floating tab bar: slims down (labels fold away) while you scroll up or down, and expands again when scrolling stops,
 // near the top, or when you touch the bar. Small movements never slim it.
-let lastScrollAt = 0;   // time of the latest scroll event: momentum scrolling (finger already lifted) keeps firing them
+let lastScrollAt = 0, stripNudging = false;   // time of the latest scroll event: momentum scrolling (finger already lifted) keeps firing them
 const scrollingNow = (ms = 250) => Date.now() - lastScrollAt < ms;
 // A touch that lands while the page is still coasting only stops the scroll: the browser may send no click, and sometimes no pointer events at all.
 // So taps on the tab bars and the Today / Top button are also recognised from the raw touch events (and, if the start of the touch never arrived, from its end).
@@ -2372,7 +2376,7 @@ function syncTabBar(reset) {
   tabBarIdle = setTimeout(() => { tabBarY = Math.max(0, getY()); bar.classList.remove('compact'); }, TABBAR_IDLE_MS);   // scrolling stopped
 }
 scroller.addEventListener('scroll', () => {
-  lastScrollAt = Date.now();
+  if (!stripNudging) lastScrollAt = Date.now();
   if (tabBarQueued || typeof requestAnimationFrame !== 'function') return;
   tabBarQueued = true; requestAnimationFrame(() => { tabBarQueued = false; syncTabBar(); });
 }, { passive: true });
@@ -3252,14 +3256,10 @@ function applyTheme(mode) {
   if (loadedLook === null) loadedLook = look;                              // the first call, at startup
   else if (look !== loadedLook && lookReloadWanted()) scheduleLookReload();
 }
-// iPhone: the strip behind the status bar / Dynamic Island keeps the look the page had when it LOADED; changing colors, tags and layers while the app is open
-// does not make iOS repaint it. A reload is exactly "startup", which does show the right color, so a change of look (light / dark / holiday, including the
-// device flipping while the theme is System) reloads the page and puts you back on the same view and scroll position. Everywhere else nothing reloads.
-// (localStorage artistTracker.reloadOnLook = '1' / '0' forces it on / off, for testing.)
+// A change of look (light / dark / holiday) no longer reloads the page: the strip behind the status bar / Dynamic Island is refreshed in place (see syncTopFill / wakeTopStrip).
+// The old reload is kept only as an opt-in for testing: localStorage artistTracker.reloadOnLook = '1'.
 function lookReloadWanted() {
-  try { const f = localStorage.getItem('artistTracker.reloadOnLook'); if (f === '1') return true; if (f === '0') return false; } catch {}
-  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
-  return /iPhone|iPad|iPod/.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  try { return localStorage.getItem('artistTracker.reloadOnLook') === '1'; } catch { return false; }
 }
 function scheduleLookReload() {
   clearTimeout(lookReloadTimer);
@@ -3285,20 +3285,50 @@ function setThemeColor(color) {   // a hex when a theme is forced; null = follow
   const add = (content, media) => { const m = document.createElement('meta'); m.name = 'theme-color'; m.content = content; if (media) m.media = media; head.append(m); };
   if (color) add(color); else { add('#ECEFF3', '(prefers-color-scheme: light)'); add('#0F1218', '(prefers-color-scheme: dark)'); }
 }
-// The strip under the status bar / Dynamic Island must change the moment the theme does. Besides following --bg by itself, its color is written out
-// (and on <html>, which the browser paints under everything), so a switch always changes a value the browser has to repaint; it is also redone when the
-// device flips between light and dark while the theme is System, and when the page comes back from the Home Screen.
+// The strip under the status bar / Dynamic Island must change the moment the theme does, without reloading the page.
+// Its color is written out on <html> and on the page's own strip layer. iOS does not always repaint that area when only a CSS variable changes (it keeps
+// the first color it drew), so when the color really changed the strip is also rebuilt in a way WebKit cannot skip, in two frames:
+//   1. the strip layer is replaced by a brand-new element, and <html>'s color takes a slightly different value (99% opaque) for a frame;
+//   2. the blurred scrim over the strip is removed for a frame (data-strip-wake), so its backdrop is sampled again, and the scroller moves by one pixel and back,
+//      which makes WebKit look again at what is fixed to the top edge.
+// Then everything goes back to the final color. Nothing reloads, and a frame later the page looks exactly as before except for the strip.
+let stripColor = '', stripSeq = 0, stripBaseY = null;
+function wakeTopStrip(color) {
+  const root = document.documentElement, seq = ++stripSeq;
+  const rgb = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+  const old = $('#topFill');
+  if (old && old.parentNode) {
+    const fresh = document.createElement('div'); fresh.id = 'topFill'; fresh.className = 'top-fill'; fresh.setAttribute('aria-hidden', 'true');
+    fresh.style.backgroundColor = color; old.replaceWith(fresh);
+  }
+  root.style.backgroundColor = rgb ? `rgba(${parseInt(rgb[1], 16)},${parseInt(rgb[2], 16)},${parseInt(rgb[3], 16)},.99)` : color;
+  root.dataset.stripWake = '1';
+  if (stripBaseY === null) stripBaseY = getY();
+  const base = stripBaseY, nudged = base > 0 ? base - 1 : 1;
+  stripNudging = true; try { scroller.scrollTop = nudged; } catch {}
+  const finish = () => {
+    if (seq !== stripSeq) return;   // a newer switch took over
+    root.style.backgroundColor = color; delete root.dataset.stripWake;
+    if (Math.abs(getY() - nudged) <= 1.5) setY(base);   // (if you scrolled meanwhile, leave it)
+    stripBaseY = null;
+    setTimeout(() => { if (seq === stripSeq) stripNudging = false; }, 120);   // the scroll events of the nudge arrive a frame late
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(finish)); else finish();
+}
 function syncTopFill() {
   try {
     if (typeof getComputedStyle !== 'function') return;
-    const root = document.documentElement, fill = $('#topFill'), color = getComputedStyle(root).getPropertyValue('--bg').trim();
+    const root = document.documentElement, color = getComputedStyle(root).getPropertyValue('--bg').trim();
     if (!color) return;
+    const first = !stripColor, changed = color !== stripColor; stripColor = color;
+    const fill = $('#topFill');
     if (fill) fill.style.backgroundColor = color;
     root.style.backgroundColor = color;
+    if (changed && !first) wakeTopStrip(color);   // not at startup (the page was just painted with the right color), and not when the color is the same
   } catch {}
 }
 try { if (typeof matchMedia === 'function') { const dm = matchMedia('(prefers-color-scheme: dark)'); const onFlip = () => applyTheme(savedTheme()); (dm.addEventListener ? dm.addEventListener('change', onFlip) : dm.addListener && dm.addListener(onFlip)); } } catch {}
-addEventListener('pageshow', syncTopFill);
+addEventListener('pageshow', () => syncTopFill());
 function savedTheme() { try { const v = localStorage.getItem(THEME_KEY); return v === 'light' || v === 'dark' || v === 'holiday' ? v : 'system'; } catch { return 'system'; } }
 document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('click', () => {
   const mode = b.dataset.themeOpt;
