@@ -1106,6 +1106,20 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
             <div class="icon-picks" id="iconPicks" role="radiogroup" aria-label="App icon"></div>
             <p class="menu-note"><strong>Export a backup first.</strong> A re-added copy may not remember your followed artists, favorites or settings. Save a backup under Backups below, then import it into the new copy.</p>
           </details>
+          <details class="menu-row" data-menu="stripdebug">
+            <summary><h3>Top strip test</h3><span class="menu-meta" id="stripBuild"></span></summary><p class="panel-sub">Temporary. Switch the theme until the strip behind the clock is the wrong color, then tap these one at a time and note which one fixes it. If the build label above is missing, an older copy of the page is still running.</p>
+            <div class="seg" role="group" aria-label="Top strip test">
+              <button class="btn" type="button" data-strip-try="layer">New layer</button>
+              <button class="btn" type="button" data-strip-try="color">Color flicker</button>
+              <button class="btn" type="button" data-strip-try="scrim">Hide scrim</button>
+              <button class="btn" type="button" data-strip-try="nudge">Scroll nudge</button>
+              <button class="btn" type="button" data-strip-try="scheme">Scheme flip</button>
+              <button class="btn" type="button" data-strip-try="viewport">Viewport reset</button>
+              <button class="btn" type="button" data-strip-try="rebuild">Rebuild page</button>
+              <button class="btn" type="button" data-strip-try="reload">Reload</button>
+            </div>
+            <p class="panel-sub" id="stripTryNote" aria-live="polite"></p>
+          </details>
         </div>
       </section>
       <section class="menu-section" aria-labelledby="mhFormat">
@@ -3293,27 +3307,50 @@ function setThemeColor(color) {   // a hex when a theme is forced; null = follow
 //      which makes WebKit look again at what is fixed to the top edge.
 // Then everything goes back to the final color. Nothing reloads, and a frame later the page looks exactly as before except for the strip.
 let stripColor = '', stripSeq = 0, stripBaseY = null;
-function wakeTopStrip(color) {
-  const root = document.documentElement, seq = ++stripSeq;
-  const rgb = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
-  const old = $('#topFill');
-  if (old && old.parentNode) {
+const STRIP_BUILD = 'strip-v3';   // shown in Menu > Top strip test, so you can tell which version of the page is running
+const afterFrames = fn => { if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(fn)); else fn(); };   // two frames: the first one is painted before fn runs
+const rgbaOf = (hex, a) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex; };
+// Each entry is one way of making iOS repaint the strip. wakeTopStrip runs the cheap ones together; Menu > Top strip test runs them one at a time.
+const STRIP_FIX = {
+  layer(color) {   // the strip layer is replaced by a brand-new element
+    const old = $('#topFill'); if (!old || !old.parentNode) return;
     const fresh = document.createElement('div'); fresh.id = 'topFill'; fresh.className = 'top-fill'; fresh.setAttribute('aria-hidden', 'true');
     fresh.style.backgroundColor = color; old.replaceWith(fresh);
-  }
-  root.style.backgroundColor = rgb ? `rgba(${parseInt(rgb[1], 16)},${parseInt(rgb[2], 16)},${parseInt(rgb[3], 16)},.99)` : color;
-  root.dataset.stripWake = '1';
-  if (stripBaseY === null) stripBaseY = getY();
-  const base = stripBaseY, nudged = base > 0 ? base - 1 : 1;
-  stripNudging = true; try { scroller.scrollTop = nudged; } catch {}
-  const finish = () => {
-    if (seq !== stripSeq) return;   // a newer switch took over
-    root.style.backgroundColor = color; delete root.dataset.stripWake;
-    if (Math.abs(getY() - nudged) <= 1.5) setY(base);   // (if you scrolled meanwhile, leave it)
-    stripBaseY = null;
-    setTimeout(() => { if (seq === stripSeq) stripNudging = false; }, 120);   // the scroll events of the nudge arrive a frame late
-  };
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(finish)); else finish();
+  },
+  color(color) {   // <html> takes a slightly different color (99% opaque) for a frame
+    const root = document.documentElement; root.style.backgroundColor = rgbaOf(color, .99);
+    afterFrames(() => { root.style.backgroundColor = color; });
+  },
+  scrim() {   // the blurred scrim over the strip is taken away for a frame, so its blur layer is built again
+    const root = document.documentElement; root.dataset.stripWake = '1';
+    afterFrames(() => { delete root.dataset.stripWake; });
+  },
+  nudge() {   // the scroller moves by one pixel and back
+    if (stripBaseY === null) stripBaseY = getY();
+    const base = stripBaseY, nudged = base > 0 ? base - 1 : 1;
+    stripNudging = true; try { scroller.scrollTop = nudged; } catch {}
+    afterFrames(() => { if (Math.abs(getY() - nudged) <= 1.5) setY(base); stripBaseY = null; setTimeout(() => { stripNudging = false; }, 120); });
+  },
+  scheme() {   // color-scheme is flipped for a frame: iOS treats that as a real appearance change
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
+    root.style.colorScheme = dark ? 'light' : 'dark';
+    afterFrames(() => { root.style.removeProperty('color-scheme'); });
+  },
+  viewport() {   // the viewport tag is replaced, so iOS works out the safe areas and layers again
+    const old = document.querySelector('meta[name="viewport"]'); if (!old) return;
+    const m = document.createElement('meta'); m.name = 'viewport'; m.content = old.content; old.remove(); document.head.append(m);
+  },
+  rebuild() {   // the whole page is taken out of the layout and put back in the same instant (every layer is built again; only for testing)
+    const root = document.documentElement, y = getY();
+    root.style.display = 'none'; void root.offsetHeight; root.style.display = ''; void root.offsetHeight; setY(y);
+  },
+  reload() { location.reload(); },
+};
+function wakeTopStrip(color) {
+  const seq = ++stripSeq;
+  for (const k of ['layer', 'color', 'scrim', 'nudge', 'scheme', 'viewport']) { try { STRIP_FIX[k](color); } catch {} }
+  afterFrames(() => { if (seq === stripSeq) document.documentElement.style.backgroundColor = color; });
 }
 function syncTopFill() {
   try {
@@ -3327,6 +3364,16 @@ function syncTopFill() {
     if (changed && !first) wakeTopStrip(color);   // not at startup (the page was just painted with the right color), and not when the color is the same
   } catch {}
 }
+// Menu > Top strip test: runs one repair at a time on the current state, so the one that works on a real iPhone can be found.
+try {
+  const build = $('#stripBuild'); if (build) build.textContent = STRIP_BUILD;
+  document.querySelectorAll('[data-strip-try]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.stripTry, fn = STRIP_FIX[k], note = $('#stripTryNote'); if (!fn) return;
+    const color = stripColor || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    try { fn(color); if (note) note.textContent = `Ran \u201c${b.textContent}\u201d at ${new Date().toLocaleTimeString()}. Page color ${color}.`; }
+    catch (e) { if (note) note.textContent = `\u201c${b.textContent}\u201d failed: ${e.message}`; }
+  }));
+} catch {}
 try { if (typeof matchMedia === 'function') { const dm = matchMedia('(prefers-color-scheme: dark)'); const onFlip = () => applyTheme(savedTheme()); (dm.addEventListener ? dm.addEventListener('change', onFlip) : dm.addListener && dm.addListener(onFlip)); } } catch {}
 addEventListener('pageshow', () => syncTopFill());
 function savedTheme() { try { const v = localStorage.getItem(THEME_KEY); return v === 'light' || v === 'dark' || v === 'holiday' ? v : 'system'; } catch { return 'system'; } }
