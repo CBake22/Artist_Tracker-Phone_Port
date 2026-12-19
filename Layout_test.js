@@ -385,7 +385,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     // Artists
     await page.evaluate("goTab('artists')"); await page.waitForTimeout(400);
     const lis = () => rows('#following li:not(.artist-group):not(.empty)');
-    ok(await lis() === 31 && await rows('#moreArtists .more-sentinel') === 1 && await buttons('#moreArtists') === 0, `Artists should start with 31 entries (1 favorite + 30) and a marker (${await lis()})`);
+    ok(await lis() === 30 && await rows('#moreArtists .more-sentinel') === 1 && await buttons('#moreArtists') === 0, `Artists should start with 30 entries and a marker (${await lis()})`);
     for (let i = 0; i < 4 && await rows('#moreArtists .more-sentinel'); i++) await bottom();
     ok(await lis() === 72 && await page.evaluate(() => document.querySelector('#moreArtists').hidden), `all 72 followed artists should load and the marker go (${await lis()})`);
     await context.close();

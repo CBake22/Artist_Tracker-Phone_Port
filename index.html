@@ -289,6 +289,7 @@ a.hist-title:hover{color:var(--accent)}
 }
 .artist-search h2,.artist-library h2{font-size:1rem;font-weight:750;letter-spacing:-.015em}
 .artist-tools select{flex:1 1 0;min-width:0}
+.artist-tools .filter-toggle{flex:1 1 0;width:auto;min-height:42px}
 .artist-list{margin:0;display:grid;grid-template-columns:minmax(0,1fr);column-gap:0}
 .artist-list li{gap:.8rem;padding:.65rem .1rem;border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
 .artist-name{font-size:.92rem;line-height:1.25}
@@ -1035,13 +1036,10 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
       <section class="artist-library"><div class="panel-heading"><div><h2>Followed Artists</h2><p class="panel-sub" id="artistCount"></p></div></div>
         <div class="artist-tools">
           <input type="search" id="artistQuery" placeholder="Filter followed artists" aria-label="Filter followed artists" autocomplete="off">
-          <select id="artistView" aria-label="Show artists">
-            <option value="all">All</option>
-            <option value="favorites">Favorites</option>
-          </select>
+          <button class="btn filter-toggle" type="button" id="artistViewToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
           <select id="artistSort" aria-label="Sort artists">
-            <option value="favorites">Favorites first</option>
-            <option value="alphabetical">A–Z</option>
+            <option value="alphabetical">Alphabetical</option>
+            <option value="release">Release order</option>
           </select>
         </div>
         <ul id="following" class="artist-list"></ul>
@@ -1221,7 +1219,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 let releases = [], artists = [], lastResults = [], shown = 40;
 const FAVORITES_KEY = 'artistTracker.favoriteArtistIds';
 let favoriteArtistIds = new Set();
-let artistSort = 'favorites';
+let artistSort = 'alphabetical';   // 'alphabetical' or 'release'
 let artistFilter = 'all';
 let upcomingScope = 'all', otdScope = 'all';
 const upcomingTypes = new Set(), otdTypes = new Set();   // release types shown in Upcoming / On this day (filled with all of them just below)
@@ -1286,6 +1284,7 @@ function syncFilterToggles() {
   };
   set('#artistToggle', artistFilter === 'favorites', 'All artists', 'Favorites', 'Showing all artists. Press to show favorite artists only.', 'Showing favorite artists only. Press to show all artists.');
   set('#seenToggle', unseenOnly, 'All releases', 'New releases', 'Showing all releases. Press to show new releases only.', 'Showing new releases only. Press to show all releases.');
+  set('#artistViewToggle', artistView === 'favorites', 'All artists', 'Favorites', 'Showing all artists. Press to show favorite artists only.', 'Showing favorite artists only. Press to show all artists.');
   set('#otdToggle', otdScope === 'favorites', 'All artists', 'Favorites', 'Showing all artists. Press to show favorite artists only.', 'Showing favorite artists only. Press to show all artists.');
   set('#upcomingToggle', upcomingScope === 'favorites', 'All artists', 'Favorites', 'Showing all artists. Press to show favorite artists only.', 'Showing favorite artists only. Press to show all artists.');
 }
@@ -2042,16 +2041,26 @@ function artistIdentity(name, artworkUrl, artistId, sub) {
   return identity;
 }
 function renderFollowing() { return keepImgs($('#following'), renderFollowingNow); }
+// Sort key for names: case, accents and a leading "A" or "The" are ignored ("The Weeknd" sorts under W, "A Tribe Called Quest" under T).
+const nameSortKey = name => { const f = fold(name).trim(), k = f.replace(/^(?:the|a)\s+(?=\S)/, ''); return k || f; };
+const byName = (a, b) => COLLATOR.compare(a._sort ??= nameSortKey(a.name), b._sort ??= nameSortKey(b.name)) || COLLATOR.compare(a.name, b.name);
 function renderFollowingNow() {
   const ul = $('#following'); ul.replaceChildren();
+  syncFilterToggles();
   const isFav = a => favoriteArtistIds.has(String(a.artist_id));
   const favoriteCount = artists.filter(isFav).length;
   const q = fold(artistQuery.trim());
+  let latest = null;   // release order: newest release first (upcoming ones do not count); artists with nothing out yet go last
+  if (artistSort === 'release') {
+    latest = new Map(); const today = localDateString();
+    for (const r of releases) { if (!r.release_date || !isOut(r, today)) continue;
+      for (const id of releaseArtistIds(r)) { const n = Number(id); if ((latest.get(n) || '') < r.release_date) latest.set(n, r.release_date); } }
+  }
   const sorted = artists
     .filter(a => (artistView !== 'favorites' || isFav(a)) && (!q || (a._fold ??= fold(a.name)).includes(q)))
     .sort((a, b) => {
-      if (artistSort === 'favorites' && isFav(a) !== isFav(b)) return isFav(a) ? -1 : 1;
-      return COLLATOR.compare(a.name, b.name);
+      if (latest) { const da = latest.get(Number(a.artist_id)) || '', db = latest.get(Number(b.artist_id)) || ''; if (da !== db) return da < db ? 1 : -1; }
+      return byName(a, b);
     });
 
   const filtering = q || artistView === 'favorites';
@@ -2069,9 +2078,8 @@ function renderFollowingNow() {
     return;
   }
 
-  // The limit applies to favorites and to the other artists separately: at most artistsShown of each (30 to start, 30 more of each per Show more).
-  let favDrawn = 0, restDrawn = 0;
-  const page = sorted.filter(a => isFav(a) ? favDrawn++ < artistsShown : restDrawn++ < artistsShown);
+  // One plain list, no group headers: the first artistsShown artists, and 30 more each time the end is reached.
+  const page = sorted.slice(0, artistsShown);
   const nameUses = new Map();   // namesakes get a genre line so they can be told apart
   for (const x of artists) { const k = Classify.norm(x.name); nameUses.set(k, (nameUses.get(k) || 0) + 1); }
   let genres = null;
@@ -2086,19 +2094,8 @@ function renderFollowingNow() {
     const c = genres.get(Number(x.artist_id));
     return c ? [...c].sort((p, q) => q[1] - p[1])[0][0] : '';
   };
-  const mixed = sorted.some(isFav) && sorted.some(a => !isFav(a));
-  let group = null;
   for (const a of page) {
     const fav = isFav(a);
-    let g = null;
-    if (artistSort === 'alphabetical') {
-      const ch = fold(a.name).trim().charAt(0).toUpperCase();
-      g = /[A-Z]/.test(ch) ? ch : '#';
-    } else if (mixed) {
-      g = fav ? '★ Favorites' : 'Other artists';
-    }
-    if (g && g !== group) { group = g; ul.append(el('li', 'artist-group', g)); }
-
     const li = el('li');
     const identity = artistIdentity(a.name, artistArtwork(a.artist_id), a.artist_id, nameUses.get(Classify.norm(a.name)) > 1 ? (genreOf(a) || 'Same name as another artist') : '');
     // Keep check metadata out of the compact followed-artist list; it appears on the artist profile.
@@ -3058,8 +3055,8 @@ $('#artistSort').addEventListener('change', e => {
   artistsShown = ARTIST_PAGE;
   renderFollowing();
 });
-$('#artistView').addEventListener('change', e => {
-  artistView = e.target.value;
+$('#artistViewToggle').addEventListener('click', () => {
+  artistView = artistView === 'favorites' ? 'all' : 'favorites';
   artistsShown = ARTIST_PAGE;
   renderFollowing();
 });
