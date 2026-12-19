@@ -449,6 +449,8 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-artist-layout="grid"] #following .artist-name{font-size:.86rem;line-height:1.25;text-align:center}
 :root[data-artist-layout="grid"] #following small{font-size:.72rem}
 .fav-mark{display:none}
+/* List layout: a favorite's row gets the same gold outline as a grid tile (its star button is already shown on the row). */
+:root:not([data-artist-layout="grid"]) #following li.is-fav{border:1px solid var(--gold);border-radius:12px;box-shadow:inset 0 0 0 1px var(--gold);padding-left:.65rem;padding-right:.65rem;margin:.2rem 0}
 /* Grid tiles hide the star button, so a favorite is marked on the tile itself: a gold star badge in the corner and a gold edge. (The list layout shows the star button.) */
 :root[data-artist-layout="grid"] #following li.is-fav{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 :root[data-artist-layout="grid"] #following .fav-mark{display:flex;position:absolute;top:.4rem;right:.4rem;z-index:1;align-items:center;justify-content:center;width:1.6rem;height:1.6rem;border-radius:50%;
