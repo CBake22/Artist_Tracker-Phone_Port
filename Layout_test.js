@@ -320,7 +320,10 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     await openRow('Fav New Album');
     let b = await btn();
     ok(b && b.text === 'Mark as new', `opening a New release marks it seen, so the button should offer Mark as new (${JSON.stringify(b)})`);
-    ok(b && b.h >= 44 && Math.abs(b.w - (await apple()).w) <= 2, `the two sheet buttons differ in size (${b && b.w.toFixed(0)} vs ${(await apple()).w.toFixed(0)})`);
+    const shareW = await page.evaluate(() => { const e = document.querySelector('#sheetShare'), n = document.querySelector('#sheetNewBtn'); if (!e) return null; const r = e.getBoundingClientRect(), q = n.getBoundingClientRect(); return { w: r.width, y: r.y, ny: q.y }; });
+    const am = await apple();
+    ok(b && b.h >= 44 && shareW && Math.abs(b.w - shareW.w) <= 2 && Math.abs(shareW.y - shareW.ny) <= 1, `Mark as new and Share should be equal buttons on one row (${b && b.w.toFixed(0)} vs ${shareW && shareW.w.toFixed(0)})`);
+    ok(am.y > shareW.y + 20 && am.w >= b.w + shareW.w, `Open in Apple Music should have its own full-width row (${am.w.toFixed(0)}px wide)`);
     ok(await newCount() === '2' && !(await rowNew('Fav New Album')), 'opening the sheet should have marked the release seen');
     await page.click('#sheetNewBtn'); await page.waitForTimeout(250);
     b = await btn();
@@ -587,9 +590,8 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     const { context, page } = await openLayout(browser, 'default', 390);
     const open = async title => { await page.evaluate(t => [...document.querySelectorAll('#feed .swipe')].find(w => w.textContent.includes(t)).querySelector('.row-link').click(), title); await page.waitForTimeout(350); };
     const close = async () => { await page.click('#sheetClose'); await page.waitForTimeout(250); };
-    const state = () => page.evaluate(() => ({ hidden: document.querySelector('#sheetShare').hidden, text: document.querySelector('#sheetShareText').textContent,
-      label: document.querySelector('#sheetShare').getAttribute('aria-label'), box: (r => ({ w: r.width, h: r.height, left: r.left, right: r.right }))(document.querySelector('#sheetShare').getBoundingClientRect()),
-      close: (r => ({ left: r.left }))(document.querySelector('#sheetClose').getBoundingClientRect()) }));
+    const state = () => page.evaluate(() => { const e = document.querySelector('#sheetShare'); if (!e) return { hidden: true };
+      return { hidden: false, text: document.querySelector('#sheetShareText').textContent, label: e.getAttribute('aria-label'), box: (r => ({ w: r.width, h: r.height }))(e.getBoundingClientRect()) }; });
     const stub = (shareImpl) => page.evaluate(impl => { window.__shared = []; window.__copied = [];
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__copied.push(t); } }, configurable: true });
       Object.defineProperty(navigator, 'canShare', { value: impl === 'none' ? undefined : () => true, configurable: true });
@@ -602,7 +604,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     await stub('ok'); await open('Fav New Album');
     let s = await state();
     ok(!s.hidden && s.text === 'Share' && /Fav New Album/.test(s.label), `the Share button should show with a Web Share browser: ${JSON.stringify(s)}`);
-    ok(s.box.h >= 40 && s.box.w >= 60 && s.box.right < s.close.left, `the Share button is cramped or overlaps Close: ${JSON.stringify([s.box, s.close])}`);
+    ok(s.box.h >= 44 && s.box.w >= 100, `the Share button is cramped: ${JSON.stringify(s.box)}`);
     await page.click('#sheetShare'); await page.waitForTimeout(150);
     let g = await got();
     ok(JSON.stringify(g.shared) === JSON.stringify([{ title: 'Fav New Album', text: 'Fav New Album by Alpha', url: 'https://c/11' }]) && !g.copied.length, `navigator.share got ${JSON.stringify(g)}`);

@@ -849,8 +849,7 @@ html.sheet-open{overflow:hidden}
 .sheet-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem 1rem calc(1.2rem + env(safe-area-inset-bottom,0px))}
 .sheet-grab{width:42px;height:5px;border-radius:99px;background:var(--line-strong);opacity:.7}
 .sheet-x{position:absolute;right:-.4rem;top:0;min-height:40px;min-width:40px;padding:.2rem .6rem;font-size:1rem}
-.sheet-share{position:absolute;left:-.4rem;top:0;min-height:40px;display:inline-flex;align-items:center;gap:.4rem;padding:.2rem .6rem;font-size:.9rem}
-.sheet-share[hidden]{display:none}
+.sheet-share{gap:.45rem}
 .sheet-share svg{width:18px;height:18px;flex:none}
 .sheet-head{display:grid;grid-template-columns:96px minmax(0,1fr);gap:.9rem;align-items:center;margin:0 0 .8rem}
 .sheet .art{width:96px;height:96px;border-radius:12px;box-shadow:0 2px 9px rgba(0,0,0,.16)}
@@ -873,8 +872,9 @@ html.sheet-open{overflow:hidden}
 .track-disc{padding:.8rem 0 .25rem;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sheet-state{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.6rem 0;color:var(--muted);font-size:.9rem}
 .sheet-copy{margin:.8rem 0 0;color:var(--muted);font-size:.72rem;line-height:1.4}
-.sheet-actions{display:flex;gap:.6rem;margin-top:1.1rem}
-.sheet-actions .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none}
+.sheet-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.1rem}
+.sheet-actions .btn.sheet-open-am{flex-basis:100%}
+.sheet-actions .btn{flex:1 1 40%;display:inline-flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none}
 :root[data-style="glass"] .sheet{background:color-mix(in srgb,var(--card) 94%,transparent);border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 @media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .sheet{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-style="glass"] .sheet{background:var(--card)!important}}
@@ -1200,7 +1200,7 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 <div class="sheet-back" id="sheetBack" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-top" id="sheetTop">
-      <div class="sheet-handle"><button class="btn quiet sheet-share" id="sheetShare" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/></svg><span id="sheetShareText" aria-live="polite">Share</span></button><span class="sheet-grab" aria-hidden="true"></span><button class="btn quiet sheet-x" id="sheetClose" type="button" aria-label="Close">✕</button></div>
+      <div class="sheet-handle"><span class="sheet-grab" aria-hidden="true"></span><button class="btn quiet sheet-x" id="sheetClose" type="button" aria-label="Close">✕</button></div>
       <div id="sheetHeadBox"></div>
     </div>
     <div class="sheet-scroll" id="sheetScroll"><div id="sheetBody"></div></div>
@@ -2844,12 +2844,7 @@ function openSheet(r) {
   const tracks = el('section'), holder = el('div', 'sheet-state', 'Loading tracks\u2026');
   tracks.append(el('h3', null, 'Tracks'), holder);
   $('#sheetHeadBox').replaceChildren(sheetHead(r)); body.replaceChildren(sheetStats(r), credits, tracks);
-  const share = $('#sheetShare');   // a link to share only where there is one
-  if (share) {
-    share.hidden = !(r.url && r.url.startsWith('https://')); share.onclick = () => shareRelease(r);
-    clearTimeout(shareNoteTimer); $('#sheetShareText').textContent = shareLabel();
-    share.setAttribute('aria-label', shareLabel() + ': ' + splitTitle(r).title);
-  }
+  clearTimeout(shareNoteTimer);
   // Actions: a New / seen switch (the swipe alternative, for releases that are out) and the Apple Music link.
   const act = el('div', 'sheet-actions'), ids = r.group_ids || [r.collection_id], autoSeen = !!r.is_new;   // opening a New release marks it seen (below)
   if (isOut(r)) {
@@ -2863,8 +2858,14 @@ function openSheet(r) {
     };
     act.append(flag);
   }
-  if (r.url && r.url.startsWith('https://')) {
-    const a = el('a', 'btn primary', 'Open in Apple Music');
+  if (r.url && r.url.startsWith('https://')) {   // Share sits beside Mark as new; Open in Apple Music has the row below to itself
+    const share = el('button', 'btn sheet-share'); share.type = 'button'; share.id = 'sheetShare';
+    share.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/></svg><span id="sheetShareText" aria-live="polite"></span>';
+    share.querySelector('#sheetShareText').textContent = shareLabel();
+    share.setAttribute('aria-label', shareLabel() + ': ' + splitTitle(r).title);
+    share.onclick = () => shareRelease(r);
+    act.append(share);
+    const a = el('a', 'btn primary sheet-open-am', 'Open in Apple Music');
     a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
     act.append(a);
   }
