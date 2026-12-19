@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='holiday'&&(new Date().getMonth()===11||localStorage.getItem('artistTracker.holidayPreview')==='1')){document.documentElement.dataset.theme='light';document.documentElement.dataset.holiday='christmas'}if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');document.documentElement.dataset.tabbar=(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='holiday'&&(new Date().getMonth()===11||localStorage.getItem('artistTracker.holidayPreview')==='1')){document.documentElement.dataset.theme='light';document.documentElement.dataset.holiday='christmas'}if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');var dk=matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;if(dk)document.documentElement.dataset.desktop='1';document.documentElement.dataset.tabbar=dk?'attached':(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -942,6 +942,40 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 :root[data-holiday] .progress-bar span,:root[data-holiday] .progress-pill{background:repeating-linear-gradient(135deg,#C0262D 0 8px,#1F7A45 8px 16px);color:#fff}
 :root[data-holiday] .progress-pill{text-shadow:0 0 3px rgba(0,0,0,.6)}
 @media (prefers-reduced-transparency:reduce){:root[data-holiday] body::before{display:none}:root[data-holiday] body::after{background:var(--bg)!important}}
+/* ---- Desktop mode (wide screen + mouse; set by <html data-desktop>). A left sidebar replaces the two bottom bars, lists use several columns,
+   Menu has two columns, and the release details open in a drawer on the right. Phones and tablets never match, so none of this touches them. ---- */
+@keyframes drawerIn{from{transform:translateX(100%)}}
+:root[data-desktop]{--side-w:232px}
+:root[data-desktop] .dock{top:0;bottom:0;left:0;right:auto;width:var(--side-w);padding:1.4rem .75rem 1rem;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);justify-content:flex-start;pointer-events:auto}
+:root[data-desktop][data-style="glass"] .dock{background:color-mix(in srgb,var(--card) var(--a-bar),transparent);border-right-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+:root[data-desktop] .tabs{order:1;flex-direction:column;gap:.2rem;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-desktop] .tab,:root[data-desktop] .subtab{flex:none;flex-direction:row;justify-content:flex-start;align-items:center;gap:.75rem;min-height:42px;padding:.5rem .85rem;border:0;border-radius:10px;font-size:.92rem;text-align:left;transition:background .15s,color .15s}
+:root[data-desktop] .tab:hover,:root[data-desktop] .subtab:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+:root[data-desktop] .tab.active,:root[data-desktop] .subtab.active{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+:root[data-desktop][data-style="glass"] .tab.active,:root[data-desktop][data-style="glass"] .subtab.active{color:color-mix(in srgb,var(--accent) 78%,var(--ink))}
+:root[data-desktop] .tab.active svg{transform:none}
+:root[data-desktop] .tab .tl{max-height:none;opacity:1;margin:0}
+:root[data-desktop] .tbadge,:root[data-desktop] .subtab .cnt{position:static;margin:0 0 0 auto}
+:root[data-desktop] .subtabs{order:2;flex-direction:column;gap:.2rem;margin:1.1rem 0 0!important;padding:.9rem 0 0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-desktop] .subtabs::before{content:"Sections";padding:0 .85rem .3rem;font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+:root[data-desktop] .tab-pill{display:none!important}
+:root[data-desktop] #tabBarRow,:root[data-desktop] #tabShrinkRow{display:none}
+/* Content: to the right of the sidebar, wider than the phone layout */
+:root[data-desktop] .wrap,:root[data-desktop] body.music-view .wrap{margin:0;max-width:calc(var(--side-w) + 1560px);padding:calc(1.6rem + env(safe-area-inset-top,0px)) 2rem 3rem calc(var(--side-w) + 2rem)}
+:root[data-desktop] .head-actions .btn{flex:0 0 auto;min-width:9.5rem}
+:root[data-desktop] #filterPanel,:root[data-desktop] .vpanel{max-width:760px}
+:root[data-desktop]:not([data-layout="grid"]) :is(#feed,#upcomingFeed,#otdFeed){grid-template-columns:repeat(auto-fill,minmax(380px,1fr));column-gap:1.1rem}
+:root[data-desktop] :is(#feed,#upcomingFeed,#otdFeed) .row:hover{border-color:var(--line-strong)}
+:root[data-desktop][data-artist-layout="grid"] #following{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+:root[data-desktop] .menu-grid{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4rem 1.6rem}
+:root[data-desktop] .toast,:root[data-desktop] body.music-view .toast{left:calc(var(--side-w) + 1.5rem);right:auto;bottom:1.5rem;width:min(460px,calc(100vw - var(--side-w) - 3rem))}
+:root[data-desktop] .jump,:root[data-desktop] body:has(#toast:not([hidden])) .jump{bottom:1.5rem;right:1.75rem}
+/* Release details: a drawer on the right */
+:root[data-desktop] .sheet-back{align-items:stretch;justify-content:flex-end}
+:root[data-desktop] .sheet{width:min(100%,480px);max-height:none;height:100%;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:-10px 0 40px rgba(0,0,0,.22);animation:drawerIn .3s cubic-bezier(.2,.8,.2,1) backwards}
+:root[data-desktop] .sheet-top{cursor:default;touch-action:auto}
+:root[data-desktop] .sheet-grab{display:none}
+:root[data-desktop] .sheet-handle{justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -1212,6 +1246,10 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 <script src="store.js"></script>
 <script>
 const $ = s => document.querySelector(s);
+// Desktop mode: a wide screen used with a mouse (not a phone or a tablet). The page then gets a left sidebar, wider lists and a side drawer for release details.
+// CSS reads <html data-desktop>; the head script sets it before first paint, and applyDesktop() keeps it right when the window is resized.
+const desktopMQ = typeof matchMedia === 'function' ? matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)') : null;
+const isDesktop = () => !!(desktopMQ && desktopMQ.matches);
 const scroller = $('#scroller');   // the element that scrolls (see the CSS note at .scroller)
 const getY = () => (scroller && scroller.scrollTop) || 0;
 const setY = y => { if (scroller) scroller.scrollTop = y; };
@@ -2407,7 +2445,7 @@ scroller.addEventListener('scroll', () => {
   const spots = () => [...bar.querySelectorAll('.tab')].map(t => ({ t, x: t.offsetLeft + 6 }));
   bar.addEventListener('pointerdown', e => {
     const root = document.documentElement;
-    if ((root.dataset.style !== 'glass' && root.dataset.tabbar !== 'floating') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (isDesktop() || (root.dataset.style !== 'glass' && root.dataset.tabbar !== 'floating') || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const active = bar.querySelector('.tab.active');
     if (!active || !active.contains(e.target)) return;   // a drag starts on the selected tab
     d = { id: e.pointerId, x0: e.clientX, base: active.offsetLeft + 6, x: active.offsetLeft + 6, locked: false, active };
@@ -2461,7 +2499,7 @@ scroller.addEventListener('scroll', () => {
   const spots = () => [...bar.querySelectorAll('.subtab')].map(t => ({ t, x: t.offsetLeft + 6 }));
   bar.addEventListener('pointerdown', e => {
     const root = document.documentElement;
-    if ((root.dataset.style !== 'glass' && root.dataset.tabbar !== 'floating') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (isDesktop() || (root.dataset.style !== 'glass' && root.dataset.tabbar !== 'floating') || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const active = bar.querySelector('.subtab.active');
     if (!active || !active.contains(e.target)) return;   // a drag starts on the selected item
     d = { id: e.pointerId, x0: e.clientX, base: active.offsetLeft + 6, x: active.offsetLeft + 6, locked: false, active };
@@ -2888,7 +2926,7 @@ function closeSheet() {
   const finish = () => { clearTimeout(sheetCloseTimer); sheetCloseTimer = 0; back.hidden = true; document.documentElement?.classList.remove('sheet-open'); resetSheetStyles(); };
   if (reduceMotion()) finish();
   else {
-    sheet.style.transition = 'transform .28s cubic-bezier(.4,0,1,1)'; sheet.style.transform = 'translateY(100%)';
+    sheet.style.transition = 'transform .28s cubic-bezier(.4,0,1,1)'; sheet.style.transform = isDesktop() ? 'translateX(100%)' : 'translateY(100%)';   // desktop: the drawer leaves to the right
     back.style.transition = 'opacity .28s ease'; back.style.opacity = '0';
     sheetCloseTimer = setTimeout(finish, 300);
   }
@@ -2928,6 +2966,7 @@ document.addEventListener('keydown', e => {
 
   // ---- the heading (handle, cover, title, tags): pointer drag
   top.addEventListener('pointerdown', e => {
+    if (isDesktop()) return;   // the drawer is closed with the X, Esc or a click outside, not by dragging
     if (e.target.closest && e.target.closest('button')) return;
     d = { kind: 'ptr', id: e.pointerId, y0: e.clientY, dy: 0, active: true, vy: 0, lastY: e.clientY, lastT: e.timeStamp };
     try { top.setPointerCapture(e.pointerId); } catch {}
@@ -3551,6 +3590,7 @@ applyDensity(savedDensity());
 function effectiveTabBar() {
   let v = null; try { v = localStorage.getItem('artistTracker.tabBar'); } catch {}
   const root = document.documentElement;
+  if (isDesktop()) return 'attached';   // the sidebar replaces both bottom bars
   return v === 'floating' || v === 'attached' ? v : (root && root.dataset.style === 'glass' ? 'floating' : 'attached');
 }
 function applyTabBar() {
@@ -3558,6 +3598,7 @@ function applyTabBar() {
   if (root) root.dataset.tabbar = mode;
   document.querySelectorAll('[data-tabbar-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tabbarOpt === mode)));
   const row = document.querySelector('#tabShrinkRow'); if (row) row.hidden = mode !== 'floating';   // only a floating bar shrinks
+  const barRow = document.querySelector('#tabBarRow'); if (barRow) barRow.hidden = isDesktop();   // no bottom bar to style on desktop
   document.querySelectorAll('[data-tabshrink-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tabshrinkOpt === (tabShrinkOn ? 'on' : 'off'))));
   placeTabPill(); syncTabBar(true);
 }
@@ -3676,6 +3717,13 @@ document.querySelectorAll('[data-tabbar-opt]').forEach(b => b.addEventListener('
   applyTabBar();
 }));
 applyTabBar();
+function applyDesktop() {
+  const root = document.documentElement; if (!root) return;
+  if (isDesktop()) root.dataset.desktop = '1'; else delete root.dataset.desktop;
+  applyTabBar(); refreshScrollUI(true); updateJump();
+}
+if (desktopMQ) { if (desktopMQ.addEventListener) desktopMQ.addEventListener('change', applyDesktop); else if (desktopMQ.addListener) desktopMQ.addListener(applyDesktop); }
+applyDesktop();
 // A Home Screen copy added before the translucent status bar setting existed (or a device that ignores it) keeps an opaque strip that
 // iOS paints above the page, in the page's plain background color. The page cannot draw there, so in that case Glass's glow fades out
 // toward the top edge and the strip and the page meet without a visible seam. (Standalone with a safe-area inset of 0 = opaque strip.)

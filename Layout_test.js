@@ -745,6 +745,67 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Desktop mode: a wide screen with a mouse gets a left sidebar instead of the bottom bars, several columns of releases, and a drawer for the release details.
+  // (Run just this section with:  ONLY=desktop node Layout_test.js)
+  if (want('desktop')) {
+    for (const [style, width, minCols] of [['standard', 1280, 2], ['glass', 1280, 2], ['standard', 1600, 3]]) {
+      const ok = makeCheck(`desktop ${style}@${width}`);
+      const { context, page } = await openLayout(browser, 'default', width, { style, height: 800 });
+      const box = sel => page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom }; }, sel);
+      ok(await page.evaluate(() => document.documentElement.dataset.desktop === '1' && document.documentElement.dataset.tabbar === 'attached'), 'desktop mode is not on');
+      const dock = await box('#dock'), m = await box('#musicTab'), a = await box('#artistsTab'), mn = await box('#menuTab'), wrap = await box('.wrap');
+      ok(dock.x === 0 && dock.w >= 200 && dock.w <= 260 && Math.abs(dock.h - 800) <= 1, `the sidebar is ${Math.round(dock.w)}x${Math.round(dock.h)} at x ${dock.x}`);
+      ok(Math.abs(m.x - a.x) <= 1 && Math.abs(a.x - mn.x) <= 1 && m.y < a.y && a.y < mn.y, 'the main tabs are not stacked in a column');
+      ok(m.r <= dock.r + 0.5 && m.h >= 40, `a sidebar tab is ${Math.round(m.w)}x${Math.round(m.h)}`);
+      ok(await page.evaluate(() => [...document.querySelectorAll('.tab .tl')].every(e => getComputedStyle(e).opacity === '1' && e.getBoundingClientRect().height > 8)), 'a sidebar tab has no visible label');
+      const first = await page.evaluate(() => document.querySelector('#feed .row').getBoundingClientRect().x);
+      ok(first >= dock.r, `content starts at ${Math.round(first)}px, under the sidebar (${Math.round(dock.r)}px)`);
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'the page scrolls sideways');
+      const cols = await page.evaluate(() => new Set([...document.querySelectorAll('#feed .row')].map(r => Math.round(r.getBoundingClientRect().x))).size);
+      ok(cols >= minCols, `the feed has ${cols} columns, expected at least ${minCols}`);
+      ok(await page.evaluate(() => ['#tabPill', '#subPill'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')), 'a sliding pill is showing in the sidebar');
+      ok(await page.evaluate(() => { const t = document.querySelector('.tabs').getBoundingClientRect(); return t.bottom < innerHeight - 150; }), 'the tab bar is still at the bottom of the screen');
+      const sub = await box('#subTabs'), rel = await box('#releasesSub'), up = await box('#upcomingSub');
+      ok(sub && sub.x < dock.w / 2 && rel.y < up.y && Math.abs(rel.x - up.x) <= 1 && sub.y > mn.b, 'the Releases / Upcoming list is not a column under the main tabs');
+      ok(await page.evaluate(() => getComputedStyle(document.querySelector('#musicTab')).backgroundColor !== 'rgba(0, 0, 0, 0)'), 'the active tab has no highlight');
+      // navigation by click
+      await page.click('#upcomingSub'); await page.waitForTimeout(250);
+      ok(await page.evaluate(() => activeView) === 'upcoming', 'Upcoming did not open from the sidebar');
+      await page.click('#artistsTab'); await page.waitForTimeout(250);
+      ok(await page.evaluate(() => activeView) === 'artists' && await page.evaluate(() => getComputedStyle(document.querySelector('#subTabs')).display === 'none'), 'Artists did not open, or the sections list stayed');
+      await page.click('#menuTab'); await page.waitForTimeout(250);
+      const cards = await page.evaluate(() => new Set([...document.querySelectorAll('#menuPanel .menu-section')].map(e => Math.round(e.getBoundingClientRect().x))).size);
+      ok(cards === 2, `Menu should have two columns (${cards})`);
+      ok(await page.evaluate(() => document.querySelector('#tabBarRow').getBoundingClientRect().height === 0), 'the Tab bar setting is shown, but there is no bottom bar to set');
+      await page.click('#musicTab'); await page.waitForTimeout(250);
+      ok(await page.evaluate(() => activeView) === 'upcoming' || await page.evaluate(() => activeView) === 'tracker', 'Music did not come back');
+      await page.click('#releasesSub'); await page.waitForTimeout(250);
+      // the drawer
+      await page.evaluate(() => document.querySelector('#feed .row-link').click()); await page.waitForTimeout(500);
+      const sh = await box('#sheet');
+      ok(Math.abs(sh.r - width) <= 1 && sh.w <= 481 && sh.w >= 400 && Math.abs(sh.h - 800) <= 1, `the release sheet is ${Math.round(sh.w)}x${Math.round(sh.h)} ending at ${Math.round(sh.r)}, not a right-hand drawer`);
+      ok(await page.evaluate(() => getComputedStyle(document.querySelector('.sheet-grab')).display === 'none'), 'the drag handle shows on desktop');
+      await page.mouse.click(dock.r + 100, 400); await page.waitForTimeout(600);
+      ok(await page.evaluate(() => document.querySelector('#sheetBack').hidden), 'clicking outside the drawer did not close it');
+      await page.evaluate(() => document.querySelector('#feed .row-link').click()); await page.waitForTimeout(500);
+      await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+      ok(await page.evaluate(() => document.querySelector('#sheetBack').hidden), 'Escape did not close the drawer');
+      await context.close();
+      process.stdout.write('.');
+    }
+    { const ok = makeCheck('desktop off below 1024');
+      const { context, page } = await openLayout(browser, 'default', 1000);
+      ok(await page.evaluate(() => !document.documentElement.dataset.desktop), 'desktop mode turned on at 1000px');
+      ok(await page.evaluate(() => document.querySelector('.tabs').getBoundingClientRect().bottom > innerHeight - 40), 'the bottom bar is gone at 1000px');
+      await context.close(); process.stdout.write('.'); }
+  }
+  if (process.env.ONLY === 'desktop') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   for (const style of process.env.ONLY ? [] : STYLES) for (const layout of LAYOUTS) for (const width of WIDTHS) {
     const label = `${style} ${layout}@${width}px`;
     const { context, page } = await openLayout(browser, layout, width, { style });
