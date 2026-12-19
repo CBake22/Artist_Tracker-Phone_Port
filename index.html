@@ -2901,19 +2901,64 @@ document.addEventListener('keydown', e => {
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
-(function dragSheet() {   // drag the fixed heading (handle, cover, title, tags) down to dismiss the sheet
-  const top = $('#sheetTop'), sheet = $('#sheet'); let d = null;
-  top.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) return; d = { id: e.pointerId, y0: e.clientY, dy: 0 }; try { top.setPointerCapture(e.pointerId); } catch {} sheet.style.transition = 'none'; });
-  top.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; d.dy = Math.max(0, e.clientY - d.y0); sheet.style.transform = `translateY(${d.dy}px)`; $('#sheetBack').style.opacity = String(1 - Math.min(1, d.dy / (sheet.offsetHeight || 1)) * .7); });
-  const end = e => {
-    if (!d || e.pointerId !== d.id) return;
-    const close = e.type === 'pointerup' && d.dy > 90; d = null;
-    if (close) { closeSheet(); return; }   // keeps sliding down from where the finger let go
-    const back = $('#sheetBack');
-    sheet.style.transition = 'transform .2s ease'; sheet.style.transform = ''; back.style.transition = 'opacity .2s ease'; back.style.opacity = '';
+(function dragSheet() {   // drag the heading, or pull down on the track list while it is scrolled to the top, to dismiss the sheet
+  const top = $('#sheetTop'), sheet = $('#sheet'), scrollEl = $('#sheetScroll'), back = $('#sheetBack');
+  const CLOSE_PX = 90, FLICK_PX_PER_MS = 0.6;
+  let d = null;
+  const follow = dy => {
+    d.dy = Math.max(0, dy);
+    sheet.style.transform = `translateY(${d.dy}px)`;
+    back.style.opacity = String(1 - Math.min(1, d.dy / (sheet.offsetHeight || 1)) * .7);
+  };
+  const finish = (cancelled) => {
+    const s = d; d = null;
+    if (!s || !s.active) return;
+    const fast = s.dy > 30 && (s.vy || 0) > FLICK_PX_PER_MS;
+    if (!cancelled && (s.dy > CLOSE_PX || fast)) { closeSheet(); return; }   // keeps sliding down from where the finger let go
+    sheet.style.transition = 'transform .2s ease'; sheet.style.transform = '';
+    back.style.transition = 'opacity .2s ease'; back.style.opacity = '';
     setTimeout(() => { if (sheetRelease) { sheet.style.transition = ''; back.style.transition = ''; } }, 220);
   };
-  top.addEventListener('pointerup', end); top.addEventListener('pointercancel', end);
+
+  // ---- the heading (handle, cover, title, tags): pointer drag
+  top.addEventListener('pointerdown', e => {
+    if (e.target.closest && e.target.closest('button')) return;
+    d = { kind: 'ptr', id: e.pointerId, y0: e.clientY, dy: 0, active: true, vy: 0, lastY: e.clientY, lastT: e.timeStamp };
+    try { top.setPointerCapture(e.pointerId); } catch {}
+    sheet.style.transition = 'none';
+  });
+  top.addEventListener('pointermove', e => {
+    if (!d || d.kind !== 'ptr' || e.pointerId !== d.id) return;
+    const dt = e.timeStamp - d.lastT; if (dt > 0) d.vy = (e.clientY - d.lastY) / dt; d.lastY = e.clientY; d.lastT = e.timeStamp;
+    follow(e.clientY - d.y0);
+  });
+  const endPtr = e => { if (!d || d.kind !== 'ptr' || e.pointerId !== d.id) return; finish(e.type !== 'pointerup'); };
+  top.addEventListener('pointerup', endPtr); top.addEventListener('pointercancel', endPtr);
+
+  // ---- the track list: a downward pull that starts (or arrives) at scrollTop 0 takes over from scrolling.
+  // Touch events, not pointer events: once the browser starts scrolling it cancels the pointer stream.
+  scrollEl.addEventListener('touchstart', e => {
+    if (!sheetRelease || e.touches.length !== 1) { d = null; return; }
+    const t = e.touches[0];
+    d = { kind: 'touch', x0: t.clientX, y0: t.clientY, dy: 0, active: false, vy: 0, lastY: t.clientY, lastT: e.timeStamp, sideways: false };
+  }, { passive: true });
+  scrollEl.addEventListener('touchmove', e => {
+    if (!d || d.kind !== 'touch' || !sheetRelease) return;
+    const t = e.touches[0], dy = t.clientY - d.y0, dx = t.clientX - d.x0;
+    if (!d.active) {
+      if (d.sideways) return;
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) { d.sideways = true; return; }
+      if (dy > 0 && scrollEl.scrollTop <= 0) {   // pulling down while at the top: start dragging the sheet from this point
+        d.active = true; d.y0 = t.clientY; d.lastY = t.clientY; d.lastT = e.timeStamp; d.vy = 0;
+        sheet.style.transition = 'none';
+      } else { d.y0 = t.clientY; return; }       // still scrolling the list: measure the pull from where it was last scrolling
+    }
+    const dt = e.timeStamp - d.lastT; if (dt > 0) d.vy = (t.clientY - d.lastY) / dt; d.lastY = t.clientY; d.lastT = e.timeStamp;
+    if (e.cancelable) e.preventDefault();   // no native scroll or rubber band while the sheet is being dragged
+    follow(t.clientY - d.y0);
+  }, { passive: false });
+  const endTouch = e => { if (!d || d.kind !== 'touch') return; finish(e.type === 'touchcancel'); };
+  scrollEl.addEventListener('touchend', endTouch); scrollEl.addEventListener('touchcancel', endTouch);
 })();
 $('#musicTab').addEventListener('click', () => MUSIC_VIEWS.has(activeView) ? scrollToTop() : goTab(lastMusic));   // already on Music: top; otherwise back to whichever of Releases / Upcoming you were on
 $('#releasesSub').addEventListener('click', () => activeView === 'tracker' ? scrollToTop() : goTab('tracker'));
