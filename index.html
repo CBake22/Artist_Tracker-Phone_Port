@@ -448,6 +448,11 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-artist-layout="grid"] #following .artist-label{align-items:center}
 :root[data-artist-layout="grid"] #following .artist-name{font-size:.86rem;line-height:1.25;text-align:center}
 :root[data-artist-layout="grid"] #following small{font-size:.72rem}
+.fav-mark{display:none}
+/* Grid tiles hide the star button, so a favorite is marked on the tile itself: a gold star badge in the corner and a gold edge. (The list layout shows the star button.) */
+:root[data-artist-layout="grid"] #following li.is-fav{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+:root[data-artist-layout="grid"] #following .fav-mark{display:flex;position:absolute;top:.4rem;right:.4rem;z-index:1;align-items:center;justify-content:center;width:1.6rem;height:1.6rem;border-radius:50%;
+  background:var(--card);border:1px solid var(--gold);color:var(--gold);font-size:.95rem;line-height:1;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 /* Whole artist entry opens the profile (both layouts). The name button's invisible ::after covers the entry;
    the favorite and Remove buttons sit above it, so they keep working. */
 #following li:not(.artist-group):not(.empty){position:relative;cursor:pointer}
@@ -2096,7 +2101,8 @@ function renderFollowingNow() {
   };
   for (const a of page) {
     const fav = isFav(a);
-    const li = el('li');
+    const li = el('li', fav ? 'is-fav' : null);
+    if (fav) { const m = el('span', 'fav-mark', '\u2605'); m.title = 'Favorite artist'; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Favorite artist'); li.append(m); }
     const identity = artistIdentity(a.name, artistArtwork(a.artist_id), a.artist_id, nameUses.get(Classify.norm(a.name)) > 1 ? (genreOf(a) || 'Same name as another artist') : '');
     // Keep check metadata out of the compact followed-artist list; it appears on the artist profile.
     li.append(identity);
