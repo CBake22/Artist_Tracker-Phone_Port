@@ -745,6 +745,52 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Card outlines (Menu > Card outlines): off by default; on = gold outline for favorite artists' releases, accent outline for New ones; the cards do not change size
+  // (Run just this section with:  ONLY=outlines node Layout_test.js)
+  if (want('outlines')) {
+    for (const style of STYLES) {
+      const ok = makeCheck('card outlines ' + style);
+      const { context, page } = await openLayout(browser, 'default', 390, { style });
+      const info = () => page.evaluate(() => {
+        const out = {}, gold = getComputedStyle(document.querySelector('.flag-star')).backgroundColor, accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+        const probe = document.createElement('i'); probe.style.color = accent; document.body.append(probe); const acc = getComputedStyle(probe).color; probe.remove();
+        for (const w of document.querySelectorAll('#feed .swipe')) { const r = w.querySelector('.row'), a = getComputedStyle(r, '::after'), b = getComputedStyle(r, '::before');
+          out[w.querySelector('.title-text').textContent] = { ring: a.content !== 'none' && a.content !== 'normal', color: a.borderTopColor, inner: b.content !== 'none' && b.content !== 'normal' ? b.borderTopColor : '', h: Math.round(r.getBoundingClientRect().height) }; }
+        return { out, gold, acc };
+      });
+      await page.waitForTimeout(800);   // let the page settle (fonts, first layout) before measuring
+      let v = await info();
+      ok(Object.values(v.out).every(x => !x.ring), 'the outlines are showing although the setting is off');
+      const heights = JSON.stringify(Object.values(v.out).map(x => x.h));
+      await page.evaluate("goTab('menu')"); await page.waitForTimeout(250);
+      ok(await page.evaluate(() => document.querySelector('[data-outline-opt=off]').getAttribute('aria-pressed')) === 'true', 'Off should be selected to begin with');
+      await page.click('[data-outline-opt=on]');
+      await page.evaluate("goTab('tracker')"); await page.waitForTimeout(250);
+      v = await info();
+      const all = v.out, o = new Proxy({}, { get: (_, k) => Object.entries(all).find(([t]) => t.startsWith(k))[1] }), same = (a, b) => a.replace(/\s/g, '') === b.replace(/\s/g, '');
+      ok(o['Fav New Album'].ring && same(o['Fav New Album'].color, v.gold) && o['Fav New Album'].inner && same(o['Fav New Album'].inner, v.acc), `a favorite New release should be gold with an accent line inside: ${JSON.stringify(o['Fav New Album'])} (gold ${v.gold}, accent ${v.acc})`);
+      ok(o['Fav Seen Single'].ring && same(o['Fav Seen Single'].color, v.gold) && !o['Fav Seen Single'].inner, `a favorite release should be gold: ${JSON.stringify(o['Fav Seen Single'])}`);
+      ok(o['Plain New EP'].ring && same(o['Plain New EP'].color, v.acc), `a New release should have the accent outline: ${JSON.stringify(o['Plain New EP'])} (accent ${v.acc})`);
+      ok(!o['Plain Seen Live'].ring, 'a plain seen release should have no outline');
+      ok(JSON.stringify(Object.values(all).map(x => x.h)) === heights, `the outlines changed the size of the cards (${heights} -> ${JSON.stringify(Object.values(all).map(x => x.h))})`);
+      await page.evaluate("goTab('upcoming')"); await page.waitForTimeout(250);
+      ok(await page.evaluate(() => { const a = getComputedStyle(document.querySelector('#upcomingFeed .row'), '::after'); return a.content !== 'none' && a.content !== 'normal'; }), 'a favorite upcoming release has no outline');
+      await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+      ok(await page.evaluate(() => document.documentElement.dataset.outlines) === 'on', 'the setting was not remembered after a reload');
+      await page.evaluate("goTab('menu')"); await page.click('[data-outline-opt=off]');
+      await page.evaluate("goTab('tracker')"); await page.waitForTimeout(250);
+      ok(Object.values((await info()).out).every(x => !x.ring) && await page.evaluate(() => !document.documentElement.dataset.outlines && localStorage.getItem('artistTracker.outlines') === null), 'turning the outlines off left something behind');
+      await context.close();
+      process.stdout.write('.');
+    }
+  }
+  if (process.env.ONLY === 'outlines') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   // ---- Desktop mode: a wide screen with a mouse gets a left sidebar instead of the bottom bars, several columns of releases, and a drawer for the release details.
   // (Run just this section with:  ONLY=desktop node Layout_test.js)
   if (want('desktop')) {

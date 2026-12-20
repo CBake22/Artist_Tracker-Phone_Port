@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='holiday'&&(new Date().getMonth()===11||localStorage.getItem('artistTracker.holidayPreview')==='1')){document.documentElement.dataset.theme='light';document.documentElement.dataset.holiday='christmas'}if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');var dk=matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;if(dk)document.documentElement.dataset.desktop='1';document.documentElement.dataset.tabbar=dk?'attached':(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='holiday'&&(new Date().getMonth()===11||localStorage.getItem('artistTracker.holidayPreview')==='1')){document.documentElement.dataset.theme='light';document.documentElement.dataset.holiday='christmas'}if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');var dk=matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;if(dk)document.documentElement.dataset.desktop='1';document.documentElement.dataset.tabbar=dk?'attached':(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';if(localStorage.getItem('artistTracker.outlines')==='on')document.documentElement.dataset.outlines='on';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -942,6 +942,10 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 :root[data-holiday] .progress-bar span,:root[data-holiday] .progress-pill{background:repeating-linear-gradient(135deg,#C0262D 0 8px,#1F7A45 8px 16px);color:#fff}
 :root[data-holiday] .progress-pill{text-shadow:0 0 3px rgba(0,0,0,.6)}
 @media (prefers-reduced-transparency:reduce){:root[data-holiday] body::before{display:none}:root[data-holiday] body::after{background:var(--bg)!important}}
+/* ---- Card outlines (Menu > Appearance > Card outlines): drawn by a pseudo-element over the card's own border, so nothing moves. Gold = favorite artist, accent = New. ---- */
+:root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row:is(.row-fav,.row-new)::after{content:"";position:absolute;inset:-1px;border:2px solid var(--accent);border-radius:inherit;pointer-events:none}
+:root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row.row-fav::after{border-color:var(--gold)}
+:root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row.row-fav.row-new::before{content:"";position:absolute;inset:1px;border:1px solid var(--accent);border-radius:inherit;pointer-events:none}
 /* ---- Desktop mode (wide screen + mouse; set by <html data-desktop>). A left sidebar replaces the two bottom bars, lists use several columns,
    Menu has two columns, and the release details open in a drawer on the right. Phones and tablets never match, so none of this touches them. ---- */
 @keyframes drawerIn{from{transform:translateX(100%)}}
@@ -1122,6 +1126,10 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
           <details class="menu-row" data-menu="density">
             <summary><h3>Card density</h3></summary><p class="panel-sub">Comfortable is the roomy look. Compact fits more releases and artists on screen by tightening cards and spacing in the Default and Grid layouts (Condensed is already compact).</p>
             <div class="seg" role="group" aria-label="Card density"><button class="btn" type="button" data-density-opt="comfortable" aria-pressed="true">Comfortable</button><button class="btn" type="button" data-density-opt="compact" aria-pressed="false">Compact</button></div>
+          </details>
+          <details class="menu-row" data-menu="outlines">
+            <summary><h3>Card outlines</h3></summary><p class="panel-sub">Outlines the release cards on the Music tab (Releases, Upcoming and On this day): gold for releases by your favorite artists, and your accent color for New releases. A release that is both has a gold outline with an accent line inside it.</p>
+            <div class="seg" role="group" aria-label="Card outlines"><button class="btn" type="button" data-outline-opt="on" aria-pressed="false">On</button><button class="btn" type="button" data-outline-opt="off" aria-pressed="true">Off</button></div>
           </details>
           <details class="menu-row" data-menu="style">
             <summary><h3>Style</h3></summary><p class="panel-sub">Standard is the flat look. Glass adds frosted, see-through surfaces over a soft colored background. It switches to solid surfaces if your device asks for reduced transparency.</p>
@@ -1820,6 +1828,8 @@ function releaseRow(r, { upcoming = false, otd = false } = {}) {
   const lay = layout, row = el('article', upcoming ? 'row upcoming' : otd ? 'row otd' : 'row');
   const fav = isFavorite(r), isNew = !plain && r.is_new, ids = r.group_ids || [r.collection_id];
   const cells = flagCells(true, !plain);
+  if (fav) row.classList.add('row-fav');
+  if (isNew) row.classList.add('row-new');   // (both only mark the card for the optional outlines in Menu > Card outlines)
   if (isNew) {
     const nb = el('button', 'badge new', 'New'); nb.type = 'button'; nb.title = 'Mark as seen';
     nb.setAttribute('aria-label', 'Mark ' + cleanName(r.name || '') + ' as seen');
@@ -3638,6 +3648,20 @@ document.querySelectorAll('[data-density-opt]').forEach(b => b.addEventListener(
   applyDensity(v);
 }));
 applyDensity(savedDensity());
+// Card outlines (Menu > Appearance): a gold outline on releases by favorite artists and an accent outline on New releases, on the Music tab. Off by default.
+const OUTLINE_KEY = 'artistTracker.outlines';
+function applyOutlines(on) {
+  const root = document.documentElement;
+  if (root) { if (on) root.dataset.outlines = 'on'; else delete root.dataset.outlines; }
+  document.querySelectorAll('[data-outline-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.outlineOpt === (on ? 'on' : 'off'))));
+}
+function savedOutlines() { try { return localStorage.getItem(OUTLINE_KEY) === 'on'; } catch { return false; } }
+document.querySelectorAll('[data-outline-opt]').forEach(b => b.addEventListener('click', () => {
+  const on = b.dataset.outlineOpt === 'on';
+  try { on ? localStorage.setItem(OUTLINE_KEY, 'on') : localStorage.removeItem(OUTLINE_KEY); } catch {}
+  applyOutlines(on);
+}));
+applyOutlines(savedOutlines());
 // Tab bar: Floating or Attached (Menu > Appearance > Tab bar). Unless chosen, Glass floats and Standard stays attached.
 // The effective value always sits on <html data-tabbar>, which the CSS reads. (Plain functions: applyStyle runs before the rest of the script.)
 function effectiveTabBar() {
