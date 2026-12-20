@@ -790,6 +790,54 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
       await page.evaluate(() => document.querySelector('#feed .row-link').click()); await page.waitForTimeout(500);
       await page.keyboard.press('Escape'); await page.waitForTimeout(600);
       ok(await page.evaluate(() => document.querySelector('#sheetBack').hidden), 'Escape did not close the drawer');
+      if (style === 'standard' && width === 1280) {
+        // hover button on a card
+        const card = page.locator('#feed .swipe', { hasText: 'Plain New EP' }).locator('.row');
+        const act = () => page.evaluate(() => { const w = [...document.querySelectorAll('#feed .swipe')].find(w => w.textContent.includes('Plain New EP')), b = w.querySelector('.row-act'), r = b.getBoundingClientRect(), c = w.querySelector('.row').getBoundingClientRect();
+          return { text: b.textContent, op: getComputedStyle(b).opacity, inside: r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom }; });
+        const newCount = () => page.evaluate(() => document.querySelector('#newCount').textContent);
+        let v = await act();
+        ok(v.op === '0', `the card button should be hidden until the mouse is over the card (opacity ${v.op})`);
+        await card.hover(); await page.waitForTimeout(300); v = await act();
+        ok(v.op === '1' && v.inside && v.text === 'Mark as seen', `hovering a New card should show "Mark as seen" inside it: ${JSON.stringify(v)}`);
+        const n0 = await newCount();
+        await page.locator('#feed .swipe', { hasText: 'Plain New EP' }).locator('.row-act').click(); await page.waitForTimeout(300);
+        ok(await newCount() === String(Number(n0) - 1) && !(await page.evaluate(() => document.querySelector('#sheetBack').hidden === false)), `the card button did not mark the release seen without opening it (${n0} -> ${await newCount()})`);
+        ok(/Marked as seen/.test(await page.evaluate(() => document.querySelector('#toast').textContent)), 'no Undo toast after the card button');
+        await page.click('#toast .btn'); await page.waitForTimeout(300);
+        ok(await newCount() === n0, 'Undo did not bring the New flag back');
+        // a mouse drag does not swipe
+        const rb = await box('#feed .swipe .row');
+        await page.mouse.move(rb.x + 150, rb.y + 30); await page.mouse.down(); await page.mouse.move(rb.x + 260, rb.y + 30, { steps: 6 });
+        ok(await page.evaluate(() => !document.querySelector('#feed .swiping')), 'a mouse drag swiped a card');
+        await page.mouse.up(); await page.waitForTimeout(300);
+        if (!(await page.evaluate(() => document.querySelector('#sheetBack').hidden))) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
+        ok(await newCount() === n0, 'a mouse drag changed the New flags');
+        // Filters popover
+        const row0 = await box('#feed .row');
+        await page.click('#filterBtn'); await page.waitForTimeout(350);
+        const fb = await box('#filterBtn'), fp = await box('#filterPanel'), row1 = await box('#feed .row');
+        ok(fp.w > 300 && fp.w <= 560 && fp.y >= fb.b && Math.abs(fp.x - fb.x) <= 2, `the filter panel is not a popover under the button: ${JSON.stringify([fb, fp])}`);
+        ok(Math.abs(row1.y - row0.y) <= 1, `the open filter panel pushed the list down by ${Math.round(row1.y - row0.y)}px`);
+        await page.click('#count'); await page.waitForTimeout(150);
+        ok(await page.evaluate(() => document.querySelector('#filterPanel').hidden), 'clicking outside did not close the filter panel');
+        await page.click('#filterBtn'); await page.waitForTimeout(250);
+        ok(!(await page.evaluate(() => document.querySelector('#filterPanel').hidden)), 'the Filters button did not reopen the panel');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+        ok(await page.evaluate(() => document.querySelector('#filterPanel').hidden), 'Escape did not close the filter panel');
+        // keyboard shortcuts
+        const view = () => page.evaluate(() => activeView);
+        await page.evaluate(() => document.activeElement && document.activeElement.blur());
+        await page.keyboard.press('3'); await page.waitForTimeout(200); ok(await view() === 'menu', `3 should open Menu (${await view()})`);
+        await page.keyboard.press('2'); await page.waitForTimeout(200); ok(await view() === 'artists', `2 should open Artists (${await view()})`);
+        await page.keyboard.press('1'); await page.waitForTimeout(200); ok(await view() === 'tracker', `1 should open Music (${await view()})`);
+        await page.evaluate(() => document.activeElement && document.activeElement.blur());
+        await page.keyboard.press('/'); await page.waitForTimeout(250);
+        ok(await view() === 'artists' && await page.evaluate(() => document.activeElement.id) === 'q', '/ should open Artists and focus the search box');
+        await page.keyboard.type('3'); await page.waitForTimeout(150);
+        ok(await view() === 'artists' && await page.evaluate(() => document.querySelector('#q').value) === '3', 'typing a number in the search box switched tabs');
+        ok(await page.evaluate(() => { const h = document.querySelector('.side-hint').getBoundingClientRect(), d = document.querySelector('#dock').getBoundingClientRect(); return h.height > 40 && h.bottom <= d.bottom + 1; }), 'the shortcut hint is not at the bottom of the sidebar');
+      }
       await context.close();
       process.stdout.write('.');
     }
