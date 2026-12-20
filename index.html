@@ -942,10 +942,10 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 :root[data-holiday] .progress-bar span,:root[data-holiday] .progress-pill{background:repeating-linear-gradient(135deg,#C0262D 0 8px,#1F7A45 8px 16px);color:#fff}
 :root[data-holiday] .progress-pill{text-shadow:0 0 3px rgba(0,0,0,.6)}
 @media (prefers-reduced-transparency:reduce){:root[data-holiday] body::before{display:none}:root[data-holiday] body::after{background:var(--bg)!important}}
-/* ---- Card outlines (Menu > Appearance > Card outlines): drawn by a pseudo-element over the card's own border, so nothing moves. Gold = favorite artist, accent = New. ---- */
+/* ---- Card outlines (Menu > Appearance > Card outlines): drawn by a pseudo-element over the card's own border, so nothing moves. Gold ring = favorite artist, accent ring + faint tint = New; both = gold ring + tint. ---- */
 :root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row:is(.row-fav,.row-new)::after{content:"";position:absolute;inset:-1px;border:2px solid var(--accent);border-radius:inherit;pointer-events:none}
 :root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row.row-fav::after{border-color:var(--gold)}
-:root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row.row-fav.row-new::before{content:"";position:absolute;inset:1px;border:1px solid var(--accent);border-radius:inherit;pointer-events:none}
+:root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row.row-new{background-image:linear-gradient(color-mix(in srgb,var(--accent) 9%,transparent),color-mix(in srgb,var(--accent) 9%,transparent))}   /* New = a faint accent tint (on top of the card's own background), so a favorite New card is one gold ring over a tinted card, not two rings */
 /* ---- Desktop mode (wide screen + mouse; set by <html data-desktop>). A left sidebar replaces the two bottom bars, lists use several columns,
    Menu has two columns, and the release details open in a drawer on the right. Phones and tablets never match, so none of this touches them. ---- */
 @keyframes drawerIn{from{transform:translateX(100%)}}
@@ -1128,7 +1128,7 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
             <div class="seg" role="group" aria-label="Card density"><button class="btn" type="button" data-density-opt="comfortable" aria-pressed="true">Comfortable</button><button class="btn" type="button" data-density-opt="compact" aria-pressed="false">Compact</button></div>
           </details>
           <details class="menu-row" data-menu="outlines">
-            <summary><h3>Card outlines</h3></summary><p class="panel-sub">Outlines the release cards on the Music tab (Releases, Upcoming and On this day): gold for releases by your favorite artists, and your accent color for New releases. A release that is both has a gold outline with an accent line inside it.</p>
+            <summary><h3>Card outlines</h3></summary><p class="panel-sub">Outlines the release cards on the Music tab (Releases, Upcoming and On this day): gold for releases by your favorite artists, and your accent color for New releases, which also get a faint accent tint. A release that is both has the gold outline over a tinted card.</p>
             <div class="seg" role="group" aria-label="Card outlines"><button class="btn" type="button" data-outline-opt="on" aria-pressed="false">On</button><button class="btn" type="button" data-outline-opt="off" aria-pressed="true">Off</button></div>
           </details>
           <details class="menu-row" data-menu="style">
