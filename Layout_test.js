@@ -745,6 +745,56 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.exitCode = failures.length ? 1 : 0;
     return;
   }
+  // ---- Top strip test (Menu): Diagnose reports which box WebKit would pick at the top edge; Handover / Auto handover keep an invisible strip there and replace it when the theme changes
+  // (Run just this section with:  ONLY=topdiag node Layout_test.js)
+  if (want('topdiag')) {
+    for (const style of STYLES) {
+      const ok = makeCheck('top strip diagnose ' + style);
+      const { context, page } = await openLayout(browser, 'default', 390, { style, scheme: 'light' });
+      const cdp = await context.newCDPSession(page);
+      try { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59 } }); } catch (e) { await context.close(); break; }
+      await page.waitForTimeout(300);
+      const diag = () => page.evaluate(() => { const r = diagnoseTopEdge(); return { candidate: r.candidate, verdict: r.verdict, text: r.lines.join(' | ') }; });
+      let d = await diag();
+      ok(/body::after/.test(d.candidate), `without the strip the page's own scrim should be the candidate: ${d.text}`);
+      ok(style === 'glass' ? d.verdict === 'falls back' : d.verdict === 'qualifies', `the scrim's verdict in ${style} should be ${style === 'glass' ? 'falls back (backdrop-filter)' : 'qualifies'}, was ${d.verdict}: ${d.text}`);
+      await page.evaluate("goTab('menu')"); await page.waitForTimeout(250);
+      ok(await page.evaluate(() => document.querySelectorAll('.top-hand').length) === 0, 'a handover strip exists before the test is switched on');
+      await page.click('#stripDiag'); await page.waitForTimeout(100);
+      ok(/candidate/.test(await page.evaluate(() => document.querySelector('#stripTryNote').textContent)), 'the Diagnose button did not write a report');
+      // one-shot handover
+      await page.click('[data-strip-try=handover]'); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => document.querySelectorAll('.top-hand').length) === 1, 'Handover did not add one strip');
+      d = await diag();
+      ok(/top-hand/.test(d.candidate) && d.verdict === 'qualifies', `with the strip, it should be the candidate and qualify: ${d.text}`);
+      ok(await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.top-hand')); return s.position === 'fixed' && parseFloat(s.height) > 10 && (s.backgroundClip === 'text' || s.webkitBackgroundClip === 'text') && s.pointerEvents === 'none'; }), 'the strip is not a fixed, taller than 10px, invisible, click-through box');
+      ok(await page.evaluate(() => { const r = document.querySelector('.top-hand').getBoundingClientRect(); return r.top === 0 && r.width === innerWidth; }), 'the strip is not full width at the very top');
+      // auto: a theme change replaces the strip with a new one in the new color
+      await page.click('[data-strip-auto-opt=on]'); await page.waitForTimeout(100);
+      const gen = () => page.evaluate(() => { const s = [...document.querySelectorAll('.top-hand')]; return { n: s.length, gen: s.map(x => x.dataset.gen).join(), color: s[s.length - 1] && s[s.length - 1].style.backgroundColor }; });
+      const g0 = await gen();
+      await page.evaluate(() => document.querySelector('[data-theme-opt=dark]').click()); await page.waitForTimeout(600);
+      const g1 = await gen();
+      const wantColor = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+      ok(g1.n === 1 && g1.gen !== g0.gen && g1.color === wantColor, `a theme change should leave one new strip in the new color (${JSON.stringify(g0)} -> ${JSON.stringify(g1)}, want ${wantColor})`);
+      await page.evaluate(() => document.querySelector('[data-theme-opt=light]').click()); await page.waitForTimeout(600);
+      const g2 = await gen(); ok(g2.n === 1 && g2.gen !== g1.gen, `the second theme change did not replace the strip (${JSON.stringify(g2)})`);
+      ok(await page.evaluate(() => localStorage.getItem('artistTracker.stripHandover')) === 'on', 'Auto was not remembered');
+      await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
+      ok(await page.evaluate(() => document.querySelectorAll('.top-hand').length) === 1, 'with Auto on, the strip should be there from the start');
+      await page.evaluate("goTab('menu')"); await page.click('[data-strip-auto-opt=off]'); await page.waitForTimeout(100);
+      ok(await page.evaluate(() => document.querySelectorAll('.top-hand').length) === 0 && await page.evaluate(() => localStorage.getItem('artistTracker.stripHandover')) === null, 'turning Auto off left a strip or the setting behind');
+      await context.close();
+      process.stdout.write('.');
+    }
+  }
+  if (process.env.ONLY === 'topdiag') {
+    await browser.close();
+    console.log(`\n${checks} checks, ${failures.length} failed`);
+    for (const m of failures) console.log('  FAIL ' + m);
+    process.exitCode = failures.length ? 1 : 0;
+    return;
+  }
   // ---- Card outlines (Menu > Card outlines): off by default; on = gold outline for favorite artists' releases, accent outline for New ones; the cards do not change size
   // (Run just this section with:  ONLY=outlines node Layout_test.js)
   if (want('outlines')) {
