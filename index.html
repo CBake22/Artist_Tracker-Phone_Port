@@ -51,7 +51,10 @@
 html,body{height:100%;overflow:hidden}
 .scroller{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
 html.sheet-open .scroller{overflow:hidden}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
+/* The page color lives on <html> only. syncTopFill writes a color on <html>, and once <html> has its own background, a background on <body> is painted
+   ABOVE the z-index:-1 layers (Glass glow, color spots, Holiday spots) and hides them. So <body> stays transparent. */
+html{background:var(--bg)}
+body{margin:0;background:transparent;color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
 .wrap{margin:0 auto;max-width:1120px;padding:calc(clamp(1rem,3vw,2rem) + env(safe-area-inset-top,0px)) clamp(1rem,3vw,1.5rem) calc(7rem + env(safe-area-inset-bottom,0px))}
 header{margin-bottom:1.2rem}
 h1{margin:0;font-weight:800;line-height:1;font-size:clamp(1.6rem,7vw,2.2rem);letter-spacing:-.045em}
@@ -3470,7 +3473,7 @@ function setThemeColor(color) {   // a hex when a theme is forced; null = follow
 //      which makes WebKit look again at what is fixed to the top edge.
 // Then everything goes back to the final color. Nothing reloads, and a frame later the page looks exactly as before except for the strip.
 let stripColor = '', stripSeq = 0, stripBaseY = null;
-const STRIP_BUILD = 'strip-v5';   // shown in Menu > Top strip test, so you can tell which version of the page is running
+const STRIP_BUILD = 'strip-v6';   // shown in Menu > Top strip test, so you can tell which version of the page is running
 const afterFrames = fn => { if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(fn)); else fn(); };   // two frames: the first one is painted before fn runs
 const rgbaOf = (hex, a) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex; };
 // Each entry is one way of making iOS repaint the strip. wakeTopStrip runs the cheap ones together; Menu > Top strip test runs them one at a time.
