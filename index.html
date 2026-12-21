@@ -3470,7 +3470,7 @@ function setThemeColor(color) {   // a hex when a theme is forced; null = follow
 //      which makes WebKit look again at what is fixed to the top edge.
 // Then everything goes back to the final color. Nothing reloads, and a frame later the page looks exactly as before except for the strip.
 let stripColor = '', stripSeq = 0, stripBaseY = null;
-const STRIP_BUILD = 'strip-v4';   // shown in Menu > Top strip test, so you can tell which version of the page is running
+const STRIP_BUILD = 'strip-v5';   // shown in Menu > Top strip test, so you can tell which version of the page is running
 const afterFrames = fn => { if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(fn)); else fn(); };   // two frames: the first one is painted before fn runs
 const rgbaOf = (hex, a) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex; };
 // Each entry is one way of making iOS repaint the strip. wakeTopStrip runs the cheap ones together; Menu > Top strip test runs them one at a time.
@@ -3642,6 +3642,23 @@ document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('c
   applyTheme(mode);
 }));
 applyTheme(savedTheme());
+// ---- Launch priming (iOS). On a fresh start the strip behind the clock does not follow theme changes until an invisible strip has been put at the top
+// and taken away again (what Menu > Top strip test > Auto handover On, then Off, does by hand). This does the same once per launch. It waits until the page
+// is on screen, and holds the strip long enough for WebKit to notice it before removing it. Skipped with Auto handover on, which keeps its own strip.
+const PRIME_DELAY_MS = 800, PRIME_HOLD_MS = 1000;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let stripPrimed = false;
+function primeTopStrip() {
+  if (stripPrimed || stripAuto || document.hidden || !stripColor) return;   // hidden: tried again when the app is shown
+  stripPrimed = true;
+  handoverTopStrip(stripColor);
+  setTimeout(() => { if (!stripAuto) removeTopStrips(); }, PRIME_HOLD_MS);   // (Auto may have been switched on meanwhile)
+}
+if (isIOS()) {
+  const soon = () => setTimeout(primeTopStrip, PRIME_DELAY_MS);
+  if (document.readyState === 'complete') soon(); else addEventListener('load', soon);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !stripPrimed) soon(); });
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(savedTheme()); });   // left open past the end of the season: the theme steps back by itself
 // ---- Accent color, text size and card density (Menu > Appearance). Device settings kept in localStorage; the <head> script applies them before first paint.
 // The accent is stored as its base color plus the two shades computed from it, so the head script needs no color math.
