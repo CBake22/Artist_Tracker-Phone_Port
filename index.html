@@ -619,6 +619,8 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"][data-glass-level="subtle"][data-theme="dark"]{--glow-op:.10}
 :root[data-style="glass"][data-glass-level="strong"][data-theme="dark"]{--glow-op:.26}
 .menu-row[hidden]{display:none}
+:root[data-strip-mode="plain"] .ptr{transition:transform .2s,opacity .2s,visibility 0s .2s}
+:root[data-strip-mode="plain"] .ptr:not(.on){visibility:hidden}
 
 /* ---- Glass finishing: a light edge on the big panels, and the controls that were still flat ---- */
 /* Panels get a thin gradient ring: bright at the top-left, fading, catching light again at the bottom-right. (Cards use a pair of inset shadows
@@ -1172,6 +1174,8 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
           </details>
           <details class="menu-row" data-menu="stripdebug">
             <summary><h3>Top strip test</h3><span class="menu-meta" id="stripBuild"></span></summary><p class="panel-sub">Temporary. Switch the theme until the strip behind the clock is the wrong color, then tap these one at a time and note which one fixes it. If the build label above is missing, an older copy of the page is still running.</p>
+            <p class="panel-sub">Strip fix. Change it, then fully close and reopen the app.</p>
+            <div class="seg" role="group" aria-label="Strip fix"><button class="btn" type="button" data-strip-mode-opt="auto" aria-pressed="true">Automatic</button><button class="btn" type="button" data-strip-mode-opt="plain" aria-pressed="false">Off (test)</button></div>
             <p class="panel-sub"><strong>iOS 27 tests.</strong> Diagnose shows which box WebKit would pick at the top of the screen and why. Handover replaces an invisible strip at the top with a new one in the current color. Auto does that on every theme change (and keeps the strip there from the start).</p>
             <div class="seg" role="group" aria-label="iOS 27 top strip tests">
               <button class="btn" type="button" id="stripDiag">Diagnose</button>
@@ -3297,11 +3301,12 @@ setInterval(refreshUpdated, 60000);
     if (Math.abs(e.touches[0].clientX - x0) > dy) dy = 0;   // mostly sideways (e.g. swiping a release): not a pull
     bar.style.transition = 'none'; bar.style.opacity = String(Math.min(1, Math.max(0, (dy - 10) / 70)));
     bar.style.transform = `translate(-50%, ${Math.min(dy / 4, 26) - 12}px)`;
+    bar.classList.toggle('on', dy > 10);
     bar.textContent = dy > PULL_GO ? '↑ Release to check' : '↓ Pull to check for new releases';
   }, { passive: true });
   addEventListener('touchend', () => {
     const go = y0 !== null && dy > PULL_GO;
-    bar.style.transition = ''; bar.style.transform = ''; bar.style.opacity = ''; y0 = null; dy = 0;
+    bar.style.transition = ''; bar.style.transform = ''; bar.style.opacity = ''; bar.classList.remove('on'); y0 = null; dy = 0;
     if (go && !$('#checkBtn').disabled) $('#checkBtn').click();
   });
 })();
@@ -3473,7 +3478,7 @@ function setThemeColor(color) {   // a hex when a theme is forced; null = follow
 //      which makes WebKit look again at what is fixed to the top edge.
 // Then everything goes back to the final color. Nothing reloads, and a frame later the page looks exactly as before except for the strip.
 let stripColor = '', stripSeq = 0, stripBaseY = null;
-const STRIP_BUILD = 'strip-v9';   // shown in Menu > Top strip test, so you can tell which version of the page is running
+const STRIP_BUILD = 'strip-v10';   // shown in Menu > Top strip test, so you can tell which version of the page is running
 const afterFrames = fn => { if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(fn)); else fn(); };   // two frames: the first one is painted before fn runs
 const rgbaOf = (hex, a) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex; };
 // Each entry is one way of making iOS repaint the strip. wakeTopStrip runs the cheap ones together; Menu > Top strip test runs them one at a time.
@@ -3484,6 +3489,21 @@ const rgbaOf = (hex, a) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2}
 const HAND_KEY = 'artistTracker.stripHandover';
 let stripAuto = false; try { stripAuto = localStorage.getItem(HAND_KEY) === 'on'; } catch {}
 let handGen = 0;
+// Menu > Top strip test > Strip fix "Off (test)": no automatic strip, no repaint tricks, and the invisible pull-to-refresh pill is taken off the top edge
+// (Diagnose found it at the very spot WebKit looks at for the status bar color). Tests whether the plain page updates the strip by itself, with no delay.
+const STRIP_MODE_KEY = 'artistTracker.stripMode';
+let stripPlain = false; try { stripPlain = localStorage.getItem(STRIP_MODE_KEY) === 'plain'; } catch {}
+function markStripMode() {
+  const root = document.documentElement;
+  if (root) { if (stripPlain) root.dataset.stripMode = 'plain'; else delete root.dataset.stripMode; }
+  document.querySelectorAll('[data-strip-mode-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stripModeOpt === (stripPlain ? 'plain' : 'auto'))));
+}
+markStripMode();
+document.querySelectorAll('[data-strip-mode-opt]').forEach(b => b.addEventListener('click', () => {
+  stripPlain = b.dataset.stripModeOpt === 'plain';
+  try { stripPlain ? localStorage.setItem(STRIP_MODE_KEY, 'plain') : localStorage.removeItem(STRIP_MODE_KEY); } catch {}
+  markStripMode();
+}));
 function handoverTopStrip(color) {
   const old = document.querySelector('.top-hand'), s = document.createElement('div');
   s.className = 'top-hand'; s.setAttribute('aria-hidden', 'true'); s.dataset.gen = String(++handGen); s.style.backgroundColor = color;
@@ -3502,7 +3522,7 @@ function diagnoseTopEdge() {
   const inset = Math.round(probe.getBoundingClientRect().top); probe.remove();
   const meta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
   let standalone = navigator.standalone === true; try { standalone = standalone || matchMedia('(display-mode: standalone)').matches; } catch {}
-  L.push(`${STRIP_BUILD} \u00b7 screen ${W}x${H} \u00b7 safe-area top ${inset}px \u00b7 installed app: ${standalone ? 'yes' : 'no'} \u00b7 status-bar tag: ${meta ? meta.content : 'none'}`);
+  L.push(`${STRIP_BUILD} \u00b7 strip fix ${stripPlain ? 'off' : 'automatic'} \u00b7 screen ${W}x${H} \u00b7 safe-area top ${inset}px \u00b7 installed app: ${standalone ? 'yes' : 'no'} \u00b7 status-bar tag: ${meta ? meta.content : 'none'}`);
   L.push(`page color ${getComputedStyle(root).getPropertyValue('--bg').trim()} \u00b7 html background ${root.style.backgroundColor || '(none)'} \u00b7 body background ${getComputedStyle(document.body).backgroundColor}`);
   const hand = document.querySelectorAll('.top-hand');
   L.push(hand.length ? `handover strip: ${hand.length} (generation ${[...hand].map(h => h.dataset.gen).join(', ')}, color ${hand[hand.length - 1].style.backgroundColor}) \u00b7 auto ${stripAuto ? 'on' : 'off'}` : `handover strip: none \u00b7 auto ${stripAuto ? 'on' : 'off'}`);
@@ -3603,7 +3623,7 @@ function syncTopFill() {
     if (fill) fill.style.backgroundColor = color;
     root.style.backgroundColor = color;
     if (stripAuto && (first || changed)) handoverTopStrip(color);
-    if (changed && !first) { wakeTopStrip(color); if (stripPrimed) schedulePulse(CHANGE_DELAY_MS); else pulseTopStrip(); }   // not at startup (the page was just painted with the right color), and not when the color is the same
+    if (changed && !first && !stripPlain) { wakeTopStrip(color); schedulePulse(CHANGE_DELAY_MS); }   // not at startup (the page was just painted with the right color), and not when the color is the same
   } catch {}
 }
 // Menu > Top strip test: runs one repair at a time on the current state, so the one that works on a real iPhone can be found.
@@ -3646,22 +3666,20 @@ document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('c
 }));
 applyTheme(savedTheme());
 // ---- Strip pulse (iOS): put an invisible strip at the top and take it away again (what Menu > Top strip test > Auto handover On, then Off, does by hand).
-// Without it the strip behind the clock can keep its old color. Runs as soon as the first frame is drawn, again shortly after launch (in case the first was too early),
-// and after every theme color change (the launch one alone is not always enough, e.g. with the Color spots background). On a change it runs at once only
-// while the launch ones are still in progress; later it waits, because swapping the strip in at once makes the top lag behind the page on every switch and when the app comes back. Skipped with Auto handover on, which keeps its own strip.
+// Without it the strip behind the clock can keep its old color. Runs shortly after launch, after every theme color change (the launch one alone is not always
+// enough, e.g. with the Color spots background) and when the app comes back. Skipped with Auto handover on, which keeps its own strip.
 const PRIME_DELAY_MS = 800, CHANGE_DELAY_MS = 300, PRIME_HOLD_MS = 1000;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let pulseTimer = 0, pulseStartTimer = 0, stripPrimed = false;   // primed: a strip has been held and removed since launch
+let pulseTimer = 0, pulseStartTimer = 0;
 function pulseTopStrip() {
-  if (!isIOS() || stripAuto || document.hidden || !stripColor) return;
+  if (!isIOS() || stripAuto || stripPlain || document.hidden || !stripColor) return;
   clearTimeout(pulseTimer);
   handoverTopStrip(stripColor);
-  pulseTimer = setTimeout(() => { if (!stripAuto) removeTopStrips(); stripPrimed = true; }, PRIME_HOLD_MS);   // (Auto may have been switched on meanwhile)
+  pulseTimer = setTimeout(() => { if (!stripAuto) removeTopStrips(); }, PRIME_HOLD_MS);   // (Auto may have been switched on meanwhile)
 }
 function schedulePulse(ms) {
   clearTimeout(pulseStartTimer); pulseStartTimer = setTimeout(pulseTopStrip, ms);
 }
-afterFrames(pulseTopStrip);   // the early one, so a theme tapped right after opening already finds the strip handled
 if (document.readyState === 'complete') schedulePulse(PRIME_DELAY_MS); else addEventListener('load', () => schedulePulse(PRIME_DELAY_MS));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) schedulePulse(PRIME_DELAY_MS); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(savedTheme()); });   // left open past the end of the season: the theme steps back by itself
