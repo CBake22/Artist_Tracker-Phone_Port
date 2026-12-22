@@ -919,6 +919,7 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 .nudge-actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .nudge-actions .btn{min-height:44px}
 :root[data-style="glass"] .nudge{background:color-mix(in srgb,var(--accent) 9%,var(--glass));border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.top-hand{position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;-webkit-background-clip:text;background-clip:text}   /* launch nudge (see primeTopStrip): declares a color to iOS and paints nothing */
 .top-fill{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:-2;pointer-events:none;background:var(--bg)}   /* the strip behind the status bar / Dynamic Island: a layer of the page's own, under the glow and the scrim, so it never depends on what the browser last painted underneath */
 .tab:focus-visible,.subtab:focus-visible{outline:2px solid var(--accent);outline-offset:-5px;border-radius:26px}   /* keyboard focus ring inside the bar, clear of the selection pill */
 
@@ -3944,6 +3945,22 @@ $('#importFile').addEventListener('change', async e => {
     status(`Restored ${result.artists} artists${Array.isArray(d.releases) ? ` and ${result.releases} releases` : ' from legacy backup'}${result.failed ? `; ${result.failed} failed` : ''}.`, !!result.failed);
   } catch (err) { status('Import failed: ' + err.message, true); }
 });
+// ---- Launch nudge (iOS): iOS keeps the status bar look it picked when the app opened, until something makes it pick again. Shortly after opening (and after
+// coming back to the app) an invisible strip is put at the top and then removed, which makes it let go of that first choice. Theme changes do not run it.
+let primeStart = 0, primeEnd = 0;
+function primeTopStrip() {
+  clearTimeout(primeStart); clearTimeout(primeEnd);
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent || '')) return;
+  primeStart = setTimeout(() => {
+    document.querySelectorAll('.top-hand').forEach(e => e.remove());
+    const s = el('div', 'top-hand'); s.setAttribute('aria-hidden', 'true');
+    s.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    document.body.append(s);
+    primeEnd = setTimeout(() => s.remove(), 1000);
+  }, 800);
+}
+primeTopStrip();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) primeTopStrip(); });
 const runAutoCheck = () => autoCheck(showCheckProgress)
   .then(ran => { if (ran) { showCheckProgress(null); return syncAfterCheck(ran); } })
   .catch(() => showCheckProgress(null));
