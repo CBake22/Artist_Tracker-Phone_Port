@@ -531,7 +531,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
   background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 :root[data-style="glass"] body::after{background:color-mix(in srgb,var(--bg) 30%,transparent)}
 /* Standard: the strip is one flat, opaque layer of the page color. It no longer blurs what is behind it, so it cannot show a stale copy of the old theme's color after a switch. */
-:root:not([data-style="glass"]):not([data-holiday]) body::after{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root:not([data-style="glass"]) body::after{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 
 /* ---- Motion (all of it stops under "reduce motion") ---- */
 @keyframes rowIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
@@ -936,16 +936,15 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
     radial-gradient(50vmax 45vmax at 100% 22%,rgba(31,122,69,.28),transparent 62%),
     radial-gradient(56vmax 50vmax at 28% 112%,rgba(255,255,255,.95),transparent 62%)}
 :root[data-holiday] .glow-art{display:none!important}   /* the cover glow would add other colors; Holiday keeps red, green and white */
-/* Holiday has no layer over the status bar strip: iOS can turn a blurred one into a solid band, so the spots are left to show there directly. */
-:root[data-holiday] body::after{display:none}
-:root[data-holiday][data-bar="solid"] body::before{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 170px);mask-image:linear-gradient(to bottom,transparent 0,#000 170px)}
+/* Standard: the strip is flat page color, as in light and dark, so the spots fade in below it and leave no visible edge. */
+:root[data-holiday]:not([data-style="glass"]) body::before,:root[data-holiday][data-bar="solid"] body::before{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 170px);mask-image:linear-gradient(to bottom,transparent 0,#000 170px)}
 /* Standard: month headers become small cards, so a full-width band does not cut across the colors */
 :root[data-holiday]:not([data-style="glass"]) :is(#feed,#upcomingFeed,#otdFeed) .month{justify-self:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.35rem .75rem}
 :root[data-holiday]:not([data-style="glass"]) .tabs{border-top-color:#C0262D}
 :root[data-holiday] .tab-pill{border-color:color-mix(in srgb,#1F7A45 45%,transparent);background:color-mix(in srgb,#1F7A45 14%,var(--card))}
 :root[data-holiday] .progress-bar span,:root[data-holiday] .progress-pill{background:repeating-linear-gradient(135deg,#C0262D 0 8px,#1F7A45 8px 16px);color:#fff}
 :root[data-holiday] .progress-pill{text-shadow:0 0 3px rgba(0,0,0,.6)}
-@media (prefers-reduced-transparency:reduce){:root[data-holiday] body::before{display:none}:root[data-holiday] body::after{background:var(--bg)!important}}
+@media (prefers-reduced-transparency:reduce){:root[data-holiday] body::before{display:none}}
 /* ---- Card outlines (Menu > Appearance > Card outlines): drawn by a pseudo-element over the card's own border, so nothing moves. Gold ring = favorite artist, accent ring + faint tint = New; both = gold ring + tint. ---- */
 :root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row:is(.row-fav,.row-new)::after{content:"";position:absolute;inset:-1px;border:2px solid var(--accent);border-radius:inherit;pointer-events:none}
 :root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row.row-fav::after{border-color:var(--gold)}
@@ -3368,7 +3367,7 @@ function setSnow(want) {
   if (!snow.cv) {
     const c = document.createElement('canvas');
     c.setAttribute('aria-hidden', 'true'); c.id = 'snow';
-    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:19;pointer-events:none';
+    c.style.cssText = 'position:fixed;left:0;top:env(safe-area-inset-top,0px);width:100%;height:100%;z-index:19;pointer-events:none';
     document.body.append(c); snow.cv = c; snow.g = c.getContext('2d'); snow.flakes = [];
     snowResize();
   }
