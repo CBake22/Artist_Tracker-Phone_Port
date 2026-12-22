@@ -936,8 +936,8 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
     radial-gradient(50vmax 45vmax at 100% 22%,rgba(31,122,69,.28),transparent 62%),
     radial-gradient(56vmax 50vmax at 28% 112%,rgba(255,255,255,.95),transparent 62%)}
 :root[data-holiday] .glow-art{display:none!important}   /* the cover glow would add other colors; Holiday keeps red, green and white */
-/* The strip behind the status bar / Dynamic Island: a light scrim, like Glass, so the spot colors reach the top edge instead of a flat band */
-:root[data-holiday] body::after{background:color-mix(in srgb,var(--bg) 30%,transparent)}
+/* Holiday has no layer over the status bar strip: iOS can turn a blurred one into a solid band, so the spots are left to show there directly. */
+:root[data-holiday] body::after{display:none}
 :root[data-holiday][data-bar="solid"] body::before{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 170px);mask-image:linear-gradient(to bottom,transparent 0,#000 170px)}
 /* Standard: month headers become small cards, so a full-width band does not cut across the colors */
 :root[data-holiday]:not([data-style="glass"]) :is(#feed,#upcomingFeed,#otdFeed) .month{justify-self:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.35rem .75rem}
