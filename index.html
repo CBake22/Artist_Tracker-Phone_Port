@@ -1545,7 +1545,7 @@ const typeOf = r => {
 // Shared rule so the counts, the feed, and the Upcoming tab agree on "favorites only".
 function releaseArtistIds(r) { return Array.isArray(r.artist_ids) && r.artist_ids.length ? r.artist_ids : [r.artist_id]; }
 // Per-artist mutes (set on the artist page): artist id -> muted release types. A shared release is hidden only when every followed artist on it mutes that type.
-const MUTE_TYPES = [['single', 'Singles'], ['feature', 'Features'], ['live', 'Live albums']];
+const MUTE_TYPES = [['album', 'Albums'], ['ep', 'EPs'], ['single', 'Singles'], ['feature', 'Features'], ['live', 'Live albums']];
 let artistMutes = new Map();
 const isMuted = r => artistMutes.size > 0 && releaseArtistIds(r).every(id => artistMutes.get(String(id))?.has(typeOf(r)));
 const mutesJson = () => JSON.stringify(Object.fromEntries([...artistMutes].sort().map(([id, set]) => [id, [...set].sort()])));
