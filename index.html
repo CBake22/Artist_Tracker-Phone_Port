@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#ECEFF3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1218" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">   <!-- the page runs under the status bar / Dynamic Island, so that strip is drawn by the page itself. iOS reads this when the app is added to the Home Screen. -->
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tracker">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -918,7 +919,6 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 .nudge-actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .nudge-actions .btn{min-height:44px}
 :root[data-style="glass"] .nudge{background:color-mix(in srgb,var(--accent) 9%,var(--glass));border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
-.top-hand{position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}   /* iOS takes the status bar color from this box: full width, over 10px, opaque, no blur. It paints nothing. Keep it in the page: do not replace or hide it. */
 .top-fill{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:-2;pointer-events:none;background:var(--bg)}   /* the strip behind the status bar / Dynamic Island: a layer of the page's own, under the glow and the scrim, so it never depends on what the browser last painted underneath */
 .tab:focus-visible,.subtab:focus-visible{outline:2px solid var(--accent);outline-offset:-5px;border-radius:26px}   /* keyboard focus ring inside the bar, clear of the selection pill */
 
@@ -1000,7 +1000,6 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 <body>
 <div class="glow-art" id="glowArt" aria-hidden="true"><canvas class="glow-layer" width="40" height="40"></canvas><canvas class="glow-layer" width="40" height="40"></canvas></div>
 <div class="glow-spots" id="glowSpots" aria-hidden="true"><div class="pal pa"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div><div class="pal pb"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div></div>
-<div class="top-hand" aria-hidden="true"></div>
 <div class="top-fill" id="topFill" aria-hidden="true"></div>
 <div class="scroller" id="scroller">
 <div class="wrap">
