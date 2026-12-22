@@ -1516,8 +1516,9 @@ async function syncAfterCheck(result) {
 }
 
 function load() {
-  return Promise.all([api('/artists'), api('/releases'), DB.getMeta('artist_check_status'), favoritesReady])
-    .then(([artistData, releaseData, checkStatus]) => {
+  return Promise.all([api('/artists'), api('/releases'), DB.getMeta('artist_check_status'), favoritesReady, DB.getMeta('artist_mutes')])
+    .then(([artistData, releaseData, checkStatus, , mutes]) => {
+      artistMutes = readMutes(mutes);
       artists = artistData; artistsChanged();
       try { artistCheckStatuses = JSON.parse(checkStatus || '{}'); } catch { artistCheckStatuses = {}; }
       releases = settleOrder(releaseData);  // the store already sorts by day; only same-day ties need ordering
@@ -1543,6 +1544,22 @@ const typeOf = r => {
 
 // Shared rule so the counts, the feed, and the Upcoming tab agree on "favorites only".
 function releaseArtistIds(r) { return Array.isArray(r.artist_ids) && r.artist_ids.length ? r.artist_ids : [r.artist_id]; }
+// Per-artist mutes (set on the artist page): artist id -> muted release types. A shared release is hidden only when every followed artist on it mutes that type.
+const MUTE_TYPES = [['single', 'Singles'], ['feature', 'Features'], ['live', 'Live albums']];
+let artistMutes = new Map();
+const isMuted = r => artistMutes.size > 0 && releaseArtistIds(r).every(id => artistMutes.get(String(id))?.has(typeOf(r)));
+const mutesJson = () => JSON.stringify(Object.fromEntries([...artistMutes].sort().map(([id, set]) => [id, [...set].sort()])));
+function readMutes(raw) {
+  try { return new Map(Object.entries(JSON.parse(raw || '{}')).map(([id, list]) => [id, new Set(list)])); } catch { return new Map(); }
+}
+function toggleMute(artistId, type) {
+  const id = String(artistId), set = artistMutes.get(id) || new Set();
+  set.has(type) ? set.delete(type) : set.add(type);
+  set.size ? artistMutes.set(id, set) : artistMutes.delete(id);
+  DB.setMeta('artist_mutes', mutesJson()).catch(() => status('Could not save mutes in this browser.', true));
+  renderAll();
+  const b = $('#mute-' + type); if (b && b.focus) b.focus({ preventScroll: true });
+}
 function inArtistScope(r) {
   return artistFilter !== 'favorites' || releaseArtistIds(r).some(id => favoriteArtistIds.has(String(id)));
 }
@@ -1603,7 +1620,7 @@ function settleOrder(list) {
 function updateCounts() {
   const n = { album: 0, ep: 0, single: 0, feature: 0, live: 0, compilation: 0 };
   for (const r of releases) {
-    if (!inArtistScope(r)) continue;
+    if (!inArtistScope(r) || isMuted(r)) continue;
     const t = typeOf(r);
     n[t] = (n[t] || 0) + 1;
   }
@@ -1623,7 +1640,7 @@ function visible() {
     inSelectedPeriod(r) &&
     on.has(typeOf(r)) && formatOn.has(typeOf(r)) &&
     (!unseenOnly || r.is_new) &&
-    inArtistScope(r)
+    inArtistScope(r) && !isMuted(r)
   );
 }
 
@@ -1758,7 +1775,7 @@ function updateHeader(total) {
   $('#count').textContent = `${total.toLocaleString()} releases · ${n} ${artistFilter === 'favorites' ? 'favorite' : 'followed'} artist${n === 1 ? '' : 's'}`;
 }
 const upcomingList = () => { const today = localDateString();
-  return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today && !r.early_out &&
+  return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today && !r.early_out && !isMuted(r) &&
     formatOn.has(typeOf(r)) && upcomingTypes.has(typeOf(r)) && (upcomingScope !== 'favorites' || isFavorite(r))); };
 function updateUpcomingBadge() { const n = upcomingList().length, b = $('#upCount'); b.textContent = n || ''; b.hidden = !n; $('#upcomingSub').setAttribute('aria-label', n ? `Upcoming, ${n} announced` : 'Upcoming'); }
 function titleLine(r) { const t = el('div', 'title'); t.append(el('span', 'title-text', splitTitle(r).title)); return t; }
@@ -1962,7 +1979,7 @@ function showMoreFeed() {
   syncMonths(true);
 }
 
-const unseenReleases = () => { const today = localDateString(); return releases.filter(r => r.is_new && isOut(r, today) && formatOn.has(typeOf(r))); };
+const unseenReleases = () => { const today = localDateString(); return releases.filter(r => r.is_new && isOut(r, today) && !isMuted(r) && formatOn.has(typeOf(r))); };
 function updateNew() {
   const n = unseenReleases().length, badge = $('#newCount');
   badge.textContent = n > 99 ? '99+' : (n || ''); badge.hidden = !n;
@@ -2046,7 +2063,7 @@ const isLeapYear = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 // Today's month-day, plus February 29 on February 28 in a year that has no leap day (those releases would otherwise have no anniversary until the next leap year).
 function otdDays() { const t = localDateString(), md = t.slice(5); return md === '02-28' && !isLeapYear(Number(t.slice(0, 4))) ? ['02-28', '02-29'] : [md]; }
 const otdList = () => { const t = localDateString(), days = otdDays();
-  return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && days.includes(r.release_date.slice(5)) && isOut(r, t) && formatOn.has(typeOf(r)) && otdTypes.has(typeOf(r))
+  return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && days.includes(r.release_date.slice(5)) && isOut(r, t) && !isMuted(r) && formatOn.has(typeOf(r)) && otdTypes.has(typeOf(r))
     && (otdScope !== 'favorites' || isFavorite(r))); };
 let otdDay = localDateString();
 function updateOtdBadge() { const n = otdList().length, b = $('#otdCount'); b.textContent = n || ''; b.hidden = !n; $('#otdSub').setAttribute('aria-label', n ? `On this day, ${n} release${n === 1 ? '' : 's'}` : 'On this day'); }
@@ -2757,6 +2774,18 @@ function renderProfileNow(artist) {
     });
   }
   box.append(hist);
+
+  // ---- mute: hide some release types for this artist only. The discography above still lists everything.
+  const mute = profileSection('Mute'), muteRow = el('div', 'seg');
+  muteRow.setAttribute('role', 'group'); muteRow.setAttribute('aria-label', 'Mute release types for ' + artist.name);
+  for (const [type, label] of MUTE_TYPES) {
+    const on = !!artistMutes.get(String(id))?.has(type);
+    const b = el('button', 'btn', on ? label + ' muted' : label);
+    b.type = 'button'; b.id = 'mute-' + type; b.setAttribute('aria-pressed', String(on)); b.onclick = () => toggleMute(id, type);
+    muteRow.append(b);
+  }
+  mute.append(el('p', 'meta', 'Tap a type to hide it from Releases, Upcoming, On this day and the New count. It still shows on this page. Shared releases stay visible unless every followed artist on them mutes that type.'), muteRow);
+  box.append(mute);
 
   // ---- manage: the same actions the Artists list offers, available here whichever layout the list uses
   const manage = profileSection('Manage'), actions = el('div', 'artist-tools');
@@ -3867,7 +3896,7 @@ refreshLastBackup();
 // (which artists are followed, and which are favorites; releases are fetched again from Apple, so they do not count). Never exported: asked once, after a week of use.
 // "Remind me later" is quiet for 7 days. A restore leaves all of this alone (store.js SKIP_META).
 function dataSig() {   // a short fingerprint of the followed artists and the favorites
-  const text = artists.map(a => Number(a.artist_id)).sort((x, y) => x - y).join(',') + '|' + [...favoriteArtistIds].sort().join(',');
+  const text = artists.map(a => Number(a.artist_id)).sort((x, y) => x - y).join(',') + '|' + [...favoriteArtistIds].sort().join(',') + (artistMutes.size ? '|' + mutesJson() : '');
   let h = 5381; for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
   return String(h);
 }
