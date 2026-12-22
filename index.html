@@ -10,7 +10,6 @@
 <meta name="theme-color" content="#ECEFF3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1218" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">   <!-- the page runs under the status bar / Dynamic Island, so that strip is drawn by the page itself (light/dark, Glass glow) -->
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tracker">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,7 +50,7 @@
 html,body{height:100%;overflow:hidden}
 .scroller{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
 html.sheet-open .scroller{overflow:hidden}
-/* The page color lives on <html> only. syncTopFill writes a color on <html>, and once <html> has its own background, a background on <body> is painted
+/* The page color lives on <html> only. Once <html> has its own background, a background on <body> is painted
    ABOVE the z-index:-1 layers (Glass glow, color spots, Holiday spots) and hides them. So <body> stays transparent. */
 html{background:var(--bg)}
 body{margin:0;background:transparent;color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -532,8 +531,6 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"] body::after{background:color-mix(in srgb,var(--bg) 30%,transparent)}
 /* Standard: the strip is one flat, opaque layer of the page color. It no longer blurs what is behind it, so it cannot show a stale copy of the old theme's color after a switch. */
 :root:not([data-style="glass"]):not([data-holiday]) body::after{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
-/* While the strip is refreshed after a look change (wakeTopStrip) the scrim is taken away for a frame, so iOS builds its blur layer again from the new colors. */
-:root[data-strip-wake] body::after{display:none}
 
 /* ---- Motion (all of it stops under "reduce motion") ---- */
 @keyframes rowIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
@@ -619,8 +616,8 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root[data-style="glass"][data-glass-level="subtle"][data-theme="dark"]{--glow-op:.10}
 :root[data-style="glass"][data-glass-level="strong"][data-theme="dark"]{--glow-op:.26}
 .menu-row[hidden]{display:none}
-:root[data-strip-mode="plain"] .ptr{transition:transform .2s,opacity .2s,visibility 0s .2s}
-:root[data-strip-mode="plain"] .ptr:not(.on){visibility:hidden}
+.ptr{transition:transform .2s,opacity .2s,visibility 0s .2s}
+.ptr:not(.on){visibility:hidden}
 
 /* ---- Glass finishing: a light edge on the big panels, and the controls that were still flat ---- */
 /* Panels get a thin gradient ring: bright at the top-left, fading, catching light again at the bottom-right. (Cards use a pair of inset shadows
@@ -921,8 +918,7 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 .nudge-actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .nudge-actions .btn{min-height:44px}
 :root[data-style="glass"] .nudge{background:color-mix(in srgb,var(--accent) 9%,var(--glass));border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
-.top-hand{position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;-webkit-background-clip:text;background-clip:text}   /* Menu > Top strip test: an invisible box WebKit can take the status-bar color from (it declares a color and paints nothing) */
-.strip-report{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.74rem;line-height:1.45;font-variant-numeric:tabular-nums;padding:.6rem .7rem;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.top-hand{position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}   /* iOS takes the status bar color from this box: full width, over 10px, opaque, no blur. It paints nothing. Keep it in the page: do not replace or hide it. */
 .top-fill{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:-2;pointer-events:none;background:var(--bg)}   /* the strip behind the status bar / Dynamic Island: a layer of the page's own, under the glow and the scrim, so it never depends on what the browser last painted underneath */
 .tab:focus-visible,.subtab:focus-visible{outline:2px solid var(--accent);outline-offset:-5px;border-radius:26px}   /* keyboard focus ring inside the bar, clear of the selection pill */
 
@@ -1004,6 +1000,7 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 <body>
 <div class="glow-art" id="glowArt" aria-hidden="true"><canvas class="glow-layer" width="40" height="40"></canvas><canvas class="glow-layer" width="40" height="40"></canvas></div>
 <div class="glow-spots" id="glowSpots" aria-hidden="true"><div class="pal pa"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div><div class="pal pb"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div></div>
+<div class="top-hand" aria-hidden="true"></div>
 <div class="top-fill" id="topFill" aria-hidden="true"></div>
 <div class="scroller" id="scroller">
 <div class="wrap">
@@ -1172,30 +1169,6 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
             <div class="icon-picks" id="iconPicks" role="radiogroup" aria-label="App icon"></div>
             <p class="menu-note"><strong>Export a backup first.</strong> A re-added copy may not remember your followed artists, favorites or settings. Save a backup under Backups below, then import it into the new copy.</p>
           </details>
-          <details class="menu-row" data-menu="stripdebug">
-            <summary><h3>Top strip test</h3><span class="menu-meta" id="stripBuild"></span></summary><p class="panel-sub">Temporary. Switch the theme until the strip behind the clock is the wrong color, then tap these one at a time and note which one fixes it. If the build label above is missing, an older copy of the page is still running.</p>
-            <p class="panel-sub">Strip fix. Change it, then fully close and reopen the app.</p>
-            <div class="seg" role="group" aria-label="Strip fix"><button class="btn" type="button" data-strip-mode-opt="auto" aria-pressed="true">Automatic</button><button class="btn" type="button" data-strip-mode-opt="plain" aria-pressed="false">Off (test)</button></div>
-            <p class="panel-sub"><strong>iOS 27 tests.</strong> Diagnose shows which box WebKit would pick at the top of the screen and why. Handover replaces an invisible strip at the top with a new one in the current color. Auto does that on every theme change (and keeps the strip there from the start).</p>
-            <div class="seg" role="group" aria-label="iOS 27 top strip tests">
-              <button class="btn" type="button" id="stripDiag">Diagnose</button>
-              <button class="btn" type="button" id="stripCopy">Copy report</button>
-              <button class="btn" type="button" data-strip-try="handover">Handover</button>
-            </div>
-            <div class="seg" role="group" aria-label="Auto handover"><button class="btn" type="button" data-strip-auto-opt="on" aria-pressed="false">Auto handover: On</button><button class="btn" type="button" data-strip-auto-opt="off" aria-pressed="true">Auto handover: Off</button></div>
-            <p class="panel-sub">Older tests:</p>
-            <div class="seg" role="group" aria-label="Top strip test">
-              <button class="btn" type="button" data-strip-try="layer">New layer</button>
-              <button class="btn" type="button" data-strip-try="color">Color flicker</button>
-              <button class="btn" type="button" data-strip-try="scrim">Hide scrim</button>
-              <button class="btn" type="button" data-strip-try="nudge">Scroll nudge</button>
-              <button class="btn" type="button" data-strip-try="scheme">Scheme flip</button>
-              <button class="btn" type="button" data-strip-try="viewport">Viewport reset</button>
-              <button class="btn" type="button" data-strip-try="rebuild">Rebuild page</button>
-              <button class="btn" type="button" data-strip-try="reload">Reload</button>
-            </div>
-            <p class="panel-sub" id="stripTryNote" aria-live="polite"></p>
-          </details>
         </div>
       </section>
       <section class="menu-section" aria-labelledby="mhFormat">
@@ -1321,7 +1294,6 @@ let profileArtist = null;
 // Backup reminder: a card that asks for an export, only when a backup is actually out of date (see backupNeeded).
 const BACKUP_STALE_DAYS = 30, BACKUP_FIRST_GRACE_DAYS = 7, BACKUP_SNOOZE_DAYS = 7, BACKUP_NUDGE_VIEWS = new Set(['tracker', 'upcoming', 'otd', 'artists']);
 let nudgeInfo = null, nudgeTimer = 0;
-let loadedLook = null, lookReloadTimer = 0;   // the look (light / dark / holiday) this page load started with; see scheduleLookReload
 const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let selectedPeriod = 'recent', selectedDecade = '', selectedYear = 'all';
 // Release formats the user wants to see at all (Menu > Release format). Filters can only narrow this further.
@@ -1552,7 +1524,7 @@ function load() {
       releases = settleOrder(releaseData);  // the store already sorts by day; only same-day ties need ordering
       deriveFromReleases();
       renderAll(); refreshUpdated();
-      if (!loaded) { loaded = true; routeFromHash(); restoreAfterReload(); }  // open a profile link like #artist/123; after a look change, return to where you were
+      if (!loaded) { loaded = true; routeFromHash(); }  // open a profile link like #artist/123
     })
     .catch(e => status('Could not load your data: ' + e.message, true));
 }
@@ -2452,7 +2424,7 @@ scroller.addEventListener('scroll', scheduleGlow, { passive: true });
 addEventListener('resize', () => { placeTabPill(); scheduleGlow(); });
 // ---- Floating tab bar: slims down (labels fold away) while you scroll up or down, and expands again when scrolling stops,
 // near the top, or when you touch the bar. Small movements never slim it.
-let lastScrollAt = 0, stripNudging = false;   // time of the latest scroll event: momentum scrolling (finger already lifted) keeps firing them
+let lastScrollAt = 0;   // time of the latest scroll event: momentum scrolling (finger already lifted) keeps firing them
 const scrollingNow = (ms = 250) => Date.now() - lastScrollAt < ms;
 // A touch that lands while the page is still coasting only stops the scroll: the browser may send no click, and sometimes no pointer events at all.
 // So taps on the tab bars and the Today / Top button are also recognised from the raw touch events (and, if the start of the touch never arrived, from its end).
@@ -2500,7 +2472,7 @@ function syncTabBar(reset) {
   tabBarIdle = setTimeout(() => { tabBarY = Math.max(0, getY()); bar.classList.remove('compact'); }, TABBAR_IDLE_MS);   // scrolling stopped
 }
 scroller.addEventListener('scroll', () => {
-  if (!stripNudging) lastScrollAt = Date.now();
+  lastScrollAt = Date.now();
   if (tabBarQueued || typeof requestAnimationFrame !== 'function') return;
   tabBarQueued = true; requestAnimationFrame(() => { tabBarQueued = false; syncTabBar(); });
 }, { passive: true });
@@ -3435,32 +3407,6 @@ function applyTheme(mode) {
   // Browser/status-bar color: follow the device by default, or the page's own choice when Light, Dark or Holiday is forced.
   const bg = { light: '#ECEFF3', dark: '#0F1218' }, holidayBg = '#F1EADF';
   setThemeColor(forced ? (holiday ? holidayBg : bg[mode]) : null);
-  syncTopFill();
-  const look = holiday ? 'holiday' : mode === 'dark' ? 'dark' : mode === 'light' ? 'light'
-    : (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  if (loadedLook === null) loadedLook = look;                              // the first call, at startup
-  else if (look !== loadedLook && lookReloadWanted()) scheduleLookReload();
-}
-// A change of look (light / dark / holiday) no longer reloads the page: the strip behind the status bar / Dynamic Island is refreshed in place (see syncTopFill / wakeTopStrip).
-// The old reload is kept only as an opt-in for testing: localStorage artistTracker.reloadOnLook = '1'.
-function lookReloadWanted() {
-  try { return localStorage.getItem('artistTracker.reloadOnLook') === '1'; } catch { return false; }
-}
-function scheduleLookReload() {
-  clearTimeout(lookReloadTimer);
-  const go = () => {
-    if (checking || pending || ($('#checkBtn') && $('#checkBtn').disabled)) { lookReloadTimer = setTimeout(go, 1000); return; }   // never in the middle of a check or an undoable removal
-    try { sessionStorage.setItem('artistTracker.restore', JSON.stringify({ view: activeView, y: getY(), t: Date.now() })); } catch {}
-    location.reload();
-  };
-  lookReloadTimer = setTimeout(go, 150);   // long enough to see the button change first
-}
-function restoreAfterReload() {   // after such a reload: back to the same tab and place
-  let s = null;
-  try { s = JSON.parse(sessionStorage.getItem('artistTracker.restore') || 'null'); sessionStorage.removeItem('artistTracker.restore'); } catch {}
-  if (!s || !(Date.now() - s.t < 15000)) return;
-  if (activeView !== 'profile' && ['tracker', 'upcoming', 'otd', 'artists', 'menu'].includes(s.view)) selectTab(s.view);
-  const y = Number(s.y) || 0; if (y > 0) requestAnimationFrame(() => setY(y));
 }
 // The theme-color tags are replaced, not edited: iOS keeps the color it read when the tag first appeared and ignores a changed content attribute
 // (especially with two tags that differ by media query), so a theme switched while the app is open left the old color at the top of the screen.
@@ -3470,194 +3416,7 @@ function setThemeColor(color) {   // a hex when a theme is forced; null = follow
   const add = (content, media) => { const m = document.createElement('meta'); m.name = 'theme-color'; m.content = content; if (media) m.media = media; head.append(m); };
   if (color) add(color); else { add('#ECEFF3', '(prefers-color-scheme: light)'); add('#0F1218', '(prefers-color-scheme: dark)'); }
 }
-// The strip under the status bar / Dynamic Island must change the moment the theme does, without reloading the page.
-// Its color is written out on <html> and on the page's own strip layer. iOS does not always repaint that area when only a CSS variable changes (it keeps
-// the first color it drew), so when the color really changed the strip is also rebuilt in a way WebKit cannot skip, in two frames:
-//   1. the strip layer is replaced by a brand-new element, and <html>'s color takes a slightly different value (99% opaque) for a frame;
-//   2. the blurred scrim over the strip is removed for a frame (data-strip-wake), so its backdrop is sampled again, and the scroller moves by one pixel and back,
-//      which makes WebKit look again at what is fixed to the top edge.
-// Then everything goes back to the final color. Nothing reloads, and a frame later the page looks exactly as before except for the strip.
-let stripColor = '', stripSeq = 0, stripBaseY = null;
-const STRIP_BUILD = 'strip-v10';   // shown in Menu > Top strip test, so you can tell which version of the page is running
-const afterFrames = fn => { if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(fn)); else fn(); };   // two frames: the first one is painted before fn runs
-const rgbaOf = (hex, a) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex; };
-// Each entry is one way of making iOS repaint the strip. wakeTopStrip runs the cheap ones together; Menu > Top strip test runs them one at a time.
-// ---- Handover strip (Menu > Top strip test). On iOS 27, WebKit takes the status-bar color from the fixed or sticky box it finds 4px below the top centre of the screen
-// (full width, more than 10px tall, a visible background-color, no backdrop-filter), and it KEEPS that box while it still renders. This strip is an invisible box of that
-// kind (background-clip:text declares the color and paints nothing), above everything else. On a color change it is replaced by a brand-new one in the new color and the old
-// one is taken out of the page (display:none, then removed), so WebKit has to pick again. Off by default; "Auto" runs it on every theme change.
-const HAND_KEY = 'artistTracker.stripHandover';
-let stripAuto = false; try { stripAuto = localStorage.getItem(HAND_KEY) === 'on'; } catch {}
-let handGen = 0;
-// Menu > Top strip test > Strip fix "Off (test)": no automatic strip, no repaint tricks, and the invisible pull-to-refresh pill is taken off the top edge
-// (Diagnose found it at the very spot WebKit looks at for the status bar color). Tests whether the plain page updates the strip by itself, with no delay.
-const STRIP_MODE_KEY = 'artistTracker.stripMode';
-let stripPlain = false; try { stripPlain = localStorage.getItem(STRIP_MODE_KEY) === 'plain'; } catch {}
-function markStripMode() {
-  const root = document.documentElement;
-  if (root) { if (stripPlain) root.dataset.stripMode = 'plain'; else delete root.dataset.stripMode; }
-  document.querySelectorAll('[data-strip-mode-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stripModeOpt === (stripPlain ? 'plain' : 'auto'))));
-}
-markStripMode();
-document.querySelectorAll('[data-strip-mode-opt]').forEach(b => b.addEventListener('click', () => {
-  stripPlain = b.dataset.stripModeOpt === 'plain';
-  try { stripPlain ? localStorage.setItem(STRIP_MODE_KEY, 'plain') : localStorage.removeItem(STRIP_MODE_KEY); } catch {}
-  markStripMode();
-}));
-function handoverTopStrip(color) {
-  const old = document.querySelector('.top-hand'), s = document.createElement('div');
-  s.className = 'top-hand'; s.setAttribute('aria-hidden', 'true'); s.dataset.gen = String(++handGen); s.style.backgroundColor = color;
-  document.body.append(s);   // the new strip goes in first, so there is always a candidate at the top
-  if (old) { old.style.display = 'none'; afterFrames(() => old.remove()); }   // then the old one leaves: display:none releases the edge WebKit kept
-  return s;
-}
-function removeTopStrips() { document.querySelectorAll('.top-hand').forEach(e => e.remove()); }
-// Which box would WebKit pick at the top edge? Follows the rules as read from WebKit's source (an estimate: it is not iOS, and it cannot see what the Home Screen shell reserves).
-function diagnoseTopEdge() {
-  const L = [], W = window.innerWidth, H = window.innerHeight, root = document.documentElement;
-  const alphaOf = c => { if (!c || c === 'transparent') return 0; let m = /\/\s*([\d.]+)(%?)/.exec(c); if (m) return parseFloat(m[1]) / (m[2] ? 100 : 1); m = /rgba\([^)]*,\s*([\d.]+)\)/.exec(c); return m ? parseFloat(m[1]) : 1; };
-  const bdOf = cs => { const v = cs.backdropFilter || cs.webkitBackdropFilter || 'none'; return v && v !== 'none' ? v : ''; };
-  const name = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '');
-  const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);height:0;visibility:hidden'; document.body.append(probe);
-  const inset = Math.round(probe.getBoundingClientRect().top); probe.remove();
-  const meta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-  let standalone = navigator.standalone === true; try { standalone = standalone || matchMedia('(display-mode: standalone)').matches; } catch {}
-  L.push(`${STRIP_BUILD} \u00b7 strip fix ${stripPlain ? 'off' : 'automatic'} \u00b7 screen ${W}x${H} \u00b7 safe-area top ${inset}px \u00b7 installed app: ${standalone ? 'yes' : 'no'} \u00b7 status-bar tag: ${meta ? meta.content : 'none'}`);
-  L.push(`page color ${getComputedStyle(root).getPropertyValue('--bg').trim()} \u00b7 html background ${root.style.backgroundColor || '(none)'} \u00b7 body background ${getComputedStyle(document.body).backgroundColor}`);
-  const hand = document.querySelectorAll('.top-hand');
-  L.push(hand.length ? `handover strip: ${hand.length} (generation ${[...hand].map(h => h.dataset.gen).join(', ')}, color ${hand[hand.length - 1].style.backgroundColor}) \u00b7 auto ${stripAuto ? 'on' : 'off'}` : `handover strip: none \u00b7 auto ${stripAuto ? 'on' : 'off'}`);
-  // WebKit ignores pointer-events for this hit test, so switch them back on for a moment.
-  const st = document.createElement('style'); st.textContent = '*,*::before,*::after{pointer-events:auto!important}'; document.head.append(st);
-  const hit = document.elementFromPoint(W / 2, 4); st.remove();
-  if (!hit) { L.push('nothing is at the top centre (195, 4)'); return { lines: L, verdict: 'none', candidate: '' }; }
-  L.push(`hit at (${Math.round(W / 2)}, 4): ${name(hit)}`);
-  // pseudo-elements hit-test as their element, so the page's own top scrim (body::after) is judged too
-  const boxes = [];
-  const bodyAfter = getComputedStyle(document.body, '::after');
-  const judge = (label, cs, r, ancestors) => {
-    const out = [], bd = ancestors.map(bdOf).find(Boolean) || bdOf(cs); let verdict = 'qualifies';
-    const wOk = r.width >= 0.9 * (W - 8) - 0.5, vp = r.width >= W - 8 && r.height >= H - 8, a = alphaOf(cs.backgroundColor);
-    out.push(`${label}: ${cs.position}, ${Math.round(r.width / W * 100)}% wide ${wOk ? '(ok, needs 90%)' : '(TOO NARROW, needs 90%)'}, ${Math.round(r.height)}px tall${r.height > 10 ? '' : ' (10px or less: WebKit reads pixels, not the CSS color)'}, z-index ${cs.zIndex}`);
-    out.push(`   background ${cs.backgroundColor} (alpha ${a.toFixed(2)}), opacity ${cs.opacity}, visibility ${cs.visibility}${bd ? ', backdrop-filter ' + bd : ''}`);
-    if (!wOk) verdict = 'rejected'; if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) verdict = 'rejected';
-    if (r.height >= 1.05 * H) verdict = 'rejected'; if (a < 0.1 && !(r.height > 10)) verdict = 'rejected';
-    if (verdict === 'qualifies' && a < 0.1) { out.push('   background is transparent: WebKit has to read pixels'); verdict = 'unclear'; }
-    if (verdict === 'qualifies' && bd) { out.push('   backdrop-filter in the chain: WebKit uses the page background color instead of this box'); verdict = 'falls back'; }
-    if (verdict === 'qualifies' && vp) { out.push('   viewport-sized: WebKit never lets such a box replace a color it already chose'); verdict = 'weak'; }
-    if (verdict === 'qualifies' && a < 0.75) out.push('   translucent (under 0.75): blended over the page background');
-    return { out, verdict };
-  };
-  const chain = []; for (let e = hit; e && e.nodeType === 1; e = e.parentElement) chain.push(e);
-  let result = null;
-  if (hit === document.body && bodyAfter.content !== 'none' && (bodyAfter.position === 'fixed' || bodyAfter.position === 'sticky')) {
-    const h = parseFloat(bodyAfter.height) || 0, r = { width: parseFloat(bodyAfter.width) || W, height: h };
-    result = { label: 'body::after (the page\u2019s top scrim)', ...judge('body::after', bodyAfter, r, []) };
-  }
-  if (!result) for (let i = 0; i < chain.length; i++) {
-    const e = chain[i], cs = getComputedStyle(e);
-    if (cs.position === 'fixed' || cs.position === 'sticky') { result = { label: name(e), ...judge(name(e), cs, e.getBoundingClientRect(), chain.slice(0, i)) }; break; }
-  }
-  if (!result) { L.push('walk up: no fixed or sticky box at the top centre \u2192 no candidate; WebKit would use the page background color'); return { lines: L, verdict: 'none', candidate: '' }; }
-  L.push('candidate \u2192 ' + result.label); for (const o of result.out) L.push(o);
-  L.push('verdict: ' + ({ qualifies: 'this box should give the status bar its color', 'falls back': 'edge found, but WebKit falls back to the page background color', weak: 'viewport-sized box: it may only count if nothing else did', rejected: 'rejected: WebKit would skip this box', unclear: 'unclear' }[result.verdict]));
-  // everything else fixed or sticky that touches the top edge (what could compete)
-  const others = []; let n = 0;
-  for (const e of document.body.querySelectorAll('*')) {
-    if (++n > 4000) break;
-    const cs = getComputedStyle(e); if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
-    const r = e.getBoundingClientRect(); if (r.width < 4 || r.top > 4 || r.bottom <= 0) continue;
-    others.push(`${name(e)} (${cs.position}, ${Math.round(r.width)}x${Math.round(r.height)}, z ${cs.zIndex}, bg alpha ${alphaOf(cs.backgroundColor).toFixed(2)}${bdOf(cs) ? ', backdrop-filter' : ''})`);
-  }
-  if (others.length) L.push('other fixed or sticky boxes at the top edge: ' + others.join('; '));
-  return { lines: L, verdict: result.verdict, candidate: result.label };
-}
-const STRIP_FIX = {
-  layer(color) {   // the strip layer is replaced by a brand-new element
-    const old = $('#topFill'); if (!old || !old.parentNode) return;
-    const fresh = document.createElement('div'); fresh.id = 'topFill'; fresh.className = 'top-fill'; fresh.setAttribute('aria-hidden', 'true');
-    fresh.style.backgroundColor = color; old.replaceWith(fresh);
-  },
-  color(color) {   // <html> takes a slightly different color (99% opaque) for a frame
-    const root = document.documentElement; root.style.backgroundColor = rgbaOf(color, .99);
-    afterFrames(() => { root.style.backgroundColor = color; });
-  },
-  scrim() {   // the blurred scrim over the strip is taken away for a frame, so its blur layer is built again
-    const root = document.documentElement; root.dataset.stripWake = '1';
-    afterFrames(() => { delete root.dataset.stripWake; });
-  },
-  nudge() {   // the scroller moves by one pixel and back
-    if (stripBaseY === null) stripBaseY = getY();
-    const base = stripBaseY, nudged = base > 0 ? base - 1 : 1;
-    stripNudging = true; try { scroller.scrollTop = nudged; } catch {}
-    afterFrames(() => { if (Math.abs(getY() - nudged) <= 1.5) setY(base); stripBaseY = null; setTimeout(() => { stripNudging = false; }, 120); });
-  },
-  scheme() {   // color-scheme is flipped for a frame: iOS treats that as a real appearance change
-    const root = document.documentElement;
-    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
-    root.style.colorScheme = dark ? 'light' : 'dark';
-    afterFrames(() => { root.style.removeProperty('color-scheme'); });
-  },
-  viewport() {   // the viewport tag is replaced, so iOS works out the safe areas and layers again
-    const old = document.querySelector('meta[name="viewport"]'); if (!old) return;
-    const m = document.createElement('meta'); m.name = 'viewport'; m.content = old.content; old.remove(); document.head.append(m);
-  },
-  rebuild() {   // the whole page is taken out of the layout and put back in the same instant (every layer is built again; only for testing)
-    const root = document.documentElement, y = getY();
-    root.style.display = 'none'; void root.offsetHeight; root.style.display = ''; void root.offsetHeight; setY(y);
-  },
-  handover(color) { handoverTopStrip(color); },   // a brand-new invisible strip in this color; the old one is removed
-  reload() { location.reload(); },
-};
-function wakeTopStrip(color) {
-  const seq = ++stripSeq;
-  for (const k of ['layer', 'color', 'scrim', 'nudge', 'scheme', 'viewport']) { try { STRIP_FIX[k](color); } catch {} }
-  afterFrames(() => { if (seq === stripSeq) document.documentElement.style.backgroundColor = color; });
-}
-function syncTopFill() {
-  try {
-    if (typeof getComputedStyle !== 'function') return;
-    const root = document.documentElement, color = getComputedStyle(root).getPropertyValue('--bg').trim();
-    if (!color) return;
-    const first = !stripColor, changed = color !== stripColor; stripColor = color;
-    const fill = $('#topFill');
-    if (fill) fill.style.backgroundColor = color;
-    root.style.backgroundColor = color;
-    if (stripAuto && (first || changed)) handoverTopStrip(color);
-    if (changed && !first && !stripPlain) { wakeTopStrip(color); schedulePulse(CHANGE_DELAY_MS); }   // not at startup (the page was just painted with the right color), and not when the color is the same
-  } catch {}
-}
-// Menu > Top strip test: runs one repair at a time on the current state, so the one that works on a real iPhone can be found.
-try {
-  const build = $('#stripBuild'); if (build) build.textContent = STRIP_BUILD;
-  document.querySelectorAll('[data-strip-try]').forEach(b => b.addEventListener('click', () => {
-    const k = b.dataset.stripTry, fn = STRIP_FIX[k], note = $('#stripTryNote'); if (!fn) return;
-    const color = stripColor || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-    try { fn(color); if (note) note.textContent = `Ran \u201c${b.textContent}\u201d at ${new Date().toLocaleTimeString()}. Page color ${color}.`; }
-    catch (e) { if (note) note.textContent = `\u201c${b.textContent}\u201d failed: ${e.message}`; }
-  }));
-  // iOS 27 tests: Diagnose (which box would WebKit pick?), Copy report, and Auto handover
-  let lastReport = '';
-  const diag = $('#stripDiag'), copyB = $('#stripCopy');
-  if (diag) diag.addEventListener('click', () => {
-    const note = $('#stripTryNote'); let r;
-    try { r = diagnoseTopEdge(); } catch (e) { r = { lines: ['Diagnose failed: ' + e.message] }; }
-    lastReport = r.lines.join('\n'); if (note) { note.textContent = lastReport; note.classList.add('strip-report'); }
-  });
-  if (copyB) copyB.addEventListener('click', async () => {
-    const note = $('#stripTryNote'); if (!lastReport) { diag && diag.click(); }
-    const ok = await copyText(lastReport); copyB.textContent = ok ? 'Copied' : 'Could not copy'; setTimeout(() => { copyB.textContent = 'Copy report'; }, 2000);
-  });
-  const syncAuto = () => document.querySelectorAll('[data-strip-auto-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stripAutoOpt === (stripAuto ? 'on' : 'off'))));
-  document.querySelectorAll('[data-strip-auto-opt]').forEach(b => b.addEventListener('click', () => {
-    stripAuto = b.dataset.stripAutoOpt === 'on';
-    try { stripAuto ? localStorage.setItem(HAND_KEY, 'on') : localStorage.removeItem(HAND_KEY); } catch {}
-    if (stripAuto) handoverTopStrip(stripColor || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()); else removeTopStrips();
-    syncAuto();
-  }));
-  syncAuto();
-} catch {}
 try { if (typeof matchMedia === 'function') { const dm = matchMedia('(prefers-color-scheme: dark)'); const onFlip = () => applyTheme(savedTheme()); (dm.addEventListener ? dm.addEventListener('change', onFlip) : dm.addListener && dm.addListener(onFlip)); } } catch {}
-addEventListener('pageshow', () => syncTopFill());
 function savedTheme() { try { const v = localStorage.getItem(THEME_KEY); return v === 'light' || v === 'dark' || v === 'holiday' ? v : 'system'; } catch { return 'system'; } }
 document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('click', () => {
   const mode = b.dataset.themeOpt;
@@ -3665,23 +3424,6 @@ document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('c
   applyTheme(mode);
 }));
 applyTheme(savedTheme());
-// ---- Strip pulse (iOS): put an invisible strip at the top and take it away again (what Menu > Top strip test > Auto handover On, then Off, does by hand).
-// Without it the strip behind the clock can keep its old color. Runs shortly after launch, after every theme color change (the launch one alone is not always
-// enough, e.g. with the Color spots background) and when the app comes back. Skipped with Auto handover on, which keeps its own strip.
-const PRIME_DELAY_MS = 800, CHANGE_DELAY_MS = 300, PRIME_HOLD_MS = 1000;
-const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let pulseTimer = 0, pulseStartTimer = 0;
-function pulseTopStrip() {
-  if (!isIOS() || stripAuto || stripPlain || document.hidden || !stripColor) return;
-  clearTimeout(pulseTimer);
-  handoverTopStrip(stripColor);
-  pulseTimer = setTimeout(() => { if (!stripAuto) removeTopStrips(); }, PRIME_HOLD_MS);   // (Auto may have been switched on meanwhile)
-}
-function schedulePulse(ms) {
-  clearTimeout(pulseStartTimer); pulseStartTimer = setTimeout(pulseTopStrip, ms);
-}
-if (document.readyState === 'complete') schedulePulse(PRIME_DELAY_MS); else addEventListener('load', () => schedulePulse(PRIME_DELAY_MS));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) schedulePulse(PRIME_DELAY_MS); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(savedTheme()); });   // left open past the end of the season: the theme steps back by itself
 // ---- Accent color, text size and card density (Menu > Appearance). Device settings kept in localStorage; the <head> script applies them before first paint.
 // The accent is stored as its base color plus the two shades computed from it, so the head script needs no color math.
