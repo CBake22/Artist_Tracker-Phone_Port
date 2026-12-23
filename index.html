@@ -949,6 +949,16 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 :root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row:is(.row-fav,.row-new)::after{content:"";position:absolute;inset:-1px;border:2px solid var(--accent);border-radius:inherit;pointer-events:none}
 :root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row.row-fav::after{border-color:var(--gold)}
 :root[data-outlines] :is(#feed,#upcomingFeed,#otdFeed) .row.row-new{background-image:linear-gradient(color-mix(in srgb,var(--accent) 9%,transparent),color-mix(in srgb,var(--accent) 9%,transparent))}   /* New = a faint accent tint (on top of the card's own background), so a favorite New card is one gold ring over a tinted card, not two rings */
+/* ---- Feed search: one box across the column, with the scope button and the clear button inside it ---- */
+.feed-search{display:flex;align-items:center;gap:.25rem;width:100%;margin:0 0 .9rem;padding:0 .25rem 0 .75rem;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--radius-sm)}
+.feed-search[hidden]{display:none}
+.feed-search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.feed-search input{flex:1;min-width:0;min-height:44px;border:0;outline:0;padding:0;background:transparent;color:var(--ink);font:inherit;font-size:max(16px,1rem)}
+.feed-search button{flex:none;min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+#searchScope{min-width:5.2rem;font-size:.8rem;font-weight:650;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+#searchClear{width:38px;font-size:1rem}
+.search-count{grid-column:1/-1;margin:0;color:var(--muted);font-size:.85rem}
+@media (min-width:701px){.feed-search{max-width:540px}}
 /* ---- Desktop mode (wide screen + mouse; set by <html data-desktop>). A left sidebar replaces the two bottom bars, lists use several columns,
    Menu has two columns, and the release details open in a drawer on the right. Phones and tablets never match, so none of this touches them. ---- */
 @keyframes drawerIn{from{transform:translateX(100%)}}
@@ -1028,6 +1038,11 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 
   <section id="trackerPanel" class="tab-panel" role="tabpanel" aria-labelledby="releasesSub">
     
+    <div class="feed-search" id="feedSearch" role="search" hidden>
+      <input type="text" id="feedQuery" placeholder="Search releases" aria-label="Search stored releases" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <button type="button" id="searchScope" aria-label="Searching all. Press to change.">All</button>
+      <button type="button" id="searchClear" aria-label="Clear search">✕</button>
+    </div>
     <div id="filterPanel" hidden>
     <div class="filter-toggles">
       <button class="btn filter-toggle" type="button" id="artistToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
@@ -1190,6 +1205,10 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="condensed"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="2.5" width="50" height="7" rx="2"/><rect x="6" y="4" width="4" height="4" rx="1"/><rect x="3" y="12" width="50" height="7" rx="2"/><rect x="6" y="13.5" width="4" height="4" rx="1"/><rect x="3" y="21.5" width="50" height="7" rx="2"/><rect x="6" y="23" width="4" height="4" rx="1"/><rect x="3" y="31" width="50" height="7" rx="2"/><rect x="6" y="32.5" width="4" height="4" rx="1"/></svg><span>Condensed</span></button>
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="grid"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="3" width="23" height="34" rx="3"/><rect x="6" y="6" width="17" height="17" rx="2"/><path d="M6 28.5h12M6 32.5h8"/><rect x="30" y="3" width="23" height="34" rx="3"/><rect x="33" y="6" width="17" height="17" rx="2"/><path d="M33 28.5h12M33 32.5h8"/></svg><span>Grid</span></button>
             </div>
+          </details>
+          <details class="menu-row" data-menu="searchbox">
+            <summary><h3>Search box</h3></summary><p class="panel-sub">Shows the search box at the top of Releases.</p>
+            <div class="seg" role="group" aria-label="Search box"><button class="btn" type="button" data-search-opt="on" aria-pressed="true">On</button><button class="btn" type="button" data-search-opt="off" aria-pressed="false">Off</button></div>
           </details>
           <details class="menu-row" data-menu="swipe">
             <summary><h3>Swipe a release</h3></summary><p class="panel-sub">On Releases, swipe a release left to clear its New flag, or right to set it. An Undo appears at the bottom. Swiping is turned off in the Grid layout.</p>
@@ -1846,6 +1865,7 @@ function releaseRow(r, { upcoming = false, otd = false } = {}) {
   const info = el('div', 'info'), t = titleLine(r);
   const meta = metaLine(r, false);   // the type pill never goes in the credits line now
   info.append(t, meta);
+  if (isMuted(r)) info.append(el('div', 'meta', 'Muted'));   // only search results include muted releases
   if (upcoming) {   // the countdown has its own line under the credits
     const n = daysUntil(r.release_date), when = el('div', 'meta when');
     when.append(el('span', 'countdown', n === 1 ? 'Tomorrow' : `In ${n} days`)); info.append(when);
@@ -1896,6 +1916,35 @@ function moreTrigger(key, label, load) {   // the node to put after the list
   moreWatch.set(key, io); io.observe(s);   // (it also fires at once if the marker is already that close, so a tall screen fills up)
   return s;
 }
+// ---- Feed search: looks through every stored release (upcoming and muted ones too), whatever the filters say. Every typed word has to match.
+const SEARCH_SCOPES = [['all', 'All'], ['artists', 'Artists'], ['releases', 'Releases']];
+let feedQuery = '', searchScope = 0;
+const SEARCH_BOX_KEY = 'artistTracker.searchBox';   // Menu > Release format > Search box; on unless turned off
+let searchBoxOn = true; try { searchBoxOn = localStorage.getItem(SEARCH_BOX_KEY) !== 'off'; } catch {}
+function searchText(r) {
+  const index = getFollowedIndex(), cache = index.search ||= new WeakMap();
+  let v = cache.get(r);
+  if (!v) {
+    const c = creditedArtistNames(r);
+    v = { releases: fold(splitTitle(r).title), artists: fold([...c.primary, ...c.guests, ...(r.artist_names || [])].join(' | ')) };
+    v.all = v.releases + ' | ' + v.artists;
+    cache.set(r, v);
+  }
+  return v;
+}
+function searchMatches() {   // newest first, the order the list is already in
+  const words = fold(feedQuery).split(/\s+/).filter(Boolean), key = SEARCH_SCOPES[searchScope][0];
+  return releases.filter(r => { const t = searchText(r)[key]; return words.every(w => t.includes(w)); });
+}
+function renderSearch(feed) {
+  const rows = searchMatches(), prevIds = feedState.ids;
+  feedState = { rows, weekRows: new Set(), grp: null, month: null, ids: new Set() };
+  if (!rows.length) { feed.append(el('p', 'empty', `Nothing stored matches \u201c${feedQuery.trim()}\u201d.`)); return; }
+  feed.append(el('p', 'search-count', `${rows.length} result${rows.length === 1 ? '' : 's'}`));
+  drawFeedRows(feed, rows.slice(0, shown), prevIds);
+  appendMoreFeed(feed);
+  syncMonths(true);
+}
 function renderFeed() { return keepImgs($('#feed'), renderFeedNow); }
 function renderFeedNow() {
   const feed = $('#feed'); feed.replaceChildren(); stopMore('feed');
@@ -1917,6 +1966,8 @@ function renderFeedNow() {
   updateHeader(total);
   $('.filter-bar').hidden = !artists.length;
   if (!artists.length) $('#filterPanel').hidden = true;
+  $('#feedSearch').hidden = !artists.length || !searchBoxOn;
+  if (artists.length && feedQuery.trim()) { renderSearch(feed); return; }
   if (!total && !artists.length) { feed.append(onboardingCard()); return; }
   if (!total) {
     const message = !artists.length
@@ -1960,7 +2011,7 @@ function drawFeedRows(feed, batch, prev) {
       }
     }
     st.ids.add(r.collection_id);
-    const node = releaseRow(r);
+    const node = releaseRow(r, { upcoming: !isOut(r) });   // (only search results can be upcoming)
     feed.append(prev && prev.has(r.collection_id) ? node : enter(node, n++));
   }
 }
@@ -2016,8 +2067,8 @@ function patchFeedRows(ids) {
   for (const r of releases) {
     if (!(r.group_ids || [r.collection_id]).some(id => set.has(Number(id)))) continue;
     const w = onScreen.get(Number(r.collection_id));
-    if (!w) { if (unseenOnly && r.is_new) return full(); continue; }   // not drawn: either paged out, or it must come back under "Unseen only"
-    if (unseenOnly && !r.is_new) gone.push(w); else swapRow(w, r);
+    if (!w) { if (unseenOnly && !feedQuery.trim() && r.is_new) return full(); continue; }   // not drawn: either paged out, or it must come back under "Unseen only"
+    if (unseenOnly && !feedQuery.trim() && !r.is_new) gone.push(w); else swapRow(w, r);
   }
   if (!gone.length) return;
   if (isMoreNode(feed.lastElementChild)) return full();   // rows still to come were chosen before this change
@@ -3198,6 +3249,27 @@ $('#artistQuery').addEventListener('keydown', e => {
     e.target.value = ''; artistQuery = ''; artistsShown = ARTIST_PAGE; renderFollowing();
   }
 });
+function applySearch() { shown = 40; renderFeed(); }
+$('#feedQuery').addEventListener('input', e => { feedQuery = e.target.value; applySearch(); });
+$('#feedQuery').addEventListener('keydown', e => {
+  if (e.key === 'Enter') e.target.blur();   // results are already there: just put the keyboard away
+  else if (e.key === 'Escape') $('#searchClear').click();
+});
+$('#searchClear').addEventListener('click', () => { const q = $('#feedQuery'); q.value = feedQuery = ''; applySearch(); q.focus(); });
+$('#searchScope').addEventListener('click', e => {
+  searchScope = (searchScope + 1) % SEARCH_SCOPES.length;
+  const label = SEARCH_SCOPES[searchScope][1], b = e.currentTarget;
+  b.textContent = label; b.setAttribute('aria-label', `Searching ${label.toLowerCase()}. Press to change.`);
+  if (feedQuery.trim()) applySearch();
+});
+function syncSearchBoxUI() { document.querySelectorAll('[data-search-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.searchOpt === (searchBoxOn ? 'on' : 'off')))); }
+document.querySelectorAll('[data-search-opt]').forEach(b => b.addEventListener('click', () => {
+  searchBoxOn = b.dataset.searchOpt === 'on';
+  try { searchBoxOn ? localStorage.removeItem(SEARCH_BOX_KEY) : localStorage.setItem(SEARCH_BOX_KEY, 'off'); } catch {}
+  if (!searchBoxOn) $('#feedQuery').value = feedQuery = '';   // a hidden box must not keep filtering the feed
+  shown = 40; syncSearchBoxUI(); renderAll();
+}));
+syncSearchBoxUI();
 function loadMoreArtists() { artistsShown += ARTIST_PAGE; renderFollowing(); }
 $('#periodSelect').addEventListener('change', e => {
   const v = e.target.value;
