@@ -965,7 +965,9 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 @media (min-width:701px){.feed-search{max-width:540px}}
 /* ---- Menu > Tab bar > Tab labels: Off shows icons only. The words are hidden from view but still read by VoiceOver. The desktop sidebar keeps them. ---- */
 :root[data-tab-labels="off"]:not([data-desktop]) .tabs .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-:root[data-tab-labels="off"]:not([data-desktop]) .tabs .tab{min-height:50px;justify-content:center}
+:root[data-tab-labels="off"]:not([data-desktop]) .tabs .tab{justify-content:center;padding-top:.3rem;padding-bottom:calc(.3rem + 3px)}
+:root[data-tab-labels="off"]:not([data-desktop]) .tabs:not(.compact) .tab{min-height:calc(2.1875rem + 28px)}   /* as tall as a tab with its word */
+:root[data-tab-labels="off"]:not([data-desktop]) .tabs .tab svg{width:29px;height:29px}
 /* ---- Desktop mode (wide screen + mouse; set by <html data-desktop>). A left sidebar replaces the two bottom bars, lists use several columns,
    Menu has two columns, and the release details open in a drawer on the right. Phones and tablets never match, so none of this touches them. ---- */
 @keyframes drawerIn{from{transform:translateX(100%)}}
