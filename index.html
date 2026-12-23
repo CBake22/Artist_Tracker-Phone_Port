@@ -967,7 +967,8 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 :root[data-tab-labels="off"]:not([data-desktop]) .tabs .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :root[data-tab-labels="off"]:not([data-desktop]) .tabs .tab{justify-content:center;padding-top:.3rem;padding-bottom:calc(.3rem + 3px)}
 :root[data-tab-labels="off"]:not([data-desktop]) .tabs:not(.compact) .tab{min-height:calc(2.1875rem + 28px)}   /* as tall as a tab with its word */
-:root[data-tab-labels="off"]:not([data-desktop]) .tabs .tab svg{width:29px;height:29px}
+:root[data-tab-labels="off"]:not([data-desktop]) .tabs .tab svg{width:29px;height:29px;transition:width .3s ease,height .3s ease,transform .35s cubic-bezier(.34,1.56,.64,1)}
+:root[data-tab-labels="off"]:not([data-desktop]) .tabs.compact .tab svg{width:23px;height:23px}   /* shrunk on scroll: the same size as with labels */
 /* ---- Desktop mode (wide screen + mouse; set by <html data-desktop>). A left sidebar replaces the two bottom bars, lists use several columns,
    Menu has two columns, and the release details open in a drawer on the right. Phones and tablets never match, so none of this touches them. ---- */
 @keyframes drawerIn{from{transform:translateX(100%)}}
