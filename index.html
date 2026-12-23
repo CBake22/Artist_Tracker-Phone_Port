@@ -955,8 +955,9 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 .feed-search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 .feed-search input{flex:1;min-width:0;min-height:44px;border:0;outline:0;padding:0;background:transparent;color:var(--ink);font:inherit;font-size:max(16px,1rem)}
 .feed-search button{flex:none;min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
-#searchScope{display:flex;align-items:center;justify-content:center;width:38px;padding:0;font-size:.8rem;font-weight:650;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
-#searchClear{width:38px;font-size:1rem}
+#searchScope{display:flex;align-items:center;justify-content:center;width:38px;padding:0;font-size:.8rem;font-weight:650;color:var(--accent)}
+#searchClear,#qClear{width:38px;font-size:1rem}
+#searchForm .feed-search{flex:1;width:auto;min-width:0;margin:0}
 .search-count{grid-column:1/-1;margin:0;color:var(--muted);font-size:.85rem}
 @media (min-width:701px){.feed-search{max-width:540px}}
 /* ---- Desktop mode (wide screen + mouse; set by <html data-desktop>). A left sidebar replaces the two bottom bars, lists use several columns,
@@ -1105,8 +1106,8 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 
   <section id="artistsPanel" class="tab-panel" role="tabpanel" aria-labelledby="artistsTab" hidden>
     <div class="artist-menu-grid">
-      <section class="artist-search"><h2>Find an artist</h2><p class="panel-sub">Start typing to search Apple Music and add artists to your tracker.</p>
-        <form id="searchForm"><input type="search" id="q" placeholder="Search artist name" aria-label="Search artist name" required><button class="btn primary" type="submit">Search</button></form>
+      <section class="artist-search"><h2>Add artist</h2>
+        <form id="searchForm"><div class="feed-search"><input type="text" id="q" placeholder="Search artist name" aria-label="Search artist name" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" required><button type="button" id="qClear" aria-label="Clear search">✕</button></div><button class="btn primary" type="submit">Search</button></form>
         <ul id="results" class="artist-list"></ul>
       </section>
       <section class="artist-library"><div class="panel-heading"><div><h2>Followed Artists</h2><p class="panel-sub" id="artistCount"></p></div></div>
@@ -3274,7 +3275,7 @@ const SCOPE_SVG = body => `<svg viewBox="0 0 24 24" width="18" height="18" fill=
 const SCOPE_ICONS = { artists: SCOPE_SVG('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/>'),   // a person
   releases: SCOPE_SVG('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>') };   // the Music tab's note
 // Neither button takes the focus: the keyboard stays as it was, open or closed.
-for (const id of ['#searchScope', '#searchClear']) $(id).addEventListener('mousedown', e => e.preventDefault());
+for (const id of ['#searchScope', '#searchClear', '#qClear']) $(id).addEventListener('mousedown', e => e.preventDefault());
 function applySearch() { shown = 40; renderFeed(); }
 $('#feedQuery').addEventListener('input', e => { feedQuery = e.target.value; applySearch(); });
 $('#feedQuery').addEventListener('keydown', e => {
@@ -3297,6 +3298,7 @@ document.querySelectorAll('[data-search-opt]').forEach(b => b.addEventListener('
   shown = 40; syncSearchBoxUI(); renderAll();
 }));
 syncSearchBoxUI();
+$('#qClear').addEventListener('click', () => { $('#q').value = ''; clearSearchResults(); });
 function loadMoreArtists() { artistsShown += ARTIST_PAGE; renderFollowing(); }
 $('#periodSelect').addEventListener('change', e => {
   const v = e.target.value;
