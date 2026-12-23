@@ -963,6 +963,9 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 #searchForm .feed-search{flex:1;width:auto;min-width:0;margin:0}
 .search-count{grid-column:1/-1;margin:0;color:var(--muted);font-size:.85rem}
 @media (min-width:701px){.feed-search{max-width:540px}}
+/* ---- Menu > Tab bar > Tab labels: Off shows icons only. The words are hidden from view but still read by VoiceOver. The desktop sidebar keeps them. ---- */
+:root[data-tab-labels="off"]:not([data-desktop]) .tabs .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-tab-labels="off"]:not([data-desktop]) .tabs .tab{min-height:50px;justify-content:center}
 /* ---- Desktop mode (wide screen + mouse; set by <html data-desktop>). A left sidebar replaces the two bottom bars, lists use several columns,
    Menu has two columns, and the release details open in a drawer on the right. Phones and tablets never match, so none of this touches them. ---- */
 @keyframes drawerIn{from{transform:translateX(100%)}}
@@ -1189,6 +1192,10 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
           <details class="menu-row" data-menu="tabbar" id="tabBarRow">
             <summary><h3>Tab bar</h3></summary><p class="panel-sub">Floating is a rounded bar that hovers above the bottom edge, slims down as you scroll and lets you drag the selection pill between tabs (solid in Standard, glass in Glass). Attached is the full-width bar fixed to the bottom of the screen.</p>
             <div class="seg" role="group" aria-label="Tab bar"><button class="btn" type="button" data-tabbar-opt="floating" aria-pressed="true">Floating</button><button class="btn" type="button" data-tabbar-opt="attached" aria-pressed="false">Attached</button></div>
+          </details>
+          <details class="menu-row" data-menu="tablabels">
+            <summary><h3>Tab labels</h3></summary><p class="panel-sub">Show the words Music, Artists and Menu under the tab icons, or the icons only.</p>
+            <div class="seg" role="group" aria-label="Tab labels"><button class="btn" type="button" data-tablabels-opt="on" aria-pressed="true">Icons and text</button><button class="btn" type="button" data-tablabels-opt="off" aria-pressed="false">Icons only</button></div>
           </details>
           <details class="menu-row" data-menu="tabshrink" id="tabShrinkRow" hidden>
             <summary><h3>Shrink on scroll</h3></summary><p class="panel-sub">Whether the floating tab bar folds its labels away while you scroll. Off keeps it full size, so every tab is always one tap away.</p>
@@ -3302,6 +3309,18 @@ document.querySelectorAll('[data-search-opt]').forEach(b => b.addEventListener('
 }));
 syncSearchBoxUI();
 $('#qClear').addEventListener('click', () => { $('#q').value = ''; clearSearchResults(); });
+const TAB_LABELS_KEY = 'artistTracker.tabLabels';
+function applyTabLabels(on) {
+  const root = document.documentElement;
+  if (root) { if (on) delete root.dataset.tabLabels; else root.dataset.tabLabels = 'off'; }
+  document.querySelectorAll('[data-tablabels-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tablabelsOpt === (on ? 'on' : 'off'))));
+}
+document.querySelectorAll('[data-tablabels-opt]').forEach(b => b.addEventListener('click', () => {
+  const on = b.dataset.tablabelsOpt === 'on';
+  try { on ? localStorage.removeItem(TAB_LABELS_KEY) : localStorage.setItem(TAB_LABELS_KEY, 'off'); } catch {}
+  applyTabLabels(on); placeTabPill();
+}));
+try { applyTabLabels(localStorage.getItem(TAB_LABELS_KEY) !== 'off'); } catch { applyTabLabels(true); }
 function loadMoreArtists() { artistsShown += ARTIST_PAGE; renderFollowing(); }
 $('#periodSelect').addEventListener('change', e => {
   const v = e.target.value;
