@@ -51,6 +51,9 @@
 html,body{height:100%;overflow:hidden}
 .scroller{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
 html.sheet-open .scroller{overflow:hidden}
+/* iOS Home Screen copy with the translucent status bar: it can open one status bar short, leaving a band under the tab bar. A 100vh root makes iOS
+   use the whole screen. Copies with a solid status bar (data-bar="solid", see detectSolidBar) are left alone. */
+@media (display-mode:standalone) and (orientation:portrait){html:not([data-bar="solid"]),html:not([data-bar="solid"]) body{height:100vh}}
 /* The page color lives on <html> only. Once <html> has its own background, a background on <body> is painted
    ABOVE the z-index:-1 layers (Glass glow, color spots, Holiday spots) and hides them. So <body> stays transparent. */
 html{background:var(--bg)}
