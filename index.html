@@ -1042,6 +1042,11 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
     <div class="failures-actions"><button class="btn quiet" id="failuresRetry" type="button">Check again</button></div>
   </details>
 
+  <div class="nudge" id="installHint" role="note" hidden>
+    <p><strong>Add Artist Tracker to your Home Screen</strong> to open it full screen, like an app. In Safari, tap Share (it may be under the ••• button), then <strong>Add to Home Screen</strong>, then Add.</p>
+    <p id="installHintData" hidden>The Home Screen app may not see the artists you follow here. Export a backup from Menu first, then import it there.</p>
+    <div class="nudge-actions"><button class="btn quiet" id="installHintClose" type="button">Got it</button></div>
+  </div>
   <div class="nudge" id="backupNudge" role="status" hidden>
     <p id="backupNudgeText"></p>
     <div class="nudge-actions"><button class="btn primary" id="backupNudgeExport" type="button">Export backup</button><button class="btn quiet" id="backupNudgeLater" type="button">Remind me later</button></div>
@@ -4104,7 +4109,18 @@ async function backupNeeded() {
   if (sig === dataSig()) return null;                     // old, but nothing has changed since: it is still up to date
   return { days: Math.floor((now - t) / 864e5) };
 }
+// Home Screen hint: for an iPhone opening the page in the browser. "Got it" hides it for good on this device.
+var INSTALL_HINT_KEY = 'artistTracker.installHintSeen';   // (var: the first tab selection paints the hint before this line runs)
+function paintInstallHint() {
+  const box = $('#installHint'); if (!box) return;
+  let seen = false; try { seen = localStorage.getItem(INSTALL_HINT_KEY) === '1'; } catch {}
+  let standalone = navigator.standalone === true; try { standalone = standalone || matchMedia('(display-mode: standalone)').matches; } catch {}
+  box.hidden = seen || standalone || !/iPhone|iPod/.test(navigator.userAgent || '') || !BACKUP_NUDGE_VIEWS.has(activeView);
+  if (!box.hidden) $('#installHintData').hidden = !artists.length;
+}
+$('#installHintClose').addEventListener('click', () => { try { localStorage.setItem(INSTALL_HINT_KEY, '1'); } catch {} $('#installHint').hidden = true; });
 function paintBackupNudge() {
+  paintInstallHint();
   const box = $('#backupNudge'); if (!box) return;
   const show = !!nudgeInfo && BACKUP_NUDGE_VIEWS.has(activeView);
   if (show) $('#backupNudgeText').textContent = nudgeInfo.never
