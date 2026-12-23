@@ -955,7 +955,7 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 .feed-search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 .feed-search input{flex:1;min-width:0;min-height:44px;border:0;outline:0;padding:0;background:transparent;color:var(--ink);font:inherit;font-size:max(16px,1rem)}
 .feed-search button{flex:none;min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
-#searchScope{min-width:5.2rem;font-size:.8rem;font-weight:650;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+#searchScope{display:flex;align-items:center;justify-content:center;width:38px;padding:0;font-size:.8rem;font-weight:650;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 #searchClear{width:38px;font-size:1rem}
 .search-count{grid-column:1/-1;margin:0;color:var(--muted);font-size:.85rem}
 @media (min-width:701px){.feed-search{max-width:540px}}
@@ -3249,17 +3249,23 @@ $('#artistQuery').addEventListener('keydown', e => {
     e.target.value = ''; artistQuery = ''; artistsShown = ARTIST_PAGE; renderFollowing();
   }
 });
+const SCOPE_SVG = body => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
+const SCOPE_ICONS = { artists: SCOPE_SVG('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/>'),   // a person
+  releases: SCOPE_SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>') };   // a record
+// Neither button takes the focus: the keyboard stays as it was, open or closed.
+for (const id of ['#searchScope', '#searchClear']) $(id).addEventListener('mousedown', e => e.preventDefault());
 function applySearch() { shown = 40; renderFeed(); }
 $('#feedQuery').addEventListener('input', e => { feedQuery = e.target.value; applySearch(); });
 $('#feedQuery').addEventListener('keydown', e => {
   if (e.key === 'Enter') e.target.blur();   // results are already there: just put the keyboard away
   else if (e.key === 'Escape') $('#searchClear').click();
 });
-$('#searchClear').addEventListener('click', () => { const q = $('#feedQuery'); q.value = feedQuery = ''; applySearch(); q.focus(); });
+$('#searchClear').addEventListener('click', () => { const q = $('#feedQuery'); q.value = feedQuery = ''; applySearch(); });
 $('#searchScope').addEventListener('click', e => {
   searchScope = (searchScope + 1) % SEARCH_SCOPES.length;
-  const label = SEARCH_SCOPES[searchScope][1], b = e.currentTarget;
-  b.textContent = label; b.setAttribute('aria-label', `Searching ${label.toLowerCase()}. Press to change.`);
+  const [key, label] = SEARCH_SCOPES[searchScope], b = e.currentTarget;
+  if (SCOPE_ICONS[key]) b.innerHTML = SCOPE_ICONS[key]; else b.textContent = label;
+  b.title = label; b.setAttribute('aria-label', `Searching ${label.toLowerCase()}. Press to change.`);
   if (feedQuery.trim()) applySearch();
 });
 function syncSearchBoxUI() { document.querySelectorAll('[data-search-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.searchOpt === (searchBoxOn ? 'on' : 'off')))); }
