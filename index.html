@@ -2085,6 +2085,30 @@ function showMoreFeed() {
 }
 
 const unseenReleases = () => { const today = localDateString(); return releases.filter(r => r.is_new && isOut(r, today) && !isMuted(r) && formatOn.has(typeOf(r))); };
+// Desktop: the New count shows in the browser tab, in the title and on the icon. (var: the first tab selection sets the title before these lines run.)
+var titleBase, newTitleCount;
+function setTitle(base) { titleBase = base; paintTitle(); }
+function paintTitle() {
+  const n = isDesktop() ? newTitleCount || 0 : 0;
+  document.title = (n ? `(${n > 99 ? '99+' : n}) ` : '') + (titleBase || 'Release Tracker');
+}
+function paintFavicon() {   // the logo's four bars in the accent color, with the count in a red circle
+  let link = document.querySelector('link[rel="icon"]');
+  if (!isDesktop()) { if (link && link.dataset && link.dataset.drawn) link.remove(); return; }
+  const c = document.createElement('canvas'), g = c.getContext && c.getContext('2d'); if (!g) return;
+  c.width = c.height = 64;
+  g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2f4bff';
+  g.lineCap = 'round'; g.lineWidth = 11;
+  for (const [x, top] of [[7, 30], [23, 7], [39, 19], [55, 38]]) { g.beginPath(); g.moveTo(x, top); g.lineTo(x, 57); g.stroke(); }
+  const n = newTitleCount || 0;
+  if (n) {
+    g.fillStyle = '#d6202a'; g.beginPath(); g.arc(44, 44, 20, 0, 6.2832); g.fill();
+    g.fillStyle = '#fff'; g.font = 'bold 28px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(n > 9 ? '9+' : String(n), 44, 46);
+  }
+  if (!link || !link.href) { link = document.createElement('link'); link.rel = 'icon'; link.dataset.drawn = '1'; document.head.append(link); }
+  link.href = c.toDataURL('image/png');
+}
 function updateNew() {
   const n = unseenReleases().length, badge = $('#newCount');
   badge.textContent = n > 99 ? '99+' : (n || ''); badge.hidden = !n;
@@ -2093,6 +2117,7 @@ function updateNew() {
   $('#releasesSub').setAttribute('aria-label', n ? `Releases, ${n} new` : 'Releases');
   $('#markSeenBtn').hidden = !n;
   applyBadge(n);
+  newTitleCount = n; paintTitle(); paintFavicon();
 }
 async function markSeen(ids) {
   try { await DB.markSeen(ids); }
@@ -2426,7 +2451,7 @@ function selectTab(which) {
     sub.classList.toggle('active', on); sub.setAttribute('aria-selected', String(on));
   }
   if (which === 'menu') refreshLastBackup();   // ("3 days ago" moves on while the app stays open)
-  if (which !== 'profile') { currentTab = lastTab = which; if (MUSIC_VIEWS.has(which)) lastMusic = which; document.title = 'Release Tracker'; }
+  if (which !== 'profile') { currentTab = lastTab = which; if (MUSIC_VIEWS.has(which)) lastMusic = which; setTitle('Release Tracker'); }
   activeView = which;
   flushDirty();
   setY(which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
@@ -2734,7 +2759,7 @@ function showProfile(id) {
   selectTab('profile');
   setY(0);
   if (!artist) {
-    profileArtist = null; document.title = 'Release Tracker';
+    profileArtist = null; setTitle('Release Tracker');
     $('#profile').replaceChildren(el('p', 'empty', 'This artist is not in your followed list.'));
     return;
   }
@@ -2772,7 +2797,7 @@ function renderProfileNow(artist) {
   profileArtist = artist;
   const id = Number(artist.artist_id), fav = favoriteArtistIds.has(String(id));
   const box = $('#profile'); box.replaceChildren();
-  document.title = `${artist.name} · Release Tracker`;
+  setTitle(`${artist.name} · Release Tracker`);
 
   const today = localDateString();
   const mine = releases.filter(r => releaseArtistIds(r).some(ownerId => Number(ownerId) === id));
@@ -3628,6 +3653,7 @@ function applyTheme(mode) {
   const help = $('#holidayHelp'); if (help) help.hidden = !season;
   document.querySelectorAll('[data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === (forced ? mode : 'system'))));
   const note = $('#accentHolidayNote'); if (note) note.hidden = !holiday;   // the accent picker is overruled while Holiday is on
+  paintFavicon();
   setSnow(holiday && !!h.snow);   // falling snow only where the holiday wants it
   // Browser/status-bar color: follow the device by default, or the page's own choice when Light, Dark or Holiday is forced.
   const bg = { light: '#ECEFF3', dark: '#0F1218' }, holidayBg = '#F1EADF';
@@ -3733,6 +3759,7 @@ function applyAccent(hex, persist) {
   }
   if (persist) { try { v ? localStorage.setItem(ACCENT_KEY, JSON.stringify({ h: hex.toLowerCase(), l: v.l, d: v.d, bl: v.bl, bd: v.bd })) : localStorage.removeItem(ACCENT_KEY); } catch {} }
   syncAccentUI(ok ? hex.toLowerCase() : '');
+  paintFavicon();
 }
 renderAccentPicks(); applyAccent(savedAccent(), true);   // (saving again upgrades an older stored accent with the background hues)
 // Text size: Small, Default or Large (the root font size; everything is in rem). Card density: Comfortable or Compact (CSS keyed on <html data-density>).
@@ -3911,6 +3938,7 @@ function applyDesktop() {
   const root = document.documentElement; if (!root) return;
   if (isDesktop()) root.dataset.desktop = '1'; else delete root.dataset.desktop;
   applyTabBar(); refreshScrollUI(true); updateJump();
+  paintTitle(); paintFavicon();
 }
 if (desktopMQ) { if (desktopMQ.addEventListener) desktopMQ.addEventListener('change', applyDesktop); else if (desktopMQ.addListener) desktopMQ.addListener(applyDesktop); }
 applyDesktop();
