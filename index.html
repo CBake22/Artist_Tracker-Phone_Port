@@ -1261,6 +1261,20 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
           </details>
         </div>
       </section>
+      <section class="menu-section" aria-labelledby="mhSettings">
+        <h2 id="mhSettings">Display settings</h2>
+        <div class="menu-card">
+          <details class="menu-row" data-menu="displaydefault">
+            <summary><h3>My default</h3></summary><p class="panel-sub">Save how the app looks now, and come back to it after trying other options.</p>
+            <div class="artist-tools"><button class="btn" id="saveDefaultBtn" type="button">Save as my default</button><button class="btn" id="resetDefaultBtn" type="button">Reset to my default</button></div>
+            <p class="panel-sub" id="defaultNote" aria-live="polite"></p>
+          </details>
+          <details class="menu-row" data-menu="settingsfile">
+            <summary><h3>Settings file</h3></summary><p class="panel-sub">Move your display settings to another copy of the app. Artists and releases are not included; use Backups for those.</p>
+            <div class="artist-tools"><button class="btn" id="exportSettingsBtn" type="button">Export settings</button><button class="btn" id="importSettingsBtn" type="button">Import settings</button><input type="file" id="settingsFile" accept="application/json,.json" hidden></div>
+          </details>
+        </div>
+      </section>
       <section class="menu-section" aria-labelledby="mhBackups">
         <h2 id="mhBackups">Backups</h2>
         <div class="menu-card">
@@ -3323,6 +3337,58 @@ document.querySelectorAll('[data-tablabels-opt]').forEach(b => b.addEventListene
   applyTabLabels(on); placeTabPill();
 }));
 try { applyTabLabels(localStorage.getItem(TAB_LABELS_KEY) !== 'off'); } catch { applyTabLabels(true); }
+// ---- Display settings: one saved default, and a settings file. Only looks are covered; a null value means "the app's own default".
+const DISPLAY_KEYS = ['theme', 'accent', 'textSize', 'density', 'outlines', 'style', 'glassBg', 'glassLevel', 'glassPerf', 'tabBar', 'tabLabels', 'tabShrink',
+  'appIcon', 'formats', 'layout', 'searchBox', 'artistLayout'].map(k => 'artistTracker.' + k);
+const DEFAULT_KEY = 'artistTracker.displayDefault';
+const readSettings = () => Object.fromEntries(DISPLAY_KEYS.map(k => [k, localStorage.getItem(k)]));
+function writeSettings(values) {   // unknown keys and odd values are ignored
+  for (const k of DISPLAY_KEYS) {
+    const v = values[k];
+    if (typeof v === 'string' && v.length < 2000) localStorage.setItem(k, v);
+    else if (v === null) localStorage.removeItem(k);
+  }
+}
+function savedDefault() { try { const v = JSON.parse(localStorage.getItem(DEFAULT_KEY) || 'null'); return v && v.settings ? v : null; } catch { return null; } }
+function syncDefaultUI() {
+  const d = savedDefault();
+  $('#resetDefaultBtn').disabled = !d;
+  $('#defaultNote').textContent = d ? 'Default saved ' + new Date(d.saved).toLocaleDateString() + '.' : 'No default saved yet.';
+}
+function reloadToMenu() {   // a reload applies every setting the same way as opening the app
+  try { sessionStorage.setItem('artistTracker.toMenu', '1'); } catch {}
+  location.reload();
+}
+$('#saveDefaultBtn').addEventListener('click', () => {
+  try { localStorage.setItem(DEFAULT_KEY, JSON.stringify({ saved: Date.now(), settings: readSettings() })); syncDefaultUI(); }
+  catch { status('Could not save the default in this browser.', true); }
+});
+$('#resetDefaultBtn').addEventListener('click', () => {
+  const d = savedDefault();
+  if (!d || !confirm('Reset the display settings to your saved default?')) return;
+  try { writeSettings(d.settings); reloadToMenu(); } catch { status('Could not reset the settings.', true); }
+});
+$('#exportSettingsBtn').addEventListener('click', async () => {
+  try {
+    const data = { app: 'artist-tracker-settings', version: 1, settings: readSettings(), myDefault: savedDefault() };
+    const file = new File([JSON.stringify(data, null, 2)], `artist-tracker-settings-${localDateString()}.json`, { type: 'application/json' });
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+  } catch (e) { if (e.name !== 'AbortError') status('Export failed: ' + e.message, true); }
+});
+$('#importSettingsBtn').addEventListener('click', () => $('#settingsFile').click());
+$('#settingsFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'artist-tracker-settings' || !d.settings) throw new Error('Not an Artist Tracker settings file');
+    writeSettings(d.settings);
+    if (d.myDefault && d.myDefault.settings) localStorage.setItem(DEFAULT_KEY, JSON.stringify(d.myDefault));
+    reloadToMenu();
+  } catch (err) { status('Import failed: ' + err.message, true); }
+});
+syncDefaultUI();
+try { if (sessionStorage.getItem('artistTracker.toMenu')) { sessionStorage.removeItem('artistTracker.toMenu'); selectTab('menu'); } } catch {}
 function loadMoreArtists() { artistsShown += ARTIST_PAGE; renderFollowing(); }
 $('#periodSelect').addEventListener('change', e => {
   const v = e.target.value;
