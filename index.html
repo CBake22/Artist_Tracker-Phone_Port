@@ -1066,6 +1066,7 @@ body.selecting #feed .row-act{display:none!important}
 .disco-group .disco-item .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 :root:not([data-desktop]) .disco-group .disco-grid{scrollbar-width:none}
 :root:not([data-desktop]) .disco-group .disco-grid::-webkit-scrollbar{display:none}
+.disco-group .disco-grid.one-row{grid-template-rows:auto}
 </style>
 </head>
 <body>
@@ -2866,7 +2867,7 @@ function rerenderProfile() {
 function discoGroup(title, items, showFullDate) {
   const d = el('div', 'disco-group');   // always open: a plain heading over its row
   d.append(el('h4', 'disco-title', title));
-  const grid = el('div', 'disco-grid');
+  const grid = el('div', 'disco-grid' + (items.length <= 6 ? ' one-row' : ''));   // up to 6 releases fit one row; 7 or more use two
   for (const r of items) {
     const hasUrl = r.url && r.url.startsWith('https://');
     const item = el(hasUrl ? 'a' : 'div', 'disco-item');
