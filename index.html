@@ -1044,6 +1044,25 @@ body.selecting #feed .row-act{display:none!important}
 :root[data-desktop][data-side="rail"] .side-ico{display:block}
 :root[data-desktop][data-side="rail"] .tab .tl,:root[data-desktop][data-side="rail"] .subtab .st{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :root[data-desktop][data-side="rail"] .tbadge,:root[data-desktop][data-side="rail"] .subtab .cnt{position:absolute;top:0;right:0;left:auto;margin:0;min-width:1rem;padding:0 .2rem;font-size:.6rem;line-height:1rem}
+/* ---- At a glance (artist page): three counts on one row, the two dates below ---- */
+.profile-section.glance-section{padding:.6rem .7rem .7rem}
+.glance-section h3{margin-bottom:.4rem;font-size:.92rem;line-height:1.3}
+.stats.glance{grid-template-columns:repeat(6,minmax(0,1fr));gap:.35rem}
+.glance .stat{grid-column:span 2;padding:.25rem .3rem;text-align:center;line-height:1.25;border-radius:9px}
+.glance .stat:nth-child(n+4){grid-column:span 3}
+.glance .stat b{font-size:1rem}
+.glance .stat span{display:block;font-size:.68rem}
+/* ---- Favorite artist page: gold border on the top card and a star in its corner ---- */
+.profile-head{position:relative}
+.profile-head.is-fav{border-color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold),var(--shadow)}
+.profile-head.is-fav .profile-name{padding-right:1.4rem}
+.head-star{position:absolute;top:.45rem;right:.65rem;color:var(--gold);font-size:1.25rem;line-height:1;pointer-events:none}
+/* ---- Artist page top card: name, last checked, genres, then the Apple Music button in the accent color ---- */
+.profile-checked{margin:.2rem 0 0;color:var(--muted);font-size:.8rem;line-height:1.35}
+.profile-checked.check-error{color:var(--err)}
+.profile-head .link.am-btn{min-height:40px;padding:.35rem .85rem;margin-top:.6rem!important;border:0;border-radius:10px;font-size:.85rem;font-weight:700;
+  color:color-mix(in srgb,var(--accent) 85%,var(--ink));background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.profile-head .link.am-btn:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 </style>
 </head>
 <body>
@@ -2889,46 +2908,44 @@ function renderProfileNow(artist) {
   } else { photo.textContent = initial; tint(photo, artist.name); }
   const text = el('div');
   const nameRow = el('div', 'profile-name'); nameRow.append(el('h2', null, artist.name));
-  const star = el('button', 'favorite-btn', fav ? '★' : '☆');
-  star.type = 'button'; star.setAttribute('aria-pressed', String(fav));
-  star.setAttribute('aria-label', (fav ? 'Remove ' : 'Add ') + artist.name + (fav ? ' from favorites' : ' to favorites'));
-  star.title = fav ? 'Remove from favorites' : 'Add to favorites';
-  star.onclick = () => toggleFavorite(id);
-  nameRow.append(star); text.append(nameRow);
+  text.append(nameRow);
+  if (fav) {   // a mark only: adding and removing a favorite is under Manage, further down
+    head.classList.add('is-fav');
+    const m = el('span', 'head-star', '\u2605'); m.title = 'Favorite artist'; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Favorite artist'); head.append(m);
+  }
   // genres: Apple's genre on each stored release, most common first (shows after the next check for older data)
   const genreCounts = new Map();
   for (const r of mine) if (r.genre && r.genre !== 'Music') genreCounts.set(r.genre, (genreCounts.get(r.genre) || 0) + 1);
   const genres = [...genreCounts].sort((a, b) => b[1] - a[1]).slice(0, 5).map(g => g[0]);
   const check = artistCheckStatuses[id];
-  if (genres.length || check) {
+  if (check) {   // plain text under the name; problems are said here too
+    const day = t => t && Number.isFinite(new Date(t).getTime()) ? new Date(t).toLocaleDateString() : '';
+    const failed = check.status === 'error', lastOk = day(check.last_success_at);
+    let line = failed ? 'Last check failed' + (lastOk ? ` \u00b7 last OK ${lastOk}` : '') : 'Last checked: ' + (day(check.checked_at) || 'date unknown');
+    if (check.truncated) line += ' \u00b7 older releases may be missing';
+    else if (check.partial) line += ' \u00b7 the check was incomplete';
+    text.append(el('p', 'profile-checked' + (failed ? ' check-error' : ''), line));
+  }
+  if (genres.length) {
     const chips = el('div', 'chips');
     for (const g of genres) chips.append(el('span', 'chip', g));
-    if (check) {
-      const validDate = check.checked_at && Number.isFinite(new Date(check.checked_at).getTime());
-      const lastOk = check.last_success_at && Number.isFinite(new Date(check.last_success_at).getTime())
-        ? ` · last OK ${new Date(check.last_success_at).toLocaleDateString()}` : '';
-      const detail = check.status === 'error' ? 'Last check failed' + lastOk
-        : validDate ? `Checked ${new Date(check.checked_at).toLocaleDateString()}` : 'Checked';
-      chips.append(el('span', 'chip' + (check.status === 'error' ? ' check-error' : ''), detail));
-      if (check.truncated) { const c = el('span', 'chip', 'Older releases may be missing'); c.title = 'Apple Music returned the most it allows for this artist, so the oldest releases could not be loaded.'; chips.append(c); }
-      else if (check.partial) { const c = el('span', 'chip', 'Last check was incomplete'); c.title = 'Part of this artist\'s catalog could not be loaded; the next check tries again.'; chips.append(c); }
-    }
     text.append(chips);
   }
   if (artist.url && artist.url.startsWith('https://')) {
-    const a = externalLink(artist.url, 'Open in Apple Music'); a.style.display = 'inline-block'; a.style.marginTop = '.5rem'; text.append(a);
+    const a = externalLink(artist.url, 'Open in Apple Music'); a.classList.add('am-btn'); text.append(a);
   }
   head.append(photo, text); box.append(head);
 
   // ---- at a glance
   const counts = {};
   for (const r of out) counts[typeOf(r)] = (counts[typeOf(r)] || 0) + 1;
-  const stats = profileSection('At a glance'), grid = el('div', 'stats');
+  const stats = profileSection('At a glance'), grid = el('div', 'stats glance');
+  stats.classList.add('glance-section');
   const stat = (v, label) => { const d = el('div', 'stat'); d.append(el('b', null, String(v)), el('span', null, label)); grid.append(d); };
-  stat(out.length, 'Releases'); stat(counts.album || 0, 'Albums'); stat(counts.ep || 0, 'EPs'); stat(counts.single || 0, 'Singles');
+  stat(out.length, 'Releases'); stat(counts.album || 0, 'Albums'); stat(counts.single || 0, 'Singles');
   if (dated.length) {
     const dates = dated.map(r => r.release_date).sort();
-    stat(dates[0].slice(0, 4), 'First release'); stat(fmtDate(dates[dates.length - 1], true), 'Latest release');
+    stat(fmtDate(dates[0], true), 'First release'); stat(fmtDate(dates[dates.length - 1], true), 'Latest release');
   }
   stats.append(grid); box.append(stats);
 
