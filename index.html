@@ -2554,16 +2554,24 @@ const glowState = { url: '', active: 0, queued: false, timer: 0, evalAt: -1e9, l
 // Cover blur (Menu > Style > Cover blur). Low draws the softened cover as it is. Medium and High first shrink it much further, then enlarge it in
 // doubling steps, which smooths it without a CSS filter (so scrolling stays as cheap as before).
 const BLUR_SHRINK = { medium: 7, high: 14 };
+// Every level is first softened at its small size (that sets how blurred it looks), then enlarged in doubling steps, averaging a few slightly shifted
+// copies at each step. That removes the blocky, stretched look on big screens. Only drawing is used, so it works with Apple's artwork and in Safari.
+const glowSize = () => Math.min(640, glowRes() * 4);
+function enlarge(src, size) {
+  const out = document.createElement('canvas'); out.width = out.height = size;
+  const g = out.getContext('2d'); g.imageSmoothingQuality = 'high';
+  const o = size / src.width / 4;   // a quarter of a source pixel
+  [[-o, -o], [o, -o], [-o, o], [o, o]].forEach(([x, y], i) => {
+    g.globalAlpha = 1 / (i + 1);   // leaves the plain average of the four
+    g.drawImage(src, x - o, y - o, size + 2 * o, size + 2 * o);
+  });
+  return out;
+}
 function drawCover(img, canvas) {
-  const shrink = BLUR_SHRINK[document.documentElement.dataset.glassBlur];
-  if (!shrink) return drawSoft(img, canvas);
-  const T = canvas.width;
-  let src = document.createElement('canvas'); src.width = src.height = Math.round(T / shrink); drawSoft(img, src);
-  while (src.width * 2 < T) {
-    const next = document.createElement('canvas'); next.width = next.height = src.width * 2;
-    const ng = next.getContext('2d'); ng.imageSmoothingQuality = 'high'; ng.drawImage(src, 0, 0, next.width, next.height); src = next;
-  }
-  const g = canvas.getContext('2d'); g.clearRect(0, 0, T, T); g.imageSmoothingQuality = 'high'; g.filter = 'none'; g.drawImage(src, 0, 0, T, T);
+  const T = canvas.width, shrink = BLUR_SHRINK[document.documentElement.dataset.glassBlur] || 1;
+  let src = document.createElement('canvas'); src.width = src.height = Math.round(glowRes() / shrink); drawSoft(img, src);
+  while (src.width < T) src = enlarge(src, Math.min(T, src.width * 2));
+  const g = canvas.getContext('2d'); g.clearRect(0, 0, T, T); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, T, T);
 }
 function syncBlurRow() {   // only the album cover background has a blur to set
   const root = document.documentElement, row = $('#glassBlurRow');
@@ -2589,7 +2597,7 @@ function commitGlow(want) {   // want: {url, img} to show that cover, or '' to f
   const cur = layers[glowState.active];
   if (!want) { cur.classList.remove('on'); glowState.url = ''; glowState.last = performance.now(); return; }   // (the next glow still waits for this fade to finish)
   const next = layers[1 - glowState.active];
-  const res = glowRes(); if (next.width !== res) { next.width = next.height = res; }   // (resizing a canvas clears it; it is redrawn right here)
+  const res = glowSize(); if (next.width !== res) { next.width = next.height = res; }   // (resizing a canvas clears it; it is redrawn right here)
   drawCover(want.img, next);
   next.classList.add('on'); cur.classList.remove('on');
   glowState.active = 1 - glowState.active; glowState.url = want.url; glowState.swaps++;

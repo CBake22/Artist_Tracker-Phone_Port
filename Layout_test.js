@@ -1112,7 +1112,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     const look = await page.evaluate(() => { const on = document.querySelector('#glowArt .glow-layer.on'), cs = getComputedStyle(on), art = getComputedStyle(document.querySelector('#glowArt'));
       return { op: parseFloat(cs.opacity), tag: on.tagName, size: on.width + 'x' + on.height, filter: cs.filter, willChange: cs.willChange, mask: art.maskImage + art.webkitMaskImage }; });
     ok(look.op > 0.15, `the glow is not visible (opacity ${look.op})`);
-    const res = await page.evaluate(() => glowRes());
+    const res = await page.evaluate(() => glowSize());
     ok(res >= 80 && look.tag === 'CANVAS' && look.size === res + 'x' + res, `the glow layer is ${look.tag} ${look.size}, not a ${res}px canvas`);
     ok(look.filter === 'none' && !/gradient|url/.test(look.mask), `the glow uses a filter or a mask (filter ${look.filter}, mask ${look.mask}): these are what made scrolling choppy`);
     ok(/opacity/.test(look.willChange), `the glow layers are not promoted for opacity fades (will-change ${look.willChange})`);
