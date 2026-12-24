@@ -1212,6 +1212,10 @@ body.selecting #feed .row-act{display:none!important}
             <summary><h3>Glass background</h3></summary><p class="panel-sub">Album cover borrows its color from the release near the top of your feed and changes as you scroll. Color spots are soft spots of color that drift and slowly shift color by themselves (a still version if your device is set to reduce motion).</p>
             <div class="seg" role="group" aria-label="Glass background"><button class="btn" type="button" data-bg-opt="album" aria-pressed="true">Album cover</button><button class="btn" type="button" data-bg-opt="spots" aria-pressed="false">Color spots</button></div>
           </details>
+          <details class="menu-row" data-menu="glassblur" id="glassBlurRow" hidden>
+            <summary><h3>Cover blur</h3></summary><p class="panel-sub">How soft the album cover background looks. High keeps only broad areas of color.</p>
+            <div class="seg" role="group" aria-label="Cover blur"><button class="btn" type="button" data-blur-opt="low" aria-pressed="true">Low</button><button class="btn" type="button" data-blur-opt="medium" aria-pressed="false">Medium</button><button class="btn" type="button" data-blur-opt="high" aria-pressed="false">High</button></div>
+          </details>
           <details class="menu-row" data-menu="glasslevel" id="glassLevelRow" hidden>
             <summary><h3>Glass intensity</h3></summary><p class="panel-sub">Subtle is the easiest to read and the lightest on an older phone. Strong lets more of the colored background show through the glass.</p>
             <div class="seg" role="group" aria-label="Glass intensity"><button class="btn" type="button" data-glass-opt="subtle" aria-pressed="false">Subtle</button><button class="btn" type="button" data-glass-opt="medium" aria-pressed="true">Medium</button><button class="btn" type="button" data-glass-opt="strong" aria-pressed="false">Strong</button></div>
@@ -2547,6 +2551,24 @@ function placeTabPill() {
 // fade has finished before the next one starts and a quick flick across many covers does not flicker.
 const GLOW_EVAL_MS = 120, GLOW_MIN_GAP = 900;
 const glowState = { url: '', active: 0, queued: false, timer: 0, evalAt: -1e9, last: -1e9, swaps: 0, times: [] };
+// Cover blur (Menu > Style > Cover blur). Low draws the softened cover as it is. Medium and High first shrink it much further, then enlarge it in
+// doubling steps, which smooths it without a CSS filter (so scrolling stays as cheap as before).
+const BLUR_SHRINK = { medium: 7, high: 14 };
+function drawCover(img, canvas) {
+  const shrink = BLUR_SHRINK[document.documentElement.dataset.glassBlur];
+  if (!shrink) return drawSoft(img, canvas);
+  const T = canvas.width;
+  let src = document.createElement('canvas'); src.width = src.height = Math.round(T / shrink); drawSoft(img, src);
+  while (src.width * 2 < T) {
+    const next = document.createElement('canvas'); next.width = next.height = src.width * 2;
+    const ng = next.getContext('2d'); ng.imageSmoothingQuality = 'high'; ng.drawImage(src, 0, 0, next.width, next.height); src = next;
+  }
+  const g = canvas.getContext('2d'); g.clearRect(0, 0, T, T); g.imageSmoothingQuality = 'high'; g.filter = 'none'; g.drawImage(src, 0, 0, T, T);
+}
+function syncBlurRow() {   // only the album cover background has a blur to set
+  const root = document.documentElement, row = $('#glassBlurRow');
+  if (row && root) row.hidden = root.dataset.style !== 'glass' || root.dataset.glassBg === 'spots';
+}
 function drawSoft(img, canvas) {   // reduce in halves so every source pixel is averaged in (a single big downscale would skip most of them)
   const T = canvas.width; let src = img, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
   while (w / 2 > T && h / 2 > T) {
@@ -2568,7 +2590,7 @@ function commitGlow(want) {   // want: {url, img} to show that cover, or '' to f
   if (!want) { cur.classList.remove('on'); glowState.url = ''; glowState.last = performance.now(); return; }   // (the next glow still waits for this fade to finish)
   const next = layers[1 - glowState.active];
   const res = glowRes(); if (next.width !== res) { next.width = next.height = res; }   // (resizing a canvas clears it; it is redrawn right here)
-  drawSoft(want.img, next);
+  drawCover(want.img, next);
   next.classList.add('on'); cur.classList.remove('on');
   glowState.active = 1 - glowState.active; glowState.url = want.url; glowState.swaps++;
   glowState.last = (typeof performance !== 'undefined' ? performance.now() : 0); glowState.times.push(glowState.last);
@@ -3567,7 +3589,7 @@ document.querySelectorAll('[data-tablabels-opt]').forEach(b => b.addEventListene
 }));
 try { applyTabLabels(localStorage.getItem(TAB_LABELS_KEY) !== 'off'); } catch { applyTabLabels(true); }
 // ---- Display settings: one saved default, and a settings file. Only looks are covered; a null value means "the app's own default".
-const DISPLAY_KEYS = ['theme', 'accent', 'textSize', 'density', 'outlines', 'style', 'glassBg', 'glassLevel', 'glassPerf', 'tabBar', 'tabLabels', 'tabShrink',
+const DISPLAY_KEYS = ['theme', 'accent', 'textSize', 'density', 'outlines', 'style', 'glassBg', 'glassBlur', 'glassLevel', 'glassPerf', 'tabBar', 'tabLabels', 'tabShrink',
   'appIcon', 'formats', 'layout', 'searchBox', 'artistLayout', 'sideWidth', 'sideRail'].map(k => 'artistTracker.' + k);
 const DEFAULT_KEY = 'artistTracker.displayDefault';
 const readSettings = () => Object.fromEntries(DISPLAY_KEYS.map(k => [k, localStorage.getItem(k)]));
@@ -4024,7 +4046,7 @@ function applyStyle(mode) {
   if (root) { if (glass) root.dataset.style = 'glass'; else delete root.dataset.style; }
   document.querySelectorAll('[data-style-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.styleOpt === (glass ? 'glass' : 'standard'))));
   for (const id of ['#glassBgRow', '#glassLevelRow', '#glassPerfRow']) { const row = $(id); if (row) row.hidden = !glass; }   // these only mean something in Glass
-  scheduleGlow(); applyTabBar();   // the tab bar's default follows the style, so refresh it too
+  syncBlurRow(); scheduleGlow(); applyTabBar();   // the tab bar's default follows the style, so refresh it too
 }
 function savedStyle() { try { return localStorage.getItem(STYLE_KEY) === 'glass' ? 'glass' : 'standard'; } catch { return 'standard'; } }
 document.querySelectorAll('[data-style-opt]').forEach(b => b.addEventListener('click', () => {
@@ -4040,7 +4062,7 @@ function applyGlassBg(mode) {
   const spots = mode === 'spots', root = document.documentElement;
   if (root) { if (spots) root.dataset.glassBg = 'spots'; else delete root.dataset.glassBg; }
   document.querySelectorAll('[data-bg-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bgOpt === (spots ? 'spots' : 'album'))));
-  scheduleGlow();   // the cover glow fades out for Color spots and back in for Album cover
+  syncBlurRow(); scheduleGlow();   // the cover glow fades out for Color spots and back in for Album cover
 }
 function savedGlassBg() { try { return localStorage.getItem(GLASS_BG_KEY) === 'spots' ? 'spots' : 'album'; } catch { return 'album'; } }
 document.querySelectorAll('[data-bg-opt]').forEach(b => b.addEventListener('click', () => {
@@ -4049,6 +4071,19 @@ document.querySelectorAll('[data-bg-opt]').forEach(b => b.addEventListener('clic
   applyGlassBg(mode);
 }));
 applyGlassBg(savedGlassBg());
+const GLASS_BLUR_KEY = 'artistTracker.glassBlur';
+function applyGlassBlur(level) {
+  const root = document.documentElement, l = level === 'medium' || level === 'high' ? level : 'low';
+  if (root) { if (l === 'low') delete root.dataset.glassBlur; else root.dataset.glassBlur = l; }
+  document.querySelectorAll('[data-blur-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.blurOpt === l)));
+  glowState.url = ''; scheduleGlow();   // redraw the cover that is showing
+}
+document.querySelectorAll('[data-blur-opt]').forEach(b => b.addEventListener('click', () => {
+  const level = b.dataset.blurOpt;
+  try { level === 'low' ? localStorage.removeItem(GLASS_BLUR_KEY) : localStorage.setItem(GLASS_BLUR_KEY, level); } catch {}
+  applyGlassBlur(level);
+}));
+try { applyGlassBlur(localStorage.getItem(GLASS_BLUR_KEY)); } catch { applyGlassBlur('low'); }
 const GLASS_LEVEL_KEY = 'artistTracker.glassLevel';
 function applyGlassLevel(level) {
   const root = document.documentElement, l = level === 'subtle' || level === 'strong' ? level : 'medium';
