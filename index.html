@@ -969,6 +969,21 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 :root[data-tab-labels="off"]:not([data-desktop]) .tabs:not(.compact) .tab{min-height:calc(2.1875rem + 28px)}   /* as tall as a tab with its word */
 :root[data-tab-labels="off"]:not([data-desktop]) .tabs .tab svg{width:29px;height:29px;transition:width .3s ease,height .3s ease,transform .35s cubic-bezier(.34,1.56,.64,1)}
 :root[data-tab-labels="off"]:not([data-desktop]) .tabs.compact .tab svg{width:23px;height:23px}   /* shrunk on scroll: the same size as with labels */
+/* Keyboard browsing: the whole card shows which one is selected */
+:root[data-desktop] :is(#feed,#upcomingFeed,#otdFeed) .row:has(.row-link:focus-visible){outline:2px solid var(--accent);outline-offset:2px;content-visibility:visible}
+/* ---- Bulk actions (desktop): Select, click cards, then mark them together ---- */
+#selectBtn,.bulk-bar{display:none}
+:root[data-desktop] body.releases-view #selectBtn{display:inline-flex}
+#selectBtn[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+:root[data-desktop] .bulk-bar:not([hidden]){display:flex;align-items:center;gap:.6rem;position:fixed;z-index:26;left:calc(var(--side-w) + 1.5rem);bottom:1.5rem;padding:.6rem .8rem .6rem 1rem;background:var(--card);border:1px solid var(--line-strong);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#bulkCount{min-width:7rem;font-weight:650;font-size:.9rem}
+:root[data-desktop] #feed .row.row-sel{outline:3px solid var(--accent);outline-offset:-1px;background-color:color-mix(in srgb,var(--accent) 12%,var(--card))}
+body.selecting #feed .row-act{display:none!important}
+/* ---- Right-click menu on release cards (desktop) ---- */
+.ctx-menu{position:fixed;z-index:45;display:flex;flex-direction:column;min-width:13rem;padding:.35rem;background:var(--card);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.28)}
+.ctx-menu[hidden]{display:none}
+.ctx-menu button{border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:.88rem;text-align:left;padding:.5rem .7rem;cursor:pointer}
+.ctx-menu button:hover,.ctx-menu button:focus-visible{background:color-mix(in srgb,var(--accent) 14%,transparent);outline:0}
 /* ---- Desktop mode (wide screen + mouse; set by <html data-desktop>). A left sidebar replaces the two bottom bars, lists use several columns,
    Menu has two columns, and the release details open in a drawer on the right. Phones and tablets never match, so none of this touches them. ---- */
 @keyframes drawerIn{from{transform:translateX(100%)}}
@@ -1016,6 +1031,19 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 :root[data-desktop] .sheet-top{cursor:default;touch-action:auto}
 :root[data-desktop] .sheet-grab{display:none}
 :root[data-desktop] .sheet-handle{justify-content:flex-end}
+/* ---- Desktop sidebar: drag its edge to resize, or collapse it to a strip of icons ---- */
+.side-toggle,.side-resize,.side-ico{display:none}
+:root[data-desktop] .side-toggle{display:block;flex:none;order:0;align-self:flex-end;width:36px;height:32px;margin:-.6rem 0 .5rem;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:1.1rem;cursor:pointer}
+:root[data-desktop] .side-resize{display:block;position:fixed;z-index:22;top:0;bottom:0;left:calc(var(--side-w) - 4px);width:8px;cursor:col-resize;touch-action:none}
+.side-resize:hover,.side-resize:focus-visible,.side-resize.drag{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+:root[data-desktop][data-side="rail"]{--side-w:72px!important}
+:root[data-desktop][data-side="rail"] .side-resize,:root[data-desktop][data-side="rail"] .side-hint,:root[data-desktop][data-side="rail"] .subtabs::before{display:none}
+:root[data-desktop][data-side="rail"] .dock{padding-left:.6rem;padding-right:.6rem}
+:root[data-desktop][data-side="rail"] .side-toggle{align-self:center}
+:root[data-desktop][data-side="rail"] .tab,:root[data-desktop][data-side="rail"] .subtab{justify-content:center;gap:0;padding:.5rem 0}
+:root[data-desktop][data-side="rail"] .side-ico{display:block}
+:root[data-desktop][data-side="rail"] .tab .tl,:root[data-desktop][data-side="rail"] .subtab .st{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-desktop][data-side="rail"] .tbadge,:root[data-desktop][data-side="rail"] .subtab .cnt{position:absolute;top:0;right:0;left:auto;margin:0;min-width:1rem;padding:0 .2rem;font-size:.6rem;line-height:1rem}
 </style>
 </head>
 <body>
@@ -1032,6 +1060,7 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
     <div class="filter-bar head-actions">
       <button class="btn" id="filterBtn" type="button" aria-expanded="false" aria-controls="filterPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filters<span class="badge" id="filterCount" hidden></span></button>
       <button class="btn" id="markSeenBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Mark all seen</button>
+      <button class="btn" id="selectBtn" type="button" aria-pressed="false">Select</button>
     </div>
   </header>
   <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -1300,20 +1329,22 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
 </div>
 </div>
 <div class="dock" id="dock">
+<button class="side-toggle" id="sideToggle" type="button" aria-label="Collapse sidebar" aria-expanded="true">‹</button>
 <div class="subtabs" id="subTabs" role="tablist" aria-label="Music sections">
   <span class="tab-pill off" id="subPill" aria-hidden="true"></span>
-  <button class="subtab active" id="releasesSub" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel">Releases<span class="cnt" id="subNewCount" aria-hidden="true" hidden></span></button>
-  <button class="subtab" id="upcomingSub" type="button" role="tab" aria-selected="false" aria-controls="upcomingPanel">Upcoming<span class="cnt" id="upCount" aria-hidden="true" hidden></span></button>
-  <button class="subtab" id="otdSub" type="button" role="tab" aria-selected="false" aria-controls="otdPanel">On this day<span class="cnt" id="otdCount" aria-hidden="true" hidden></span></button>
+  <button class="subtab active" id="releasesSub" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel" title="Releases"><svg class="side-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="st">Releases</span><span class="cnt" id="subNewCount" aria-hidden="true" hidden></span></button>
+  <button class="subtab" id="upcomingSub" type="button" role="tab" aria-selected="false" aria-controls="upcomingPanel" title="Upcoming"><svg class="side-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span class="st">Upcoming</span><span class="cnt" id="upCount" aria-hidden="true" hidden></span></button>
+  <button class="subtab" id="otdSub" type="button" role="tab" aria-selected="false" aria-controls="otdPanel" title="On this day"><svg class="side-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="st">On this day</span><span class="cnt" id="otdCount" aria-hidden="true" hidden></span></button>
 </div>
 <nav class="tabs" aria-label="Main navigation" role="tablist">
   <span class="tab-pill off" id="tabPill" aria-hidden="true"></span>
-  <button class="tab active" id="musicTab" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel upcomingPanel otdPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Music</span><span class="tbadge" id="newCount" aria-hidden="true" hidden></span></button>
-  <button class="tab" id="artistsTab" type="button" role="tab" aria-selected="false" aria-controls="artistsPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="tl">Artists</span></button>
-  <button class="tab" id="menuTab" type="button" role="tab" aria-selected="false" aria-controls="menuPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="tl">Menu</span></button>
+  <button class="tab active" id="musicTab" title="Music" type="button" role="tab" aria-selected="true" aria-controls="trackerPanel upcomingPanel otdPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="tl">Music</span><span class="tbadge" id="newCount" aria-hidden="true" hidden></span></button>
+  <button class="tab" id="artistsTab" title="Artists" type="button" role="tab" aria-selected="false" aria-controls="artistsPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg><span class="tl">Artists</span></button>
+  <button class="tab" id="menuTab" title="Menu" type="button" role="tab" aria-selected="false" aria-controls="menuPanel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="tl">Menu</span></button>
 </nav>
-<div class="side-hint"><div><kbd>/</kbd> Search artists</div><div><kbd>R</kbd> Check for releases</div><div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Switch tabs</div><div><kbd>Esc</kbd> Close</div></div>
+<div class="side-hint"><div><kbd>J</kbd><kbd>K</kbd> Next / previous card</div><div><kbd>Enter</kbd> Open details</div><div><kbd>S</kbd> Mark seen</div><div><kbd>X</kbd> Pick card (Select)</div><div><kbd>[</kbd> Collapse sidebar</div><div><kbd>/</kbd> Search artists</div><div><kbd>R</kbd> Check for releases</div><div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Switch tabs</div><div><kbd>Esc</kbd> Close</div></div>
 </div>
+<div class="side-resize" id="sideResize" role="separator" aria-orientation="vertical" aria-label="Sidebar width" tabindex="0" title="Drag to resize; double-click to reset"></div>
 <div class="sheet-back" id="sheetBack" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-top" id="sheetTop">
@@ -1323,6 +1354,13 @@ details.menu-row>summary:focus-visible{outline:2px solid var(--accent);outline-o
     <div class="sheet-scroll" id="sheetScroll"><div id="sheetBody"></div></div>
   </div>
 </div>
+<div class="bulk-bar" id="bulkBar" role="toolbar" aria-label="Selected releases" hidden>
+  <span id="bulkCount" aria-live="polite"></span>
+  <button class="btn" id="bulkSeen" type="button">Mark seen</button>
+  <button class="btn" id="bulkNew" type="button">Mark new</button>
+  <button class="btn quiet" id="bulkDone" type="button">Done</button>
+</div>
+<div class="ctx-menu" id="ctxMenu" role="menu" aria-label="Release actions" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <button class="btn jump" id="jumpBtn" type="button" aria-label="Jump to today">↑ Today</button>
 <script src="classify.js"></script>
@@ -1932,6 +1970,7 @@ function releaseRow(r, { upcoming = false, otd = false } = {}) {
   if (lay === 'default') row.append(day, artTile(r), info);
   else if (lay === 'condensed') { const side = el('div', 'side'); side.append(cells.box, pill); row.append(day, artTile(r), info, side); }
   else { const strip = el('div', 'strip'); strip.append(day, pill); if (cells.count) strip.append(cells.box); row.append(strip, artTile(r), info); }
+  row.release = r;   // for the desktop right-click menu
   // The whole card opens the detail sheet (Apple Music is one tap further, from the sheet). Viewing a New release there counts as seen.
   const open = el('button', 'row-link'); open.type = 'button'; open.setAttribute('aria-label', 'Show details for ' + cleanName(r.name || ''));
   open.onclick = () => openSheet(r);
@@ -1949,6 +1988,8 @@ function releaseRow(r, { upcoming = false, otd = false } = {}) {
   if (plain) return row;
   // Releases can be swiped: left clears the New flag, right sets it. The labels wait behind the row (see the swipe handlers).
   const wrap = el('div', 'swipe');
+  if (selecting && selected.has(r.collection_id)) row.classList.add('row-sel');
+  if (selecting) open.setAttribute('aria-pressed', String(selected.has(r.collection_id)));
   wrap.dataset.new = isNew ? '1' : '0'; wrap.dataset.ids = ids.join(',');
   const bg = el('div', 'swipe-bg'); bg.setAttribute('aria-hidden', 'true');
   bg.append(el('span', 'sl-new', isNew ? 'Already new' : 'Mark as new'), el('span', 'sl-seen', isNew ? 'Mark as seen' : 'Already seen'));
@@ -2453,6 +2494,7 @@ function selectTab(which) {
   if (which === 'menu') refreshLastBackup();   // ("3 days ago" moves on while the app stays open)
   if (which !== 'profile') { currentTab = lastTab = which; if (MUSIC_VIEWS.has(which)) lastMusic = which; setTitle('Release Tracker'); }
   activeView = which;
+  if (selecting && which !== 'tracker') setSelecting(false);
   flushDirty();
   setY(which === 'profile' ? 0 : (scrollPos[which] || 0));   // each view comes back where it was left (a profile always opens at the top)
   updateFilterBadge(); placeTabPill(); syncTabStops(); paintBackupNudge(); scheduleGlow(); syncTabBar(true); refreshScrollUI(true);   // a view comes back with the full-size bar
@@ -3244,7 +3286,7 @@ const swipeThreshold = s => Math.min(88, s.width * 0.35);
 $('#feed').addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const w = e.target.closest ? e.target.closest('.swipe') : null;
-  if (!w || layout === 'grid' || (e.pointerType === 'mouse' && isDesktop())) return;   // (desktop mouse: the hover button does this)   // no swiping in the grid layout. Elsewhere a swipe may start anywhere on the card, even on the New badge
+  if (!w || selecting || layout === 'grid' || (e.pointerType === 'mouse' && isDesktop())) return;   // (desktop mouse: the hover button does this)   // no swiping in the grid layout. Elsewhere a swipe may start anywhere on the card, even on the New badge
   swipe = { w, row: w.querySelector('.row'), id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, locked: false,
             isNew: w.dataset.new === '1', width: w.getBoundingClientRect().width };
 });
@@ -3289,15 +3331,171 @@ $('#markSeenBtn').addEventListener('click', () => {
   markSeen(ids);
   swipeToast(`Marked ${rows.length} release${rows.length === 1 ? '' : 's'} as seen`, () => markNew(ids), 8000);
 });
+// Keyboard browsing (desktop): j / k move between the release cards, Enter opens the focused one (its button does that by itself), s marks it seen.
+var kbIndex = -1;
+const kbFeed = () => ({ tracker: '#feed', upcoming: '#upcomingFeed', otd: '#otdFeed' })[activeView];
+const kbCards = () => kbFeed() ? [...document.querySelectorAll(kbFeed() + ' .row-link')] : [];
+function kbFocus(cards, i) {
+  const c = cards[i]; if (!c) return;
+  kbIndex = i; c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'center' });
+}
+function kbMove(step) {
+  const cards = kbCards(); if (!cards.length) return;
+  let i = cards.indexOf(document.activeElement);
+  if (i < 0 && cards[kbIndex]) return kbFocus(cards, kbIndex);   // the focus was lost (a row redrawn): pick up where it was
+  if (i < 0) { i = cards.findIndex(c => c.parentElement.getBoundingClientRect().top >= 0); return kbFocus(cards, Math.max(0, i)); }   // start with the first card on screen
+  kbFocus(cards, Math.max(0, Math.min(cards.length - 1, i + step)));
+}
+async function kbMarkSeen() {
+  const cards = kbCards(), i = cards.indexOf(document.activeElement);
+  const w = i < 0 ? null : cards[i].closest('.swipe');
+  if (!w || w.dataset.new !== '1') return;   // only a New card on Releases has something to clear
+  const ids = swipeIds(w);
+  await markSeen(ids);
+  swipeToast('Marked as seen', () => markNew(ids));
+  const now = kbCards(); kbFocus(now, Math.min(i, now.length - 1));
+}
+// Bulk actions (desktop): while selecting, a click (or Enter, or X) picks a card instead of opening it; Shift-click picks everything in between.
+var selecting, selected, selectAnchor;
+const feedWraps = () => [...document.querySelectorAll('#feed .swipe')];
+const selectedIds = () => { const drawn = new Set(feedWraps().map(w => swipeIds(w)[0])); return releases.filter(r => selected.has(r.collection_id) && drawn.has(r.collection_id)); };
+function paintSelection() {
+  for (const w of feedWraps()) {
+    const on = selecting && selected.has(swipeIds(w)[0]);
+    w.querySelector('.row').classList.toggle('row-sel', on);
+    const open = w.querySelector('.row-link'); if (selecting) open.setAttribute('aria-pressed', String(on)); else open.removeAttribute('aria-pressed');
+  }
+  const rows = selecting ? selectedIds() : [];
+  $('#bulkCount').textContent = `${rows.length} selected`;
+  $('#bulkSeen').disabled = !rows.some(r => r.is_new);
+  $('#bulkNew').disabled = !rows.some(r => !r.is_new);
+}
+function setSelecting(on) {
+  selecting = on; selected = new Set(); selectAnchor = null;
+  document.body.classList.toggle('selecting', on);
+  $('#selectBtn').setAttribute('aria-pressed', String(on)); $('#bulkBar').hidden = !on;
+  paintSelection();
+}
+function toggleSelected(w, range) {
+  const wraps = feedWraps(), i = wraps.indexOf(w), id = swipeIds(w)[0];
+  const from = range ? wraps.findIndex(x => swipeIds(x)[0] === selectAnchor) : -1;
+  if (from >= 0) for (const x of wraps.slice(Math.min(from, i), Math.max(from, i) + 1)) selected.add(swipeIds(x)[0]);
+  else if (selected.has(id)) selected.delete(id); else selected.add(id);
+  selectAnchor = id; paintSelection();
+}
+async function bulkMark(isNew) {
+  const rows = selectedIds().filter(r => !!r.is_new !== isNew), ids = rows.flatMap(r => r.group_ids || [r.collection_id]);   // only those that change, so Undo is exact
+  if (!ids.length) return;
+  setSelecting(false);
+  await (isNew ? markNew(ids) : markSeen(ids));
+  swipeToast(`Marked ${rows.length} release${rows.length === 1 ? '' : 's'} as ${isNew ? 'new' : 'seen'}`, () => (isNew ? markSeen(ids) : markNew(ids)), 8000);
+}
+$('#selectBtn').addEventListener('click', () => setSelecting(!selecting));
+$('#bulkDone').addEventListener('click', () => setSelecting(false));
+$('#bulkSeen').addEventListener('click', () => bulkMark(false));
+$('#bulkNew').addEventListener('click', () => bulkMark(true));
+$('#feed').addEventListener('click', e => {
+  const w = selecting && e.target.closest ? e.target.closest('.swipe') : null;
+  if (!w) return;
+  e.preventDefault(); e.stopPropagation(); toggleSelected(w, e.shiftKey);
+}, true);
+// Right-click menu (desktop). The keyboard's menu key and Shift+F10 open it too. Elsewhere on the page the browser's own menu stays.
+var ctxFrom = null, ctxY = 0;
+function closeCtx(refocus) {
+  const m = $('#ctxMenu'); if (!m || m.hidden) return;
+  m.hidden = true; if (refocus && ctxFrom && ctxFrom.isConnected) ctxFrom.focus({ preventScroll: true }); ctxFrom = null;
+}
+function note(text) {   // a short toast with nothing to undo
+  if (pending) return;
+  const t = $('#toast'); t.replaceChildren(el('span', null, text)); t.hidden = false;
+  clearTimeout(swipeToastTimer); swipeToastTimer = setTimeout(() => { if (t.firstChild?.textContent === text) hideToast(); }, 2500);
+}
+function ctxItems(row) {
+  const r = row.release, w = row.closest('.swipe'), items = [];
+  if (w) {   // only cards on Releases carry the New flag
+    const ids = swipeIds(w), isNew = w.dataset.new === '1';
+    items.push([isNew ? 'Mark as seen' : 'Mark as new', async () => {
+      await (isNew ? markSeen(ids) : markNew(ids));
+      swipeToast(isNew ? 'Marked as seen' : 'Marked as new', () => (isNew ? markNew(ids) : markSeen(ids)));
+    }]);
+  }
+  if (r.url && r.url.startsWith('https://')) {
+    items.push(['Open in Apple Music', () => { window.open(r.url, '_blank', 'noopener'); if (w && w.dataset.new === '1') markSeen(swipeIds(w)); }]);
+    items.push(['Copy link', async () => note(await copyText(r.url) ? 'Link copied' : 'Could not copy the link')]);
+  }
+  return items;
+}
+document.addEventListener('contextmenu', e => {
+  closeCtx();
+  const row = isDesktop() && !selecting && e.target.closest ? e.target.closest('.row') : null;
+  if (!row || !row.release) return;
+  const items = ctxItems(row); if (!items.length) return;
+  e.preventDefault();
+  const m = $('#ctxMenu'); ctxFrom = row.querySelector('.row-link');
+  m.replaceChildren(...items.map(([label, run]) => {
+    const b = el('button', null, label); b.type = 'button'; b.setAttribute('role', 'menuitem');
+    b.onclick = () => { closeCtx(true); run(); };
+    return b;
+  }));
+  m.hidden = false; ctxY = getY();
+  const box = row.getBoundingClientRect(), x = e.clientX || box.left + 40, y = e.clientY || box.top + 40;
+  m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
+  m.firstChild.focus({ preventScroll: true });
+});
+$('#ctxMenu').addEventListener('keydown', e => {
+  e.stopPropagation();   // the page's own shortcuts stay quiet while the menu is open
+  const items = [...e.currentTarget.children], i = items.indexOf(document.activeElement);
+  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closeCtx(true); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
+});
+document.addEventListener('pointerdown', e => { if (!(e.target.closest && e.target.closest('#ctxMenu'))) closeCtx(); });
+scroller.addEventListener('scroll', () => { if (Math.abs(getY() - ctxY) > 8) closeCtx(); }, { passive: true });   // (a late event from a scroll that already happened does not count)
+addEventListener('resize', () => closeCtx()); addEventListener('blur', () => closeCtx());
+// Desktop sidebar width and collapse. Both are kept on this device; the width returns when the sidebar is opened again.
+const SIDE_W_KEY = 'artistTracker.sideWidth', SIDE_RAIL_KEY = 'artistTracker.sideRail', SIDE_DEFAULT = 232, SIDE_MIN = 190, SIDE_MAX = 360;
+function setSideWidth(w, save) {   // null: back to the default width
+  const root = document.documentElement; if (!root) return;
+  const v = w == null ? SIDE_DEFAULT : Math.round(Math.max(SIDE_MIN, Math.min(SIDE_MAX, w)));
+  if (w == null) root.style.removeProperty('--side-w'); else root.style.setProperty('--side-w', v + 'px');
+  $('#sideResize').setAttribute('aria-valuenow', String(v));
+  if (save) { try { w == null ? localStorage.removeItem(SIDE_W_KEY) : localStorage.setItem(SIDE_W_KEY, String(v)); } catch {} syncFilterBtn(); }
+}
+function setSideRail(on, save) {
+  const root = document.documentElement, b = $('#sideToggle'); if (!root) return;
+  if (on) root.dataset.side = 'rail'; else delete root.dataset.side;
+  b.textContent = on ? '\u203a' : '\u2039'; b.title = (on ? 'Expand' : 'Collapse') + ' sidebar ([)';
+  b.setAttribute('aria-label', (on ? 'Expand' : 'Collapse') + ' sidebar'); b.setAttribute('aria-expanded', String(!on));
+  if (save) { try { on ? localStorage.setItem(SIDE_RAIL_KEY, '1') : localStorage.removeItem(SIDE_RAIL_KEY); } catch {} syncFilterBtn(); }
+}
+(function sidebar() {
+  let w = 0, rail = false; try { w = Number(localStorage.getItem(SIDE_W_KEY)); rail = localStorage.getItem(SIDE_RAIL_KEY) === '1'; } catch {}
+  setSideWidth(w || null); setSideRail(rail);
+  const h = $('#sideResize'); let id = null;
+  $('#sideToggle').addEventListener('click', () => setSideRail(document.documentElement.dataset.side !== 'rail', true));
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; id = e.pointerId; e.preventDefault(); h.classList.add('drag'); try { h.setPointerCapture(id); } catch {} });
+  h.addEventListener('pointermove', e => { if (e.pointerId === id) setSideWidth(e.clientX); });
+  const end = e => { if (e.pointerId !== id) return; id = null; h.classList.remove('drag'); setSideWidth($('#dock').getBoundingClientRect().width, true); };
+  h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+  h.addEventListener('dblclick', () => setSideWidth(null, true));
+  h.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault(); setSideWidth($('#dock').getBoundingClientRect().width + (e.key === 'ArrowRight' ? 16 : -16), true);
+  });
+})();
 // Keyboard shortcuts (desktop only; never while typing in a field): / search artists, R check now, 1 2 3 Music / Artists / Menu, Esc closes the filter popover.
 document.addEventListener('keydown', e => {
   if (!isDesktop() || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
   const t = e.target, tag = t && t.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
   if (sheetRelease) return;   // the details drawer has its own keys
-  if (e.key === 'Escape') { closeFilterPanels(); return; }
+  if (e.key === 'Escape') { if (selecting) setSelecting(false); else closeFilterPanels(); return; }
+  if (e.key === 'x' && selecting) { const w = document.activeElement?.closest?.('.swipe'); if (w) { e.preventDefault(); toggleSelected(w, e.shiftKey); } return; }
   if (e.key === '/') { e.preventDefault(); goTab('artists'); const q = $('#q'); q.focus(); q.select(); }
   else if (e.key === 'r' || e.key === 'R') { const b = $('#checkBtn'); if (!b.disabled) { e.preventDefault(); b.click(); } }
+  else if (e.key === 'j' || e.key === 'k') { e.preventDefault(); kbMove(e.key === 'j' ? 1 : -1); }
+  else if (e.key === 's') { e.preventDefault(); if (selecting) bulkMark(false); else kbMarkSeen(); }
+  else if (e.key === '[') $('#sideToggle').click();
   else if (e.key === '1') $('#musicTab').click();
   else if (e.key === '2') $('#artistsTab').click();
   else if (e.key === '3') $('#menuTab').click();
@@ -3370,7 +3568,7 @@ document.querySelectorAll('[data-tablabels-opt]').forEach(b => b.addEventListene
 try { applyTabLabels(localStorage.getItem(TAB_LABELS_KEY) !== 'off'); } catch { applyTabLabels(true); }
 // ---- Display settings: one saved default, and a settings file. Only looks are covered; a null value means "the app's own default".
 const DISPLAY_KEYS = ['theme', 'accent', 'textSize', 'density', 'outlines', 'style', 'glassBg', 'glassLevel', 'glassPerf', 'tabBar', 'tabLabels', 'tabShrink',
-  'appIcon', 'formats', 'layout', 'searchBox', 'artistLayout'].map(k => 'artistTracker.' + k);
+  'appIcon', 'formats', 'layout', 'searchBox', 'artistLayout', 'sideWidth', 'sideRail'].map(k => 'artistTracker.' + k);
 const DEFAULT_KEY = 'artistTracker.displayDefault';
 const readSettings = () => Object.fromEntries(DISPLAY_KEYS.map(k => [k, localStorage.getItem(k)]));
 function writeSettings(values) {   // unknown keys and odd values are ignored
@@ -3939,6 +4137,7 @@ function applyDesktop() {
   if (isDesktop()) root.dataset.desktop = '1'; else delete root.dataset.desktop;
   applyTabBar(); refreshScrollUI(true); updateJump();
   paintTitle(); paintFavicon();
+  if (selecting && !isDesktop()) setSelecting(false);
 }
 if (desktopMQ) { if (desktopMQ.addEventListener) desktopMQ.addEventListener('change', applyDesktop); else if (desktopMQ.addListener) desktopMQ.addListener(applyDesktop); }
 applyDesktop();

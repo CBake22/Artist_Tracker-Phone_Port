@@ -723,7 +723,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
       await page.click('#artistsTab'); await page.waitForTimeout(250);
       ok(await page.evaluate(() => activeView) === 'artists' && await page.evaluate(() => getComputedStyle(document.querySelector('#subTabs')).display === 'none'), 'Artists did not open, or the sections list stayed');
       await page.click('#menuTab'); await page.waitForTimeout(250);
-      const cards = await page.evaluate(() => new Set([...document.querySelectorAll('#menuPanel .menu-section')].map(e => Math.round(e.getBoundingClientRect().x))).size);
+      const cards = await page.evaluate(() => new Set([...document.querySelectorAll('#menuPanel .menu-section')].filter(e => e.offsetWidth).map(e => Math.round(e.getBoundingClientRect().x))).size);
       ok(cards === 2, `Menu should have two columns (${cards})`);
       ok(await page.evaluate(() => document.querySelector('#tabBarRow').getBoundingClientRect().height === 0), 'the Tab bar setting is shown, but there is no bottom bar to set');
       await page.click('#musicTab'); await page.waitForTimeout(250);
