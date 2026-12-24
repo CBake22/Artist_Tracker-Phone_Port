@@ -1063,6 +1063,13 @@ body.selecting #feed .row-act{display:none!important}
 .profile-head .link.am-btn{min-height:40px;padding:.35rem .85rem;margin-top:.6rem!important;border:0;border-radius:10px;font-size:.85rem;font-weight:700;
   color:color-mix(in srgb,var(--accent) 85%,var(--ink));background:color-mix(in srgb,var(--accent) 13%,transparent)}
 .profile-head .link.am-btn:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+/* ---- Discography rows: two releases per column (down, then right), swiped sideways ---- */
+.disco-group .disco-grid{grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:min(38%,140px);align-items:start;gap:.7rem .65rem;
+  overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding-bottom:.4rem}
+.disco-group .disco-item{scroll-snap-align:start}
+.disco-group .disco-item .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+:root:not([data-desktop]) .disco-group .disco-grid{scrollbar-width:none}
+:root:not([data-desktop]) .disco-group .disco-grid::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body>
@@ -2887,13 +2894,17 @@ function renderProfile(artist) { return keepImgs($('#profile'), () => renderProf
 function renderProfileNow(artist) {
   profileArtist = artist;
   const id = Number(artist.artist_id), fav = favoriteArtistIds.has(String(id));
-  const box = $('#profile'); box.replaceChildren();
+  const box = $('#profile');
+  // A redraw of the same artist keeps how far each row was swiped.
+  const rowKey = g => g.parentElement.querySelector('summary').textContent.replace(/ \(\d+\)$/, '');
+  const swiped = box.dataset.artist === String(id) ? new Map([...box.querySelectorAll('.disco-grid')].map(g => [rowKey(g), g.scrollLeft])) : new Map();
+  box.dataset.artist = String(id); box.replaceChildren();
   setTitle(`${artist.name} · Release Tracker`);
 
   const today = localDateString();
   const mine = releases.filter(r => releaseArtistIds(r).some(ownerId => Number(ownerId) === id));
   const out = mine.filter(r => isOut(r, today));
-  const upcoming = mine.filter(r => !isOut(r, today)).sort((a, b) => a.release_date.localeCompare(b.release_date));
+  const upcoming = mine.filter(r => !isOut(r, today)).sort((a, b) => b.release_date.localeCompare(a.release_date));   // newest first, like the other rows
   const dated = out.filter(r => isoDate(r.release_date));
 
   // ---- header: artwork from their latest release, name, favorite star, Apple Music link
@@ -2951,13 +2962,14 @@ function renderProfileNow(artist) {
 
   // ---- discography, grouped by type (long groups start collapsed)
   const disco = profileSection('Discography');
-  if (upcoming.length) disco.append(discoGroup(`Upcoming (${upcoming.length})`, upcoming, false, true));
+  if (upcoming.length) disco.append(discoGroup(`Upcoming (${upcoming.length})`, upcoming, true, true));
   for (const [cat, label] of CAT_GROUPS) {
     const items = out.filter(r => typeOf(r) === cat);
-    if (items.length) disco.append(discoGroup(`${label} (${items.length})`, items, false, false));
+    if (items.length) disco.append(discoGroup(`${label} (${items.length})`, items, true, false));
   }
   if (!out.length && !upcoming.length) disco.append(el('p', 'meta', 'No releases stored for this artist yet.'));
   box.append(disco);
+  for (const g of box.querySelectorAll('.disco-grid')) g.scrollLeft = swiped.get(rowKey(g)) || 0;
 
   // ---- release history: releases per year, then a dated list for each year
   const hist = profileSection('Release history');
