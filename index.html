@@ -165,10 +165,7 @@ li small{display:block;color:var(--muted)}
 .stat b{display:block;font-weight:800;letter-spacing:-.02em;font-size:1.3rem;overflow-wrap:anywhere}
 .stat span{color:var(--muted);font-size:.75rem;line-height:1.3}
 .disco-group{margin:0 0 1rem;padding:.15rem 0 .4rem}
-.disco-group summary{
-  cursor:pointer;font-weight:600;color:var(--muted);font-size:.9rem;margin-bottom:.6rem;padding:.65rem .75rem;
-  background:var(--bg);border:1px solid var(--line);border-radius:10px;list-style-position:inside;
-}
+.disco-title{margin:0 0 .5rem;font-size:.9rem;font-weight:700;color:var(--muted)}
 .disco-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:.8rem}
 .disco-item{display:flex;flex-direction:column;gap:.25rem;font-size:.85rem;color:var(--ink);text-decoration:none;min-width:0}
 .disco-item img{width:100%;aspect-ratio:1;object-fit:cover;background:var(--line);border-radius:10px;box-shadow:0 2px 7px rgba(0,0,0,.1)}
@@ -581,8 +578,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
   background:var(--glass);border-color:var(--edge-lo);box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo),var(--glass-shadow)}
 :root[data-style="glass"][data-layout="condensed"] #feed .row,:root[data-style="glass"][data-layout="condensed"] #upcomingFeed .row,:root[data-style="glass"][data-layout="condensed"] #otdFeed .row{box-shadow:inset 1px 1px 0 var(--edge-hi),inset -1px -1px 0 var(--edge-lo)}
 :root[data-style="glass"] #feed .empty,:root[data-style="glass"] #upcomingFeed .empty,:root[data-style="glass"] #otdFeed .empty{background:var(--glass);border-color:var(--glass-edge)}
-:root[data-style="glass"] input[type=search],:root[data-style="glass"] select,:root[data-style="glass"] #filterBtn,:root[data-style="glass"] .stat,
-:root[data-style="glass"] .disco-group summary,:root[data-style="glass"] .chip{background:color-mix(in srgb,var(--card) var(--a-chip),transparent)}
+:root[data-style="glass"] input[type=search],:root[data-style="glass"] select,:root[data-style="glass"] #filterBtn,:root[data-style="glass"] .stat,:root[data-style="glass"] .chip{background:color-mix(in srgb,var(--card) var(--a-chip),transparent)}
 /* Opaque status-bar strip (see detectSolidBar): the glow fades in below it instead of starting at the top edge. */
 :root[data-style="glass"][data-bar="solid"] body::before{
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 170px);mask-image:linear-gradient(to bottom,transparent 0,#000 170px)}
@@ -2867,11 +2863,9 @@ function rerenderProfile() {
   if (profileArtist && !$('#profilePanel').hidden) renderProfile(profileArtist);
 }
 
-function discoGroup(title, items, open, showFullDate) {
-  const d = el('details', 'disco-group'); d.open = open;
-  d.append(el('summary', null, title));
-  let built = false;
-  const build = () => { if (built) return; built = true;   // closed groups cost nothing: a big catalog has groups of hundreds of covers
+function discoGroup(title, items, showFullDate) {
+  const d = el('div', 'disco-group');   // always open: a plain heading over its row
+  d.append(el('h4', 'disco-title', title));
   const grid = el('div', 'disco-grid');
   for (const r of items) {
     const hasUrl = r.url && r.url.startsWith('https://');
@@ -2885,8 +2879,7 @@ function discoGroup(title, items, open, showFullDate) {
     item.append(img, title, el('span', 'y', when));
     grid.append(item);
   }
-  d.append(grid); };
-  if (open) build(); else d.addEventListener('toggle', () => { if (d.open) build(); });
+  d.append(grid);
   return d;
 }
 
@@ -2896,7 +2889,7 @@ function renderProfileNow(artist) {
   const id = Number(artist.artist_id), fav = favoriteArtistIds.has(String(id));
   const box = $('#profile');
   // A redraw of the same artist keeps how far each row was swiped.
-  const rowKey = g => g.parentElement.querySelector('summary').textContent.replace(/ \(\d+\)$/, '');
+  const rowKey = g => g.parentElement.querySelector('.disco-title').textContent.replace(/ \(\d+\)$/, '');
   const swiped = box.dataset.artist === String(id) ? new Map([...box.querySelectorAll('.disco-grid')].map(g => [rowKey(g), g.scrollLeft])) : new Map();
   box.dataset.artist = String(id); box.replaceChildren();
   setTitle(`${artist.name} · Release Tracker`);
@@ -2962,10 +2955,10 @@ function renderProfileNow(artist) {
 
   // ---- discography, grouped by type (long groups start collapsed)
   const disco = profileSection('Discography');
-  if (upcoming.length) disco.append(discoGroup(`Upcoming (${upcoming.length})`, upcoming, true, true));
+  if (upcoming.length) disco.append(discoGroup(`Upcoming (${upcoming.length})`, upcoming, true));
   for (const [cat, label] of CAT_GROUPS) {
     const items = out.filter(r => typeOf(r) === cat);
-    if (items.length) disco.append(discoGroup(`${label} (${items.length})`, items, true, false));
+    if (items.length) disco.append(discoGroup(`${label} (${items.length})`, items, false));
   }
   if (!out.length && !upcoming.length) disco.append(el('p', 'meta', 'No releases stored for this artist yet.'));
   box.append(disco);
