@@ -655,22 +655,22 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .glow-spots .pal{position:absolute;inset:0;will-change:opacity}
 .glow-spots .pb{opacity:0}
 .glow-spots i{position:absolute;display:block;width:90vmax;height:90vmax;margin:-45vmax 0 0 -45vmax;border-radius:50%;will-change:transform}
-.glow-spots .pa .s1{left:8%;top:-6%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb1) var(--g1),transparent),transparent)}
-.glow-spots .pa .s2{left:100%;top:22%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb2) var(--g2),transparent),transparent)}
-.glow-spots .pa .s3{left:28%;top:104%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb3) var(--g3),transparent),transparent)}
-.glow-spots .pb .s1{left:92%;top:-4%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb4) var(--g1),transparent),transparent)}
-.glow-spots .pb .s2{left:2%;top:46%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb5) var(--g2),transparent),transparent)}
-.glow-spots .pb .s3{left:78%;top:100%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb6) var(--g3),transparent),transparent)}
+.glow-spots .pa .s1{left:8%;top:-6%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb1) var(--g1),transparent),color-mix(in srgb,var(--gb1) calc(var(--g1) * .7),transparent) 30%,color-mix(in srgb,var(--gb1) calc(var(--g1) * .35),transparent) 58%,color-mix(in srgb,var(--gb1) calc(var(--g1) * .1),transparent) 80%,transparent)}
+.glow-spots .pa .s2{left:100%;top:22%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb2) var(--g2),transparent),color-mix(in srgb,var(--gb2) calc(var(--g2) * .7),transparent) 30%,color-mix(in srgb,var(--gb2) calc(var(--g2) * .35),transparent) 58%,color-mix(in srgb,var(--gb2) calc(var(--g2) * .1),transparent) 80%,transparent)}
+.glow-spots .pa .s3{left:28%;top:104%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb3) var(--g3),transparent),color-mix(in srgb,var(--gb3) calc(var(--g3) * .7),transparent) 30%,color-mix(in srgb,var(--gb3) calc(var(--g3) * .35),transparent) 58%,color-mix(in srgb,var(--gb3) calc(var(--g3) * .1),transparent) 80%,transparent)}
+.glow-spots .pb .s1{left:92%;top:-4%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb4) var(--g1),transparent),color-mix(in srgb,var(--gb4) calc(var(--g1) * .7),transparent) 30%,color-mix(in srgb,var(--gb4) calc(var(--g1) * .35),transparent) 58%,color-mix(in srgb,var(--gb4) calc(var(--g1) * .1),transparent) 80%,transparent)}
+.glow-spots .pb .s2{left:2%;top:46%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb5) var(--g2),transparent),color-mix(in srgb,var(--gb5) calc(var(--g2) * .7),transparent) 30%,color-mix(in srgb,var(--gb5) calc(var(--g2) * .35),transparent) 58%,color-mix(in srgb,var(--gb5) calc(var(--g2) * .1),transparent) 80%,transparent)}
+.glow-spots .pb .s3{left:78%;top:100%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gb6) var(--g3),transparent),color-mix(in srgb,var(--gb6) calc(var(--g3) * .7),transparent) 30%,color-mix(in srgb,var(--gb6) calc(var(--g3) * .35),transparent) 58%,color-mix(in srgb,var(--gb6) calc(var(--g3) * .1),transparent) 80%,transparent)}
 @keyframes palA{0%,100%{opacity:1}50%{opacity:0}}
 @keyframes palB{0%,100%{opacity:0}50%{opacity:1}}
 @keyframes drift1{from{transform:translate(-9%,-6%) scale(1)}to{transform:translate(10%,8%) scale(1.16)}}
 @keyframes drift2{from{transform:translate(8%,-8%) scale(1.12)}to{transform:translate(-10%,9%) scale(.96)}}
 @keyframes drift3{from{transform:translate(-8%,7%) scale(.98)}to{transform:translate(9%,-8%) scale(1.14)}}
-.glow-spots .pa{animation:palA 80s ease-in-out infinite}
-.glow-spots .pb{animation:palB 80s ease-in-out infinite}
-.glow-spots .s1{animation:drift1 47s ease-in-out infinite alternate}
-.glow-spots .s2{animation:drift2 61s ease-in-out infinite alternate}
-.glow-spots .s3{animation:drift3 73s ease-in-out infinite alternate}
+.glow-spots .pa{animation:palA 180s ease-in-out infinite}
+.glow-spots .pb{animation:palB 180s ease-in-out infinite}
+.glow-spots .s1{animation:drift1 110s ease-in-out infinite alternate}
+.glow-spots .s2{animation:drift2 140s ease-in-out infinite alternate}
+.glow-spots .s3{animation:drift3 170s ease-in-out infinite alternate}
 .glow-spots::after{content:"";position:absolute;inset:0;pointer-events:none}
 :root[data-style="glass"][data-bar="solid"] .glow-spots::after{background:linear-gradient(to bottom,var(--bg) 0,transparent 170px)}
 /* ---- Floating tab bar (Menu > Appearance > Tab bar, both styles): a capsule inset from the screen edges that slims on scroll,
@@ -1077,20 +1077,32 @@ body.selecting #feed .row-act{display:none!important}
 :root[data-style="glass"][data-glass-level="strong"] .cover-spots{--spot-a:68%}
 .cover-spots .pal{position:absolute;inset:0;opacity:0;transition:opacity 1s ease}
 .cover-spots .pal.on{opacity:1}
-.cover-spots i{position:absolute;display:block;width:100vmax;height:100vmax;margin:-50vmax 0 0 -50vmax;border-radius:50%;
-  background:radial-gradient(closest-side,color-mix(in srgb,var(--c) var(--spot-a),transparent) 0,color-mix(in srgb,var(--c) calc(var(--spot-a) * .85),transparent) 22%,
-  color-mix(in srgb,var(--c) calc(var(--spot-a) * .55),transparent) 46%,color-mix(in srgb,var(--c) calc(var(--spot-a) * .22),transparent) 70%,color-mix(in srgb,var(--c) calc(var(--spot-a) * .06),transparent) 86%,transparent)}
-.cover-spots i:nth-child(1){left:0;top:12%;animation:drift1 47s ease-in-out infinite alternate}
-.cover-spots i:nth-child(2){left:100%;top:42%;animation:drift2 61s ease-in-out infinite alternate}
-.cover-spots i:nth-child(3){left:22%;top:96%;animation:drift3 73s ease-in-out infinite alternate}
-.cover-spots i[hidden]{display:none}
+.cover-spots i{position:absolute;display:block;inset:-25%;background:linear-gradient(168deg,var(--bands-l,transparent,transparent));will-change:transform;animation:flow 26s ease-in-out infinite alternate}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cover-spots i{background:linear-gradient(168deg,var(--bands-d,transparent,transparent))}}
+:root[data-theme="dark"] .cover-spots i{background:linear-gradient(168deg,var(--bands-d,transparent,transparent))}
+:root[data-style="glass"][data-glass-level="strong"][data-glass-bg="cover"] .pill{background-color:var(--card)}
+:root[data-style="glass"][data-glass-level="strong"][data-glass-bg="cover"]{--a-month:95%}
+@keyframes flow{from{transform:translate(-7%,-4%) rotate(-9deg)}50%{transform:translate(5%,1%) rotate(3deg) scale(1.06)}to{transform:translate(7%,5%) rotate(10deg)}}
 .cover-spots::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 65%,transparent) 0,transparent 260px)}
+/* ---- Album cover background: cropped to fill the screen (never stretched), and stronger than the plain glow ---- */
+.glow-layer{object-fit:cover}
+.glow-layer.on{opacity:calc(var(--glow-op,.24) * var(--glow-boost,1.7))}
+/* Strong glass is already see-through, so it gets less of a boost, and its labels get a firmer backing to stay readable */
+:root[data-style="glass"][data-glass-level="strong"]{--glow-boost:1.1}
+:root[data-style="glass"][data-glass-level="strong"]:not([data-glass-bg]){--a-month:95%}
+:root[data-style="glass"][data-glass-level="strong"]:not([data-glass-bg]) .pill{background-color:var(--card)}
+.glow-art::after{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 75%,transparent) 0,transparent 260px)}
+/* ---- Color spots palettes (Menu > Style > Spot colors). Accent is the default and needs no rule. ---- */
+:root[data-style="glass"][data-glass-bg="spots"][data-spots="sunset"]:not([data-holiday]){--gb1:#ff7a45;--gb2:#e8457c;--gb3:#8e4ec6;--gb4:#f5b301;--gb5:#e5484d;--gb6:#c2479d;}
+:root[data-style="glass"][data-glass-bg="spots"][data-spots="ocean"]:not([data-holiday]){--gb1:#1e90d6;--gb2:#12b5a6;--gb3:#3b5bdb;--gb4:#22c3e6;--gb5:#2f9e8f;--gb6:#5b7ce6;}
+:root[data-style="glass"][data-glass-bg="spots"][data-spots="forest"]:not([data-holiday]){--gb1:#2f9e5b;--gb2:#8ab43a;--gb3:#1f8a7a;--gb4:#c9a227;--gb5:#4c8c4a;--gb6:#2b8f9e;}
+:root[data-style="glass"][data-glass-bg="spots"][data-spots="lavender"]:not([data-holiday]){--gb1:#8b7cf6;--gb2:#c77dd8;--gb3:#6c8ef5;--gb4:#e58fb5;--gb5:#9d6ee8;--gb6:#7aa8f0;}
 </style>
 </head>
 <body>
 <div class="glow-art" id="glowArt" aria-hidden="true"><canvas class="glow-layer" width="40" height="40"></canvas><canvas class="glow-layer" width="40" height="40"></canvas></div>
 <div class="glow-spots" id="glowSpots" aria-hidden="true"><div class="pal pa"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div><div class="pal pb"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div></div>
-<div class="cover-spots" id="coverSpots" aria-hidden="true"><div class="pal"><i></i><i></i><i></i></div><div class="pal"><i></i><i></i><i></i></div></div>
+<div class="cover-spots" id="coverSpots" aria-hidden="true"><div class="pal"><i></i></div><div class="pal"><i></i></div></div>
 <div class="top-fill" id="topFill" aria-hidden="true"></div>
 <div class="scroller" id="scroller">
 <div class="wrap">
@@ -1251,12 +1263,16 @@ body.selecting #feed .row-act{display:none!important}
             <div class="seg" role="group" aria-label="Style"><button class="btn" type="button" data-style-opt="standard" aria-pressed="true">Standard</button><button class="btn" type="button" data-style-opt="glass" aria-pressed="false">Glass</button></div>
           </details>
           <details class="menu-row" data-menu="glassbg" id="glassBgRow" hidden>
-            <summary><h3>Glass background</h3></summary><p class="panel-sub">Album cover borrows its color from the release near the top of your feed and changes as you scroll. Color spots are soft spots of color that drift and slowly shift color by themselves (a still version if your device is set to reduce motion). Cover colors are vivid spots in the two or three main colors of the artwork near the top of your feed.</p>
+            <summary><h3>Glass background</h3></summary><p class="panel-sub">Album cover borrows its color from the release near the top of your feed and changes as you scroll. Color spots are soft spots of color that drift and slowly shift color by themselves (a still version if your device is set to reduce motion). Cover colors is one flowing gradient in the two or three main colors of the artwork near the top of your feed, each band as large as its share of the cover.</p>
             <div class="seg" role="group" aria-label="Glass background"><button class="btn" type="button" data-bg-opt="album" aria-pressed="true">Album cover</button><button class="btn" type="button" data-bg-opt="spots" aria-pressed="false">Color spots</button><button class="btn" type="button" data-bg-opt="cover" aria-pressed="false">Cover colors</button></div>
           </details>
+          <details class="menu-row" data-menu="spotpalette" id="spotPaletteRow" hidden>
+            <summary><h3>Spot colors</h3></summary><p class="panel-sub">Colors for Color spots. Accent follows your accent color.</p>
+            <div class="seg" role="group" aria-label="Spot colors"><button class="btn" type="button" data-palette-opt="accent" aria-pressed="true">Accent</button><button class="btn" type="button" data-palette-opt="sunset" aria-pressed="false">Sunset</button><button class="btn" type="button" data-palette-opt="ocean" aria-pressed="false">Ocean</button><button class="btn" type="button" data-palette-opt="forest" aria-pressed="false">Forest</button><button class="btn" type="button" data-palette-opt="lavender" aria-pressed="false">Lavender</button></div>
+          </details>
           <details class="menu-row" data-menu="glassblur" id="glassBlurRow" hidden>
-            <summary><h3>Cover blur</h3></summary><p class="panel-sub">How soft the album cover background looks. High keeps only broad areas of color.</p>
-            <div class="seg" role="group" aria-label="Cover blur"><button class="btn" type="button" data-blur-opt="low" aria-pressed="true">Low</button><button class="btn" type="button" data-blur-opt="medium" aria-pressed="false">Medium</button><button class="btn" type="button" data-blur-opt="high" aria-pressed="false">High</button></div>
+            <summary><h3>Cover blur</h3></summary><p class="panel-sub">How soft the album cover background looks. Off shows the cover sharp; High keeps only broad areas of color.</p>
+            <div class="seg" role="group" aria-label="Cover blur"><button class="btn" type="button" data-blur-opt="off" aria-pressed="false">Off</button><button class="btn" type="button" data-blur-opt="low" aria-pressed="true">Low</button><button class="btn" type="button" data-blur-opt="medium" aria-pressed="false">Medium</button><button class="btn" type="button" data-blur-opt="high" aria-pressed="false">High</button></div>
           </details>
           <details class="menu-row" data-menu="glasslevel" id="glassLevelRow" hidden>
             <summary><h3>Glass intensity</h3></summary><p class="panel-sub">Subtle is the easiest to read and the lightest on an older phone. Strong lets more of the colored background show through the glass.</p>
@@ -2595,7 +2611,8 @@ const GLOW_EVAL_MS = 120, GLOW_MIN_GAP = 900;
 const glowState = { url: '', active: 0, queued: false, timer: 0, evalAt: -1e9, last: -1e9, swaps: 0, times: [] };
 // Cover blur (Menu > Style > Cover blur). Low draws the softened cover as it is. Medium and High first shrink it much further, then enlarge it in
 // doubling steps, which smooths it without a CSS filter (so scrolling stays as cheap as before).
-const BLUR_SHRINK = { medium: 7, high: 14 };
+const BLUR_SHRINK = { medium: 5, high: 10 };
+const OFF_SIZE = 600;   // Off: the cover itself, at a larger size
 // Every level is first softened at its small size (that sets how blurred it looks), then enlarged in doubling steps, averaging a few slightly shifted
 // copies at each step. That removes the blocky, stretched look on big screens. Only drawing is used, so it works with Apple's artwork and in Safari.
 const glowSize = () => Math.min(640, glowRes() * 4);
@@ -2610,6 +2627,7 @@ function enlarge(src, size) {
   return out;
 }
 function drawCover(img, canvas) {
+  if (document.documentElement.dataset.glassBlur === 'off') return drawSoft(img, canvas);
   const T = canvas.width, shrink = BLUR_SHRINK[document.documentElement.dataset.glassBlur] || 1;
   let src = document.createElement('canvas'); src.width = src.height = Math.round(glowRes() / shrink); drawSoft(img, src);
   while (src.width < T) src = enlarge(src, Math.min(T, src.width * 2));
@@ -2618,6 +2636,8 @@ function drawCover(img, canvas) {
 function syncBlurRow() {   // only the album cover background has a blur to set
   const root = document.documentElement, row = $('#glassBlurRow');
   if (row && root) row.hidden = root.dataset.style !== 'glass' || !!root.dataset.glassBg;
+  const spotRow = $('#spotPaletteRow');   // and only Color spots has a palette to choose
+  if (spotRow && root) spotRow.hidden = root.dataset.style !== 'glass' || root.dataset.glassBg !== 'spots';
 }
 function drawSoft(img, canvas) {   // reduce in halves so every source pixel is averaged in (a single big downscale would skip most of them)
   const T = canvas.width; let src = img, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
@@ -2633,32 +2653,60 @@ function drawSoft(img, canvas) {   // reduce in halves so every source pixel is 
 // How sharp the glow is drawn: the canvas is stretched over the whole screen, so a bigger screen gets a bigger canvas (a fixed 40 px one looked blocky and
 // blurry on tablets and desktops). Still tiny next to the screen, so a swap stays cheap and scrolling stays smooth (the layers only ever fade in opacity).
 function glowRes() { const long = Math.max(window.innerWidth || 0, window.innerHeight || 0); return long >= 1100 ? 160 : long >= 700 ? 112 : 80; }
-// The main colors of a cover: pixels are grouped by hue, weighted by how colorful they are, and up to three clearly different groups are kept.
-// Each is made vivid. A cover with one color gets a second shade of it; a gray cover borrows the accent color. Always two or three colors.
+// The main colors of a cover, as they really are (a pastel stays pastel, a black and white cover stays gray), each with its share of the picture.
+// Pixels are sorted into three groups of similar color; groups that are tiny or nearly alike are folded together. Always two or three colors.
+const colorGap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const nearest = (p, list) => list.reduce((best, c, i) => colorGap(p, c) < colorGap(p, list[best]) ? i : best, 0);
 function paletteOf(data) {
-  const bins = Array.from({ length: 24 }, () => ({ w: 0, x: 0, y: 0 })); let total = 0;
-  for (let i = 0; i < data.length; i += 4) {
-    const [h, s, l] = rgbToHsl([data[i], data[i + 1], data[i + 2]]);
-    const chroma = s * (1 - Math.abs(2 * l - 1));
-    if (chroma < .18) continue;   // grays, near black and near white
-    const b = bins[Math.floor(h * 24) % 24];
-    b.w += chroma; b.x += Math.cos(h * 2 * Math.PI) * chroma; b.y += Math.sin(h * 2 * Math.PI) * chroma; total += chroma;
+  const px = [];
+  for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 127) px.push([data[i], data[i + 1], data[i + 2]]);
+  if (!px.length) return null;
+  const mean = list => [0, 1, 2].map(k => list.reduce((n, p) => n + p[k], 0) / list.length);
+  let centers = [mean(px)];
+  centers = [px.reduce((far, p) => colorGap(p, centers[0]) > colorGap(far, centers[0]) ? p : far, px[0])];
+  while (centers.length < 3) centers.push(px.reduce((far, p) => colorGap(p, centers[nearest(p, centers)]) > colorGap(far, centers[nearest(far, centers)]) ? p : far, px[0]));
+  let groups = [];
+  for (let round = 0; round < 8; round++) {
+    groups = centers.map(() => []);
+    for (const p of px) groups[nearest(p, centers)].push(p);
+    centers = groups.map((g, i) => g.length ? mean(g) : centers[i]);
   }
-  const score = i => bins[i].w + (bins[(i + 1) % 24].w + bins[(i + 23) % 24].w) / 2;
-  const hues = [];
-  for (const i of [...bins.keys()].sort((a, b) => score(b) - score(a))) {
-    if (hues.length === 3 || score(i) < total * .08 || !bins[i].w) continue;
-    const h = (Math.atan2(bins[i].y, bins[i].x) / (2 * Math.PI) + 1) % 1;
-    if (hues.every(o => Math.min(Math.abs(o - h), 1 - Math.abs(o - h)) > .11)) hues.push(h);   // at least about 40 degrees apart
+  let found = centers.map((c, i) => ({ c, n: groups[i].length })).filter(x => x.n).sort((a, b) => b.n - a.n);
+  const kept = [];
+  for (const x of found) {
+    const like = kept.find(k => colorGap(k.c, x.c) < 36) || (x.n < px.length * .06 && kept.length ? kept[nearest(x.c, kept.map(k => k.c))] : null);
+    if (like) like.n += x.n; else kept.push({ ...x });
   }
-  if (!hues.length) return null;
-  if (hues.length === 1) hues.push((hues[0] + .09) % 1);
-  return hues.map(h => rgbToHex(hslToRgb(h, .9, .55)));
+  if (kept.length === 1) {   // one color: add a lighter or darker shade of it
+    const c = kept[0].c, to = lumOf(c) > .35 ? 0 : 255;
+    kept[0].n = 7; kept.push({ c: c.map(v => v + (to - v) * .22), n: 3 });
+  }
+  const total = kept.reduce((n, x) => n + x.n, 0);
+  return kept.map(x => ({ color: rgbToHex(x.c), share: x.n / total }));
 }
-function accentPalette() {
+function accentPalette() {   // only when the cover cannot be read
   const a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
   const h = rgbToHsl(hexToRgb(HEX_RX.test(a) ? a : '#2f4bff'))[0];
-  return [h, (h + .12) % 1].map(x => rgbToHex(hslToRgb(x, .9, .55)));
+  return [h, (h + .12) % 1].map((x, i) => ({ color: rgbToHex(hslToRgb(x, .7, .55)), share: i ? .4 : .6 }));
+}
+// The gradient's color stops. Each color holds the middle of a band as wide as its share (never under 12%), and blends into the next.
+// The layer is half again as big as the screen, so the bands are placed in its middle two thirds, the part that shows.
+// A color is shown as it is, only fainter where it would swallow the text: dark colors on the light page, light colors on the dark page.
+const SPOT_PAGE = { l: ['#eceff3', '#3a4352'], d: ['#0f1218', '#c3cad6'] };   // page color and gray text color, light and dark
+function colorCap(hex, mode) {
+  const [bg, ink] = SPOT_PAGE[mode].map(hexToRgb), c = hexToRgb(hex);
+  let a = .68;
+  while (a > .08 && contrastOf(c.map((v, i) => v * a + bg[i] * (1 - a)), ink) < 5.3) a -= .02;
+  return Math.round(a * 100);
+}
+function bandStops(colors, mode) {
+  const sizes = colors.map(x => Math.max(.12, x.share)), sum = sizes.reduce((a, b) => a + b, 0);
+  let at = 0;
+  return colors.map((x, i) => {
+    const w = sizes[i] / sum, place = f => (16.7 + (at + w * f) * 66.6).toFixed(1) + '%';
+    const c = `color-mix(in srgb,${x.color} min(var(--spot-a),${colorCap(x.color, mode)}%),transparent)`, stop = `${c} ${place(.22)},${c} ${place(.78)}`;
+    at += w; return stop;
+  }).join(',');
 }
 const paletteCache = new Map();
 function loadPalette(url, done) {
@@ -2684,7 +2732,7 @@ function commitSpots(want) {
   loadPalette(want.url, colors => {
     if (glowState.url !== want.url) return;   // scrolled on to another cover meanwhile
     const next = layers[1 - glowState.active];
-    [...next.children].forEach((spot, i) => { spot.hidden = !colors[i]; if (colors[i]) spot.style.setProperty('--c', colors[i]); });
+    for (const m of ['l', 'd']) next.firstElementChild.style.setProperty('--bands-' + m, bandStops(colors, m));
     next.classList.add('on'); layers[glowState.active].classList.remove('on');
     glowState.active = 1 - glowState.active; glowState.swaps++;
   });
@@ -2695,12 +2743,19 @@ function commitGlow(want) {   // want: {url, img} to show that cover, or '' to f
   if (layers.length < 2) return;
   const cur = layers[glowState.active];
   if (!want) { cur.classList.remove('on'); glowState.url = ''; glowState.last = performance.now(); return; }   // (the next glow still waits for this fade to finish)
-  const next = layers[1 - glowState.active];
-  const res = glowSize(); if (next.width !== res) { next.width = next.height = res; }   // (resizing a canvas clears it; it is redrawn right here)
-  drawCover(want.img, next);
-  next.classList.add('on'); cur.classList.remove('on');
-  glowState.active = 1 - glowState.active; glowState.url = want.url; glowState.swaps++;
-  glowState.last = (typeof performance !== 'undefined' ? performance.now() : 0); glowState.times.push(glowState.last);
+  glowState.url = want.url; glowState.last = (typeof performance !== 'undefined' ? performance.now() : 0);
+  const off = document.documentElement.dataset.glassBlur === 'off';
+  const paint = img => {
+    if (glowState.url !== want.url) return;   // scrolled on to another cover meanwhile
+    const next = layers[1 - glowState.active];
+    const res = off ? OFF_SIZE : glowSize(); if (next.width !== res) { next.width = next.height = res; }   // (resizing a canvas clears it; it is redrawn right here)
+    drawCover(img, next);
+    next.classList.add('on'); layers[glowState.active].classList.remove('on');
+    glowState.active = 1 - glowState.active; glowState.swaps++; glowState.times.push(glowState.last);
+  };
+  const sharp = off && /^https?:/.test(want.url) ? want.url.replace(/\/\d+x\d+bb/, `/${OFF_SIZE}x${OFF_SIZE}bb`) : want.url;
+  if (sharp === want.url) return paint(want.img);
+  const big = new Image(); big.onload = () => paint(big); big.onerror = () => paint(want.img); big.src = sharp;
 }
 function pickGlow() {   // the cover to show now: {url, img}; '' for none; null to keep what is showing
   const root = document.documentElement;
@@ -3696,7 +3751,7 @@ document.querySelectorAll('[data-tablabels-opt]').forEach(b => b.addEventListene
 }));
 try { applyTabLabels(localStorage.getItem(TAB_LABELS_KEY) !== 'off'); } catch { applyTabLabels(true); }
 // ---- Display settings: one saved default, and a settings file. Only looks are covered; a null value means "the app's own default".
-const DISPLAY_KEYS = ['theme', 'accent', 'textSize', 'density', 'outlines', 'style', 'glassBg', 'glassBlur', 'glassLevel', 'glassPerf', 'tabBar', 'tabLabels', 'tabShrink',
+const DISPLAY_KEYS = ['theme', 'accent', 'textSize', 'density', 'outlines', 'style', 'glassBg', 'spotPalette', 'glassBlur', 'glassLevel', 'glassPerf', 'tabBar', 'tabLabels', 'tabShrink',
   'appIcon', 'formats', 'layout', 'searchBox', 'artistLayout', 'sideWidth', 'sideRail'].map(k => 'artistTracker.' + k);
 const DEFAULT_KEY = 'artistTracker.displayDefault';
 const readSettings = () => Object.fromEntries(DISPLAY_KEYS.map(k => [k, localStorage.getItem(k)]));
@@ -4179,9 +4234,21 @@ document.querySelectorAll('[data-bg-opt]').forEach(b => b.addEventListener('clic
   applyGlassBg(mode);
 }));
 applyGlassBg(savedGlassBg());
+const SPOT_KEY = 'artistTracker.spotPalette', SPOT_PALETTES = ['accent', 'sunset', 'ocean', 'forest', 'lavender'];
+function applySpotPalette(name) {
+  const root = document.documentElement, v = SPOT_PALETTES.includes(name) ? name : 'accent';
+  if (root) { if (v === 'accent') delete root.dataset.spots; else root.dataset.spots = v; }
+  document.querySelectorAll('[data-palette-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.paletteOpt === v)));
+}
+document.querySelectorAll('[data-palette-opt]').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.paletteOpt;
+  try { v === 'accent' ? localStorage.removeItem(SPOT_KEY) : localStorage.setItem(SPOT_KEY, v); } catch {}
+  applySpotPalette(v);
+}));
+try { applySpotPalette(localStorage.getItem(SPOT_KEY)); } catch { applySpotPalette('accent'); }
 const GLASS_BLUR_KEY = 'artistTracker.glassBlur';
 function applyGlassBlur(level) {
-  const root = document.documentElement, l = level === 'medium' || level === 'high' ? level : 'low';
+  const root = document.documentElement, l = level === 'off' || level === 'medium' || level === 'high' ? level : 'low';
   if (root) { if (l === 'low') delete root.dataset.glassBlur; else root.dataset.glassBlur = l; }
   document.querySelectorAll('[data-blur-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.blurOpt === l)));
   glowState.url = ''; scheduleGlow();   // redraw the cover that is showing
