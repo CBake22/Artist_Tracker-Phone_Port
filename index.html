@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Not render-blocking: on a bad connection the page must draw with the system font fallback instead of waiting for Google Fonts. -->
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet"></noscript>
 <style>
 /* ---- Design tokens (light, then dark) ---- */
 :root{
@@ -1097,6 +1097,44 @@ body.selecting #feed .row-act{display:none!important}
 :root[data-style="glass"][data-glass-bg="spots"][data-spots="ocean"]:not([data-holiday]){--gb1:#1e90d6;--gb2:#12b5a6;--gb3:#3b5bdb;--gb4:#22c3e6;--gb5:#2f9e8f;--gb6:#5b7ce6;}
 :root[data-style="glass"][data-glass-bg="spots"][data-spots="forest"]:not([data-holiday]){--gb1:#2f9e5b;--gb2:#8ab43a;--gb3:#1f8a7a;--gb4:#c9a227;--gb5:#4c8c4a;--gb6:#2b8f9e;}
 :root[data-style="glass"][data-glass-bg="spots"][data-spots="lavender"]:not([data-holiday]){--gb1:#8b7cf6;--gb2:#c77dd8;--gb3:#6c8ef5;--gb4:#e58fb5;--gb5:#9d6ee8;--gb6:#7aa8f0;}
+/* ---- Type scale: four sizes (small, body, title, date), no all-caps, narrow Archivo date numbers ---- */
+:root{--t-s:.75rem;--t-body:.875rem;--t-title:1.05rem;--t-date:2.05rem}
+.day small,.artist-group,.menu-section>h2,.sheet-label,.track-disc,.badge.new,.flags .badge.new,:root[data-desktop] .subtabs::before{text-transform:none;letter-spacing:0}
+.artist-group,.menu-section>h2,.sheet-label,.track-disc{font-size:var(--t-body)}
+.sub,.panel-sub{font-size:var(--t-body)}
+.updated{font-size:var(--t-s)}
+:is(#feed,#upcomingFeed,#otdFeed) .title{font-size:var(--t-title);line-height:1.25}
+:is(#feed,#upcomingFeed,#otdFeed) .meta{font-size:var(--t-body)}
+:is(#feed,#upcomingFeed,#otdFeed) .month{font-size:var(--t-title)}
+:is(#feed,#upcomingFeed,#otdFeed) .day small{font-size:var(--t-s);letter-spacing:0}
+:is(#feed,#upcomingFeed,#otdFeed) .dnum{font-stretch:72%;font-weight:800;letter-spacing:0}
+:root:not([data-layout]) :is(#feed,#upcomingFeed,#otdFeed) .day{font-size:var(--t-date)}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .title,:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .title{font-size:var(--t-body)}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .meta,:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .meta{font-size:var(--t-s)}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .day small,:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .day small{font-size:.625rem}
+:root[data-layout="condensed"] :is(#feed,#upcomingFeed,#otdFeed) .day{font-size:1.35rem}
+/* ---- Quiet releases (Standard and Holiday; Glass keeps its cards): no boxes or shadows, a thin line between rows, so the covers stand out.
+   The border stays 1px on every side, only invisible, so row heights are unchanged. ---- */
+:root:not([data-style="glass"]) :is(#feed,#upcomingFeed,#otdFeed){row-gap:0}
+:root:not([data-style="glass"]) :is(#feed,#upcomingFeed,#otdFeed) .row{background-color:transparent;box-shadow:none;border-color:transparent transparent var(--line);border-radius:0;padding-left:.35rem;padding-right:.35rem}
+:root:not([data-style="glass"]) :is(#feed,#upcomingFeed,#otdFeed) .row:active{border-color:transparent transparent var(--accent)}
+:root:not([data-style="glass"]) .swipe.swiping .row{background-color:var(--bg)}
+:root:not([data-style="glass"])[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed){row-gap:.9rem}
+:root:not([data-style="glass"])[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{border-color:transparent;padding-left:0;padding-right:0}
+:root[data-outlines]:not([data-style="glass"]) :is(#feed,#upcomingFeed,#otdFeed) .row:is(.row-fav,.row-new){border-radius:10px}
+:root:not([data-style="glass"]) :is(.menu-card,.artist-search,.artist-library,.profile-head,.profile-section,#filterPanel,.vpanel){box-shadow:none}
+/* Off-screen height estimates for the quieter grid */
+@media (max-width:700px){
+:root:not([data-style="glass"])[data-layout="grid"] #upcomingFeed .row,:root:not([data-style="glass"])[data-layout="grid"] #otdFeed .row{contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 125px)}
+:root:not([data-style="glass"])[data-layout="grid"][data-text-size="large"] #feed .row{contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 119px)}
+:root:not([data-style="glass"])[data-layout="grid"][data-density="compact"][data-text-size="large"] #feed .row{contain-intrinsic-size:auto calc((100vw - 2.3rem) / 2 + 109px)}
+}
+@media (min-width:701px){
+  :root:not([data-style="glass"])[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{contain-intrinsic-size:auto 338px}
+  :root:not([data-style="glass"])[data-layout="grid"] #upcomingFeed .row,:root:not([data-style="glass"])[data-layout="grid"] #otdFeed .row{contain-intrinsic-size:auto 357px}
+  :root:not([data-style="glass"])[data-layout="grid"][data-text-size="large"] #feed .row{contain-intrinsic-size:auto 350px}
+  :root:not([data-style="glass"])[data-layout="grid"][data-density="compact"] #feed .row{contain-intrinsic-size:auto 330px}
+}
 </style>
 </head>
 <body>
