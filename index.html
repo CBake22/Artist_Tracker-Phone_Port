@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='holiday'&&(new Date().getMonth()===11||localStorage.getItem('artistTracker.holidayPreview')==='1')){document.documentElement.dataset.theme='light';document.documentElement.dataset.holiday='christmas'}if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;if(localStorage.getItem('artistTracker.glassBg')==='spots')document.documentElement.dataset.glassBg='spots';var tb=localStorage.getItem('artistTracker.tabBar');var dk=matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;if(dk)document.documentElement.dataset.desktop='1';document.documentElement.dataset.tabbar=dk?'attached':(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';if(localStorage.getItem('artistTracker.outlines')==='on')document.documentElement.dataset.outlines='on';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
+<script id="theme-init">try{var t=localStorage.getItem('artistTracker.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(t==='holiday'&&(new Date().getMonth()===11||localStorage.getItem('artistTracker.holidayPreview')==='1')){document.documentElement.dataset.theme='light';document.documentElement.dataset.holiday='christmas'}if(localStorage.getItem('artistTracker.style')==='glass')document.documentElement.dataset.style='glass';var g=localStorage.getItem('artistTracker.glassLevel');if(g==='subtle'||g==='strong')document.documentElement.dataset.glassLevel=g;var gbg=localStorage.getItem('artistTracker.glassBg');if(gbg==='spots'||gbg==='cover')document.documentElement.dataset.glassBg=gbg;var tb=localStorage.getItem('artistTracker.tabBar');var dk=matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;if(dk)document.documentElement.dataset.desktop='1';document.documentElement.dataset.tabbar=dk?'attached':(tb==='floating'||tb==='attached')?tb:(localStorage.getItem('artistTracker.style')==='glass'?'floating':'attached');var hx=/^#[0-9a-f]{6}$/i,ac=JSON.parse(localStorage.getItem('artistTracker.accent')||'null'),r=document.documentElement;if(ac&&hx.test(ac.l)&&hx.test(ac.d)){r.dataset.accent='custom';r.style.setProperty('--accent-l',ac.l);r.style.setProperty('--accent-d',ac.d);if(ac.bl&&ac.bd&&ac.bl.length===6&&ac.bd.length===6)for(var i=0;i<6;i++)if(hx.test(ac.bl[i])&&hx.test(ac.bd[i])){r.style.setProperty('--gbl-'+(i+1),ac.bl[i]);r.style.setProperty('--gbd-'+(i+1),ac.bd[i])}}var ts=localStorage.getItem('artistTracker.textSize');if(ts==='small'||ts==='large')r.dataset.textSize=ts;if(localStorage.getItem('artistTracker.density')==='compact')r.dataset.density='compact';if(localStorage.getItem('artistTracker.outlines')==='on')document.documentElement.dataset.outlines='on';var gl=localStorage.getItem('artistTracker.glassLite');if((gl==='1'||gl==='2')&&localStorage.getItem('artistTracker.glassPerf')!=='full')r.dataset.glassLite=gl}catch(e){}</script>
 <title>Release Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -708,7 +708,7 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
 .menu-meta{margin-left:auto;color:var(--muted);font-size:.78rem;font-weight:500;text-align:right}   /* a short note at the right of a Menu row's title, e.g. the last backup date */
 /* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
 @media (prefers-reduced-transparency:reduce){
-  .glow-art,.glow-spots{display:none!important}
+  .glow-art,.glow-spots,.cover-spots{display:none!important}
   :root[data-style="glass"] .status:not(:empty){background:color-mix(in srgb,var(--accent) 7%,var(--card))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   :root[data-style="glass"] .btn.primary,:root[data-style="glass"] #checkBtn{background:var(--accent)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   :root[data-style="glass"] .btn:not(.primary):not(.danger):not([aria-pressed="true"]),:root[data-style="glass"] .filters label,:root[data-style="glass"] .vtypes label,:root[data-style="glass"] .format-chips label{background:var(--bg)!important}
@@ -725,7 +725,7 @@ details.menu-row[open]>summary{margin-bottom:.1rem}
   :root[data-style="glass"] .onboarding,:root[data-style="glass"] #feed .month,:root[data-style="glass"] #upcomingFeed .month,:root[data-style="glass"] #otdFeed .month{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .glow-art,.glow-spots{display:none!important}
+  .glow-art,.glow-spots,.cover-spots{display:none!important}
   :root[data-style="glass"] .status:not(:empty){background:color-mix(in srgb,var(--accent) 7%,var(--card))!important}
   :root[data-style="glass"] .btn.primary,:root[data-style="glass"] #checkBtn{background:var(--accent)!important}
   :root[data-style="glass"] .btn:not(.primary):not(.danger):not([aria-pressed="true"]),:root[data-style="glass"] .filters label,:root[data-style="glass"] .vtypes label,:root[data-style="glass"] .format-chips label{background:var(--bg)!important}
@@ -882,7 +882,7 @@ html.sheet-open{overflow:hidden}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root[data-style="glass"] .sheet{background:var(--card)!important}}
 /* ---- Cheaper Glass (Menu > Appearance > Glass performance). If scrolling turns out slow on this phone the app steps down on its own:
    level 1 swaps the moving background (Color spots, cover glow) for a still one; level 2 also turns the blur off and makes the glass a little more solid so text stays readable. ---- */
-:root[data-style="glass"][data-glass-lite] .glow-spots,:root[data-style="glass"][data-glass-lite] .glow-art{display:none!important}
+:root[data-style="glass"][data-glass-lite] .glow-spots,:root[data-style="glass"][data-glass-lite] .glow-art,:root[data-style="glass"][data-glass-lite] .cover-spots{display:none!important}
 :root[data-style="glass"][data-glass-bg="spots"][data-glass-lite] body::before{display:block}
 :root[data-style="glass"][data-glass-lite="2"]{--a-glass:93%;--a-bar:95%;--a-chip:90%;--a-month:98%}
 :root[data-style="glass"][data-glass-lite="2"] *,:root[data-style="glass"][data-glass-lite="2"] *::before,:root[data-style="glass"][data-glass-lite="2"] *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -1067,11 +1067,30 @@ body.selecting #feed .row-act{display:none!important}
 :root:not([data-desktop]) .disco-group .disco-grid{scrollbar-width:none}
 :root:not([data-desktop]) .disco-group .disco-grid::-webkit-scrollbar{display:none}
 .disco-group .disco-grid.one-row{grid-template-rows:auto}
+/* ---- Glass background "Cover colors": spots in the artwork's main colors. They are CSS gradients, so they stay smooth at any resolution; a new cover
+   crossfades between the two layers. ---- */
+.cover-spots{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;--spot-a:52%}
+:root[data-style="glass"][data-glass-bg="cover"] .cover-spots{display:block}
+:root[data-style="glass"][data-glass-bg="cover"] body::before,:root[data-style="glass"][data-glass-bg="cover"] .glow-art{display:none}
+:root[data-holiday] .cover-spots{display:none!important}
+:root[data-style="glass"][data-glass-level="subtle"] .cover-spots{--spot-a:36%}
+:root[data-style="glass"][data-glass-level="strong"] .cover-spots{--spot-a:68%}
+.cover-spots .pal{position:absolute;inset:0;opacity:0;transition:opacity 1s ease}
+.cover-spots .pal.on{opacity:1}
+.cover-spots i{position:absolute;display:block;width:100vmax;height:100vmax;margin:-50vmax 0 0 -50vmax;border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--c) var(--spot-a),transparent) 0,color-mix(in srgb,var(--c) calc(var(--spot-a) * .85),transparent) 22%,
+  color-mix(in srgb,var(--c) calc(var(--spot-a) * .55),transparent) 46%,color-mix(in srgb,var(--c) calc(var(--spot-a) * .22),transparent) 70%,color-mix(in srgb,var(--c) calc(var(--spot-a) * .06),transparent) 86%,transparent)}
+.cover-spots i:nth-child(1){left:0;top:12%;animation:drift1 47s ease-in-out infinite alternate}
+.cover-spots i:nth-child(2){left:100%;top:42%;animation:drift2 61s ease-in-out infinite alternate}
+.cover-spots i:nth-child(3){left:22%;top:96%;animation:drift3 73s ease-in-out infinite alternate}
+.cover-spots i[hidden]{display:none}
+.cover-spots::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 65%,transparent) 0,transparent 260px)}
 </style>
 </head>
 <body>
 <div class="glow-art" id="glowArt" aria-hidden="true"><canvas class="glow-layer" width="40" height="40"></canvas><canvas class="glow-layer" width="40" height="40"></canvas></div>
 <div class="glow-spots" id="glowSpots" aria-hidden="true"><div class="pal pa"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div><div class="pal pb"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div></div>
+<div class="cover-spots" id="coverSpots" aria-hidden="true"><div class="pal"><i></i><i></i><i></i></div><div class="pal"><i></i><i></i><i></i></div></div>
 <div class="top-fill" id="topFill" aria-hidden="true"></div>
 <div class="scroller" id="scroller">
 <div class="wrap">
@@ -1232,8 +1251,8 @@ body.selecting #feed .row-act{display:none!important}
             <div class="seg" role="group" aria-label="Style"><button class="btn" type="button" data-style-opt="standard" aria-pressed="true">Standard</button><button class="btn" type="button" data-style-opt="glass" aria-pressed="false">Glass</button></div>
           </details>
           <details class="menu-row" data-menu="glassbg" id="glassBgRow" hidden>
-            <summary><h3>Glass background</h3></summary><p class="panel-sub">Album cover borrows its color from the release near the top of your feed and changes as you scroll. Color spots are soft spots of color that drift and slowly shift color by themselves (a still version if your device is set to reduce motion).</p>
-            <div class="seg" role="group" aria-label="Glass background"><button class="btn" type="button" data-bg-opt="album" aria-pressed="true">Album cover</button><button class="btn" type="button" data-bg-opt="spots" aria-pressed="false">Color spots</button></div>
+            <summary><h3>Glass background</h3></summary><p class="panel-sub">Album cover borrows its color from the release near the top of your feed and changes as you scroll. Color spots are soft spots of color that drift and slowly shift color by themselves (a still version if your device is set to reduce motion). Cover colors are vivid spots in the two or three main colors of the artwork near the top of your feed.</p>
+            <div class="seg" role="group" aria-label="Glass background"><button class="btn" type="button" data-bg-opt="album" aria-pressed="true">Album cover</button><button class="btn" type="button" data-bg-opt="spots" aria-pressed="false">Color spots</button><button class="btn" type="button" data-bg-opt="cover" aria-pressed="false">Cover colors</button></div>
           </details>
           <details class="menu-row" data-menu="glassblur" id="glassBlurRow" hidden>
             <summary><h3>Cover blur</h3></summary><p class="panel-sub">How soft the album cover background looks. High keeps only broad areas of color.</p>
@@ -2598,7 +2617,7 @@ function drawCover(img, canvas) {
 }
 function syncBlurRow() {   // only the album cover background has a blur to set
   const root = document.documentElement, row = $('#glassBlurRow');
-  if (row && root) row.hidden = root.dataset.style !== 'glass' || root.dataset.glassBg === 'spots';
+  if (row && root) row.hidden = root.dataset.style !== 'glass' || !!root.dataset.glassBg;
 }
 function drawSoft(img, canvas) {   // reduce in halves so every source pixel is averaged in (a single big downscale would skip most of them)
   const T = canvas.width; let src = img, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
@@ -2614,7 +2633,64 @@ function drawSoft(img, canvas) {   // reduce in halves so every source pixel is 
 // How sharp the glow is drawn: the canvas is stretched over the whole screen, so a bigger screen gets a bigger canvas (a fixed 40 px one looked blocky and
 // blurry on tablets and desktops). Still tiny next to the screen, so a swap stays cheap and scrolling stays smooth (the layers only ever fade in opacity).
 function glowRes() { const long = Math.max(window.innerWidth || 0, window.innerHeight || 0); return long >= 1100 ? 160 : long >= 700 ? 112 : 80; }
+// The main colors of a cover: pixels are grouped by hue, weighted by how colorful they are, and up to three clearly different groups are kept.
+// Each is made vivid. A cover with one color gets a second shade of it; a gray cover borrows the accent color. Always two or three colors.
+function paletteOf(data) {
+  const bins = Array.from({ length: 24 }, () => ({ w: 0, x: 0, y: 0 })); let total = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const [h, s, l] = rgbToHsl([data[i], data[i + 1], data[i + 2]]);
+    const chroma = s * (1 - Math.abs(2 * l - 1));
+    if (chroma < .18) continue;   // grays, near black and near white
+    const b = bins[Math.floor(h * 24) % 24];
+    b.w += chroma; b.x += Math.cos(h * 2 * Math.PI) * chroma; b.y += Math.sin(h * 2 * Math.PI) * chroma; total += chroma;
+  }
+  const score = i => bins[i].w + (bins[(i + 1) % 24].w + bins[(i + 23) % 24].w) / 2;
+  const hues = [];
+  for (const i of [...bins.keys()].sort((a, b) => score(b) - score(a))) {
+    if (hues.length === 3 || score(i) < total * .08 || !bins[i].w) continue;
+    const h = (Math.atan2(bins[i].y, bins[i].x) / (2 * Math.PI) + 1) % 1;
+    if (hues.every(o => Math.min(Math.abs(o - h), 1 - Math.abs(o - h)) > .11)) hues.push(h);   // at least about 40 degrees apart
+  }
+  if (!hues.length) return null;
+  if (hues.length === 1) hues.push((hues[0] + .09) % 1);
+  return hues.map(h => rgbToHex(hslToRgb(h, .9, .55)));
+}
+function accentPalette() {
+  const a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  const h = rgbToHsl(hexToRgb(HEX_RX.test(a) ? a : '#2f4bff'))[0];
+  return [h, (h + .12) % 1].map(x => rgbToHex(hslToRgb(x, .9, .55)));
+}
+const paletteCache = new Map();
+function loadPalette(url, done) {
+  if (paletteCache.has(url)) return done(paletteCache.get(url));
+  const img = new Image();
+  const finish = colors => { if (paletteCache.size >= 100) paletteCache.delete(paletteCache.keys().next().value); paletteCache.set(url, colors); done(colors); };
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 40;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 40, 40);
+      finish(paletteOf(g.getImageData(0, 0, 40, 40).data) || accentPalette());
+    } catch { finish(accentPalette()); }
+  };
+  img.onerror = () => done(accentPalette());   // offline or unreadable: not remembered, so it is tried again
+  // A size the lists never use, asked for with permission to read it: a copy the list already cached could not be read.
+  if (/^https?:/.test(url)) img.crossOrigin = 'anonymous';
+  img.src = url.replace(/\/\d+x\d+bb/, '/100x100bb');
+}
+function commitSpots(want) {
+  const layers = document.querySelectorAll('#coverSpots .pal'); if (layers.length < 2) return;
+  if (!want) { layers.forEach(l => l.classList.remove('on')); glowState.url = ''; return; }
+  glowState.url = want.url; glowState.last = performance.now();
+  loadPalette(want.url, colors => {
+    if (glowState.url !== want.url) return;   // scrolled on to another cover meanwhile
+    const next = layers[1 - glowState.active];
+    [...next.children].forEach((spot, i) => { spot.hidden = !colors[i]; if (colors[i]) spot.style.setProperty('--c', colors[i]); });
+    next.classList.add('on'); layers[glowState.active].classList.remove('on');
+    glowState.active = 1 - glowState.active; glowState.swaps++;
+  });
+}
 function commitGlow(want) {   // want: {url, img} to show that cover, or '' to fade the glow out
+  if (document.documentElement.dataset.glassBg === 'cover') return commitSpots(want);
   const layers = document.querySelectorAll('#glowArt .glow-layer');
   if (layers.length < 2) return;
   const cur = layers[glowState.active];
@@ -4090,15 +4166,16 @@ applyStyle(savedStyle());
 // Glass background: Album cover (default; the glow follows the cover near the top of the feed) or Color spots (slowly drifting spots of color).
 const GLASS_BG_KEY = 'artistTracker.glassBg';
 function applyGlassBg(mode) {
-  const spots = mode === 'spots', root = document.documentElement;
-  if (root) { if (spots) root.dataset.glassBg = 'spots'; else delete root.dataset.glassBg; }
-  document.querySelectorAll('[data-bg-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bgOpt === (spots ? 'spots' : 'album'))));
+  const v = mode === 'spots' || mode === 'cover' ? mode : 'album', root = document.documentElement;
+  if (root) { if (v === 'album') delete root.dataset.glassBg; else root.dataset.glassBg = v; }
+  document.querySelectorAll('[data-bg-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bgOpt === v)));
+  document.querySelectorAll('#coverSpots .pal, #glowArt .glow-layer').forEach(l => l.classList.remove('on')); glowState.url = '';   // start the new mode clean
   syncBlurRow(); scheduleGlow();   // the cover glow fades out for Color spots and back in for Album cover
 }
-function savedGlassBg() { try { return localStorage.getItem(GLASS_BG_KEY) === 'spots' ? 'spots' : 'album'; } catch { return 'album'; } }
+function savedGlassBg() { try { const v = localStorage.getItem(GLASS_BG_KEY); return v === 'spots' || v === 'cover' ? v : 'album'; } catch { return 'album'; } }
 document.querySelectorAll('[data-bg-opt]').forEach(b => b.addEventListener('click', () => {
   const mode = b.dataset.bgOpt;
-  try { mode === 'spots' ? localStorage.setItem(GLASS_BG_KEY, 'spots') : localStorage.removeItem(GLASS_BG_KEY); } catch {}
+  try { mode === 'album' ? localStorage.removeItem(GLASS_BG_KEY) : localStorage.setItem(GLASS_BG_KEY, mode); } catch {}
   applyGlassBg(mode);
 }));
 applyGlassBg(savedGlassBg());
