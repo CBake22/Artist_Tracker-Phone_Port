@@ -534,13 +534,9 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 :root:not([data-style="glass"]) body::after{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 
 /* ---- Motion (all of it stops under "reduce motion") ---- */
-@keyframes rowIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
-@keyframes panelIn{from{opacity:0;transform:translateY(6px)}}
 @keyframes dropIn{from{opacity:0;transform:translateY(-6px) scale(.98)}}
 @keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
-/* Rows that are new to the screen ease in, a few at a time (--i is set by enter() in the script). Rows replaced in place never do. */
-.enter{animation:rowIn .42s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 30ms)}
-.tab-panel:not([hidden]){animation:panelIn .28s cubic-bezier(.2,.8,.2,1) backwards}
+/* Lists and tabs appear at once; motion is kept for things you do (opening, pressing, swiping). */
 #filterPanel:not([hidden]){animation:dropIn .24s cubic-bezier(.2,.8,.2,1) backwards}
 .toast:not([hidden]){animation:toastIn .32s cubic-bezier(.34,1.56,.64,1) backwards}
 .tab{transition:color .2s}
@@ -1159,7 +1155,8 @@ body.selecting #feed .row-act{display:none!important}
 .spot-flags .badge{margin:0}
 :root[data-style="glass"] .spot-flags{top:1rem;right:1rem}
 .spot-flags .flag-star{filter:drop-shadow(0 0 2px rgba(0,0,0,.7))}
-.spot-when .pill.pill-featured{width:auto;min-width:0;max-width:none;padding:0 .65rem}
+.featured-tag{position:absolute;z-index:1;top:.5rem;left:.5rem;padding:.25rem .65rem;border-radius:99px;background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--ink);font-size:var(--t-s);font-weight:700;line-height:1.3;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none}
+:root[data-style="glass"] .featured-tag{top:1rem;left:1rem}
 /* The three small covers: one line each for the name, the artist and the tag with its date, so they always line up */
 #feed#feed .tile .spot-card .title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #feed#feed .tile .spot-card .credits{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2166,11 +2163,11 @@ function searchMatches() {   // newest first, the order the list is already in
   return releases.filter(r => { const t = searchText(r)[key]; return words.every(w => t.includes(w)); });
 }
 function renderSearch(feed) {
-  const rows = searchMatches(), prevIds = feedState.ids;
+  const rows = searchMatches();
   feedState = { rows, weekRows: new Set(), grp: null, month: null, ids: new Set() };
   if (!rows.length) { feed.append(el('p', 'empty', `Nothing stored matches \u201c${feedQuery.trim()}\u201d.`)); return; }
   feed.append(el('p', 'search-count', `${rows.length} result${rows.length === 1 ? '' : 's'}`));
-  drawFeedRows(feed, rows.slice(0, shown), prevIds);
+  drawFeedRows(feed, rows.slice(0, shown));
   appendMoreFeed(feed);
   syncMonths(true);
 }
@@ -2200,8 +2197,9 @@ function spotCard(r, hero) {
   }
   const days = isoDate(r.release_date) ? -daysUntil(r.release_date) : null;
   const when = days === null ? '' : days === 0 ? 'Today' : days === 1 ? 'Yesterday' : fmtDate(r.release_date, r.release_date.slice(0, 4) !== localDateString().slice(0, 4));
-  const foot = el('div', 'spot-when'); foot.append(hero ? el('span', 'pill pill-' + typeOf(r) + ' pill-featured', 'Featured album') : typePill(r), el('span', null, when));
+  const foot = el('div', 'spot-when'); foot.append(typePill(r), el('span', null, when));
   row.append(spotCover(r, hero ? '600x600bb' : '300x300bb'), flags, el('div', 'title', splitTitle(r).title), metaLine(r, false), foot);
+  if (hero) row.append(el('span', 'featured-tag', 'Featured album'));   // on the artwork's top left
   const open = el('button', 'row-link'); open.type = 'button'; open.setAttribute('aria-label', 'Show details for ' + name); open.onclick = () => openSheet(r);
   if (selecting) { const on = selected.has(r.collection_id); if (on) row.classList.add('row-sel'); open.setAttribute('aria-pressed', String(on)); }
   row.append(open);
@@ -2258,22 +2256,15 @@ function renderFeedNow() {
   // Draw the first `shown` rows (Past week group first, then the months). "Show more" appends the next batch to
   // this same list instead of rebuilding it, using the rows and header state kept in feedState.
   let rows = [...recentWeek, ...list];
-  const prevIds = feedState.ids;
   if (featuredOn && selectedPeriod === 'recent') rows = drawSpotlight(feed, rows);
   feedState = { rows, weekRows: new Set(recentWeek), grp: null, month: null, ids: new Set() };
-  drawFeedRows(feed, rows.slice(0, shown), prevIds);
+  drawFeedRows(feed, rows.slice(0, shown));
   appendMoreFeed(feed);
   syncMonths(true);
 }
 let feedState = { rows: [], weekRows: new Set(), grp: null, month: null, ids: new Set() };
-// Rows that were not on screen before ease in (a few at a time); rows already shown, or patched in place, do not.
-function enter(node, i) {
-  node.classList.add('enter'); node.setAttribute('style', '--i:' + Math.min(i, 10));
-  node.addEventListener('animationend', () => { node.classList.remove('enter'); node.removeAttribute('style'); }, { once: true });
-  return node;
-}
-function drawFeedRows(feed, batch, prev) {
-  const st = feedState; let n = 0;
+function drawFeedRows(feed, batch) {
+  const st = feedState;
   for (const r of batch) {
     if (st.weekRows.has(r)) {
       const n = -daysUntil(r.release_date), g = n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : 'This week';
@@ -2288,7 +2279,7 @@ function drawFeedRows(feed, batch, prev) {
     }
     st.ids.add(r.collection_id);
     const node = releaseRow(r, { upcoming: !isOut(r) });   // (only search results can be upcoming)
-    feed.append(prev && prev.has(r.collection_id) ? node : enter(node, n++));
+    feed.append(node);
   }
 }
 function appendMoreFeed(feed) {
@@ -2405,9 +2396,8 @@ function renderUpcomingNow() {
         : 'No announced releases right now. New ones show up after a check.'));
     return;
   }
-  const prevIds = upState.ids;
   upState = { list, month: null, ids: new Set(), more: null };
-  drawUpcomingRows(feed, list.slice(0, upcomingShown), prevIds);
+  drawUpcomingRows(feed, list.slice(0, upcomingShown));
   appendUpcomingMore(feed);
   syncMonths(true);
 }
@@ -2445,8 +2435,8 @@ function renderOtdNow() {
   syncMonths(true);
 }
 let upState = { list: [], month: null, ids: new Set(), more: null };
-function drawUpcomingRows(feed, batch, prev) {
-  const st = upState; let n = 0;
+function drawUpcomingRows(feed, batch) {
+  const st = upState;
   for (const r of batch) {
     const m = r.release_date.slice(0, 7);
     if (m !== st.month) {
@@ -2456,7 +2446,7 @@ function drawUpcomingRows(feed, batch, prev) {
     }
     st.ids.add(r.collection_id);
     const node = releaseRow(r, { upcoming: true });
-    feed.append(prev && prev.has(r.collection_id) ? node : enter(node, n++));
+    feed.append(node);
   }
 }
 function appendUpcomingMore(feed) {

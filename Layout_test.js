@@ -1555,25 +1555,13 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     process.stdout.write('.');
   }
 
-  // ---- Motion: rows new to the screen ease in, rows patched in place never do, and reduce-motion turns it all off
+  // ---- Motion: lists and tabs appear at once (nothing fades or slides in by itself)
   {
     const { context, page } = await openLayout(browser, 'default', 390, { motion: true });
     const ok = makeCheck('motion');
-    const anim = () => page.evaluate(() => { const w = document.querySelector('#feed .swipe'); return { cls: w.classList.contains('enter'), name: getComputedStyle(w).animationName }; });
-    await page.evaluate(() => { feedState.ids = new Set(); renderFeed(); });   // as if none of these rows had been on screen
-    let a = await anim();
-    ok(a.cls && a.name === 'rowIn', `rows new to the screen should ease in (${JSON.stringify(a)})`);
-    await page.evaluate(() => renderFeed());                                     // same rows again: they stay put
-    a = await anim();
-    ok(!a.cls, 'rows that were already on screen animated again on a re-render');
-    await page.waitForTimeout(900);
-    await page.evaluate(() => document.querySelector('#feed .swipe[data-new="1"] .badge.new').click());   // patched in place
-    await page.waitForFunction(() => document.querySelectorAll('#feed .badge.new').length === 2);
-    ok(await page.evaluate(() => !document.querySelector('#feed .swipe.enter')), 'a row patched in place animated (it should just change)');
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector('#feed .swipe')).animationName) === 'none', 'release rows still animate in');
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector('#trackerPanel')).animationName) === 'none', 'the tab panel still animates in');
     await context.close();
-    const quiet = await openLayout(browser, 'default', 390);   // reduced motion
-    ok(await quiet.page.evaluate(() => getComputedStyle(document.querySelector('#feed .swipe')).animationName) === 'none', 'reduce-motion did not stop the animations');
-    await quiet.context.close();
     process.stdout.write('.');
   }
 
