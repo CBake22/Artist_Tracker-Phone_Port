@@ -1151,7 +1151,10 @@ body.selecting #feed .row-act{display:none!important}
 #feed#feed .hero .spot-card .title{font-size:1.5rem;font-weight:800;line-height:1.15}
 #feed#feed .tile .spot-card .title{font-size:var(--t-body);line-height:1.25}
 #feed#feed .tile .spot-card .meta{font-size:var(--t-s);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spot-when{color:var(--muted);font-size:var(--t-s)}
+.spot-when{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem .4rem;margin-top:.3rem;color:var(--muted);font-size:var(--t-s)}
+.spot-when .pill{margin:0}
+/* The large cover is two thirds as tall as it is wide (top and bottom are cropped) */
+#feed#feed .hero .spot-card .art{aspect-ratio:3/2}
 .spot-flags{position:absolute;z-index:1;top:.5rem;right:.5rem;display:flex;align-items:center;gap:.3rem}
 .spot-flags .badge{margin:0}
 :root[data-style="glass"] .spot-flags{top:1rem;right:1rem}
@@ -2191,9 +2194,8 @@ function spotCard(r, hero) {
   }
   const days = isoDate(r.release_date) ? -daysUntil(r.release_date) : null;
   const when = days === null ? '' : days === 0 ? 'Today' : days === 1 ? 'Yesterday' : fmtDate(r.release_date, r.release_date.slice(0, 4) !== localDateString().slice(0, 4));
-  const kind = CAT_LABEL[typeOf(r)] || 'Album';
-  row.append(spotCover(r, hero ? '600x600bb' : '300x300bb'), flags, el('div', 'title', splitTitle(r).title), metaLine(r, false),
-    el('div', 'spot-when', [when, hero ? '' : kind].filter(Boolean).join(', ')));
+  const foot = el('div', 'spot-when'); foot.append(typePill(r), el('span', null, when));
+  row.append(spotCover(r, hero ? '600x600bb' : '300x300bb'), flags, el('div', 'title', splitTitle(r).title), metaLine(r, false), foot);
   const open = el('button', 'row-link'); open.type = 'button'; open.setAttribute('aria-label', 'Show details for ' + name); open.onclick = () => openSheet(r);
   if (selecting) { const on = selected.has(r.collection_id); if (on) row.classList.add('row-sel'); open.setAttribute('aria-pressed', String(on)); }
   row.append(open);
