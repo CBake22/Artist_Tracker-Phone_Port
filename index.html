@@ -1174,8 +1174,6 @@ body.selecting #feed .row-act{display:none!important}
 .empty::before,.onboarding h2::before{content:"";display:block;width:2.6rem;height:2.5rem;margin:0 auto .7rem;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='102 87 298 283'%3E%3Crect x='102' y='214' width='53' height='156' rx='26.5'/%3E%3Crect x='184' y='87' width='53' height='283' rx='26.5'/%3E%3Crect x='266' y='153' width='53' height='217' rx='26.5'/%3E%3Crect x='348' y='256' width='53' height='114' rx='26.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='102 87 298 283'%3E%3Crect x='102' y='214' width='53' height='156' rx='26.5'/%3E%3Crect x='184' y='87' width='53' height='283' rx='26.5'/%3E%3Crect x='266' y='153' width='53' height='217' rx='26.5'/%3E%3Crect x='348' y='256' width='53' height='114' rx='26.5'/%3E%3C/svg%3E") center/contain no-repeat}
 .empty{text-align:center}
 .artist-list li.empty{flex-direction:column;align-items:center}
-/* ---- The settings tucked under Customize sit a step in ---- */
-details.menu-row details.menu-row{margin-left:.6rem;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -1304,24 +1302,39 @@ details.menu-row details.menu-row{margin-left:.6rem;border-top:1px solid var(--l
   <section id="menuPanel" class="tab-panel" role="tabpanel" aria-labelledby="menuTab" hidden>
     <div class="menu-grid">
       <section class="menu-section" aria-labelledby="mhAppearance">
-        <h2 id="mhAppearance">Appearance</h2>
+        <h2 id="mhAppearance">Theme &amp; color</h2>
         <div class="menu-card">
           <details class="menu-row" data-menu="theme">
             <summary><h3>App theme</h3></summary><p class="panel-sub">Follow your device, or always use light or dark.<span id="holidayHelp" hidden> Holiday is the seasonal look for this time of year (red, green and white with falling snow). It has its own colors, so it replaces your accent color while it is on.</span></p>
             <div class="seg" role="group" aria-label="App theme"><button class="btn" type="button" data-theme-opt="system" aria-pressed="true">System</button><button class="btn" type="button" data-theme-opt="light" aria-pressed="false">Light</button><button class="btn" type="button" data-theme-opt="dark" aria-pressed="false">Dark</button><button class="btn" type="button" data-theme-opt="holiday" aria-pressed="false" hidden>🎄 Holiday</button></div>
           </details>
-          <details class="menu-row" data-menu="look">
-            <summary><h3>Look</h3></summary><p class="panel-sub">Clean is flat. The rest use Glass: Frosted softens the album cover, Gallery shows it sharp, Ambient drifts slowly and Vivid takes bold colors from the cover. Your accent color stays as it is.</p>
-            <div class="seg" role="group" aria-label="Look"><button class="btn" type="button" data-look-opt="clean" aria-pressed="false">Clean</button><button class="btn" type="button" data-look-opt="frosted" aria-pressed="false">Frosted</button><button class="btn" type="button" data-look-opt="gallery" aria-pressed="false">Gallery</button><button class="btn" type="button" data-look-opt="ambient" aria-pressed="false">Ambient</button><button class="btn" type="button" data-look-opt="vivid" aria-pressed="false">Vivid</button></div>
-            <p class="panel-sub" id="lookNote" aria-live="polite"></p>
-          </details>
-          <details class="menu-row" data-menu="customize">
-            <summary><h3>Customize</h3></summary><p class="panel-sub">Fine-tune the accent color, style and background.</p>
           <details class="menu-row" data-menu="accent">
             <summary><h3>Accent color</h3></summary><p class="panel-sub">The color of buttons, badges, highlights and the active tab. Pick one, or tap the rainbow circle for any color. A lighter shade is used automatically in dark mode, and a color that would make text hard to read is adjusted.</p>
             <div class="swatches" id="accentPicks" role="radiogroup" aria-label="Accent color"></div>
             <p class="menu-note" id="accentHolidayNote" hidden><strong>Holiday theme is on.</strong> It uses its own red and green instead of your accent. Your choice comes back when you switch to another theme.</p>
           </details>
+        </div>
+      </section>
+      <section class="menu-section" aria-labelledby="mhText">
+        <h2 id="mhText">Text &amp; cards</h2>
+        <div class="menu-card">
+          <details class="menu-row" data-menu="textsize">
+            <summary><h3>Text size</h3></summary><p class="panel-sub">Scales all text and the spacing around it.</p>
+            <div class="seg" role="group" aria-label="Text size"><button class="btn" type="button" data-size-opt="small" aria-pressed="false">Small</button><button class="btn" type="button" data-size-opt="default" aria-pressed="true">Default</button><button class="btn" type="button" data-size-opt="large" aria-pressed="false">Large</button></div>
+          </details>
+          <details class="menu-row" data-menu="density">
+            <summary><h3>Card density</h3></summary><p class="panel-sub">Comfortable is the roomy look. Compact fits more releases and artists on screen by tightening cards and spacing in the Default and Grid layouts (Condensed is already compact).</p>
+            <div class="seg" role="group" aria-label="Card density"><button class="btn" type="button" data-density-opt="comfortable" aria-pressed="true">Comfortable</button><button class="btn" type="button" data-density-opt="compact" aria-pressed="false">Compact</button></div>
+          </details>
+          <details class="menu-row" data-menu="outlines">
+            <summary><h3>Card outlines</h3></summary><p class="panel-sub">Outlines the release cards on the Music tab (Releases, Upcoming and On this day): gold for releases by your favorite artists, and your accent color for New releases, which also get a faint accent tint. A release that is both has the gold outline over a tinted card.</p>
+            <div class="seg" role="group" aria-label="Card outlines"><button class="btn" type="button" data-outline-opt="on" aria-pressed="false">On</button><button class="btn" type="button" data-outline-opt="off" aria-pressed="true">Off</button></div>
+          </details>
+        </div>
+      </section>
+      <section class="menu-section" aria-labelledby="mhStyle">
+        <h2 id="mhStyle">Style</h2>
+        <div class="menu-card">
           <details class="menu-row" data-menu="style">
             <summary><h3>Style</h3></summary><p class="panel-sub">Standard is the flat look. Glass adds frosted, see-through surfaces over a soft colored background. It switches to solid surfaces if your device asks for reduced transparency.</p>
             <div class="seg" role="group" aria-label="Style"><button class="btn" type="button" data-style-opt="standard" aria-pressed="true">Standard</button><button class="btn" type="button" data-style-opt="glass" aria-pressed="false">Glass</button></div>
@@ -1346,24 +1359,6 @@ details.menu-row details.menu-row{margin-left:.6rem;border-top:1px solid var(--l
             <summary><h3>Glass performance</h3></summary><p class="panel-sub">Automatic watches how smoothly the lists scroll. If it is choppy on this phone, it first replaces the moving background with a still one, then turns the blur off, and tells you when it does. Full quality never changes anything.</p>
             <div class="seg" role="group" aria-label="Glass performance"><button class="btn" type="button" data-perf-opt="auto" aria-pressed="true">Automatic</button><button class="btn" type="button" data-perf-opt="full" aria-pressed="false">Full quality</button></div>
             <p class="panel-sub" id="glassPerfNote" aria-live="polite"></p>
-          </details>
-          </details>
-        </div>
-      </section>
-      <section class="menu-section" aria-labelledby="mhText">
-        <h2 id="mhText">Text &amp; cards</h2>
-        <div class="menu-card">
-          <details class="menu-row" data-menu="textsize">
-            <summary><h3>Text size</h3></summary><p class="panel-sub">Scales all text and the spacing around it.</p>
-            <div class="seg" role="group" aria-label="Text size"><button class="btn" type="button" data-size-opt="small" aria-pressed="false">Small</button><button class="btn" type="button" data-size-opt="default" aria-pressed="true">Default</button><button class="btn" type="button" data-size-opt="large" aria-pressed="false">Large</button></div>
-          </details>
-          <details class="menu-row" data-menu="density">
-            <summary><h3>Card density</h3></summary><p class="panel-sub">Comfortable is the roomy look. Compact fits more releases and artists on screen by tightening cards and spacing in the Default and Grid layouts (Condensed is already compact).</p>
-            <div class="seg" role="group" aria-label="Card density"><button class="btn" type="button" data-density-opt="comfortable" aria-pressed="true">Comfortable</button><button class="btn" type="button" data-density-opt="compact" aria-pressed="false">Compact</button></div>
-          </details>
-          <details class="menu-row" data-menu="outlines">
-            <summary><h3>Card outlines</h3></summary><p class="panel-sub">Outlines the release cards on the Music tab (Releases, Upcoming and On this day): gold for releases by your favorite artists, and your accent color for New releases, which also get a faint accent tint. A release that is both has the gold outline over a tinted card.</p>
-            <div class="seg" role="group" aria-label="Card outlines"><button class="btn" type="button" data-outline-opt="on" aria-pressed="false">On</button><button class="btn" type="button" data-outline-opt="off" aria-pressed="true">Off</button></div>
           </details>
         </div>
       </section>
@@ -3941,25 +3936,6 @@ document.querySelectorAll('[data-featured-opt]').forEach(b => b.addEventListener
   shown = 40; syncFeaturedUI(); renderAll();
 }));
 syncFeaturedUI();
-// ---- Looks: a named set of the Customize choices. Picking one presses those same buttons, so everything is saved and applied as usual.
-const LOOKS = { clean: { style: 'standard' }, frosted: { style: 'glass', bg: 'album', blur: 'low', glass: 'medium' }, gallery: { style: 'glass', bg: 'album', blur: 'off', glass: 'medium' },
-  ambient: { style: 'glass', bg: 'spots', glass: 'subtle' }, vivid: { style: 'glass', bg: 'cover', glass: 'strong' } };
-function currentLook() {
-  const d = document.documentElement?.dataset || {};
-  const now = { style: d.style === 'glass' ? 'glass' : 'standard', bg: d.glassBg || 'album', blur: d.glassBlur || 'low', glass: d.glassLevel || 'medium' };
-  return Object.keys(LOOKS).find(k => Object.entries(LOOKS[k]).every(([part, v]) => now[part] === v)) || '';
-}
-function syncLookUI() {
-  const look = currentLook();
-  document.querySelectorAll('[data-look-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lookOpt === look)));
-  $('#lookNote').textContent = look ? '' : 'You are using a custom mix.';
-}
-document.querySelectorAll('[data-look-opt]').forEach(b => b.addEventListener('click', () => {
-  for (const [part, v] of Object.entries(LOOKS[b.dataset.lookOpt])) document.querySelector(`[data-${part}-opt="${v}"]`)?.click();
-  syncLookUI();
-}));
-$('#menuPanel').addEventListener('click', syncLookUI);   // a change under Customize updates which look is marked
-syncLookUI();
 function loadMoreArtists() { artistsShown += ARTIST_PAGE; renderFollowing(); }
 $('#periodSelect').addEventListener('change', e => {
   const v = e.target.value;
