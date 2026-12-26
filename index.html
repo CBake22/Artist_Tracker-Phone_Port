@@ -1159,6 +1159,12 @@ body.selecting #feed .row-act{display:none!important}
 .spot-flags .badge{margin:0}
 :root[data-style="glass"] .spot-flags{top:1rem;right:1rem}
 .spot-flags .flag-star{filter:drop-shadow(0 0 2px rgba(0,0,0,.7))}
+.spot-when .pill.pill-featured{width:auto;min-width:0;max-width:none;padding:0 .65rem}
+/* The three small covers: one line each for the name, the artist and the tag with its date, so they always line up */
+#feed#feed .tile .spot-card .title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#feed#feed .tile .spot-card .credits{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#feed#feed .tile .spot-card .spot-when{flex-wrap:nowrap;gap:.25rem;white-space:nowrap;overflow:hidden}
+#feed#feed .tile .spot-when .pill{--type-w:2.9rem;flex:none;font-size:.625rem}
 </style>
 </head>
 <body>
@@ -2194,7 +2200,7 @@ function spotCard(r, hero) {
   }
   const days = isoDate(r.release_date) ? -daysUntil(r.release_date) : null;
   const when = days === null ? '' : days === 0 ? 'Today' : days === 1 ? 'Yesterday' : fmtDate(r.release_date, r.release_date.slice(0, 4) !== localDateString().slice(0, 4));
-  const foot = el('div', 'spot-when'); foot.append(typePill(r), el('span', null, when));
+  const foot = el('div', 'spot-when'); foot.append(hero ? el('span', 'pill pill-' + typeOf(r) + ' pill-featured', 'Featured album') : typePill(r), el('span', null, when));
   row.append(spotCover(r, hero ? '600x600bb' : '300x300bb'), flags, el('div', 'title', splitTitle(r).title), metaLine(r, false), foot);
   const open = el('button', 'row-link'); open.type = 'button'; open.setAttribute('aria-label', 'Show details for ' + name); open.onclick = () => openSheet(r);
   if (selecting) { const on = selected.has(r.collection_id); if (on) row.classList.add('row-sel'); open.setAttribute('aria-pressed', String(on)); }
