@@ -141,7 +141,8 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
   await page.waitForFunction(() => document.querySelector('#count') && document.querySelector('#count').textContent !== 'Loading…');
   await seed(page, art);
   await page.evaluate(([l, st, extra]) => { l === 'default' ? localStorage.removeItem('artistTracker.layout') : localStorage.setItem('artistTracker.layout', l); st === 'glass' ? localStorage.setItem('artistTracker.style', 'glass') : localStorage.removeItem('artistTracker.style');
-    localStorage.setItem('artistTracker.menu', '*');   // every Menu row open, so the tests can click inside them
+    localStorage.setItem('artistTracker.menu', '*');
+    localStorage.setItem('artistTracker.featured', 'off');   // the geometry checks are about the list   // every Menu row open, so the tests can click inside them
     for (const [k, v] of Object.entries(extra)) v ? localStorage.setItem(k, v) : localStorage.removeItem(k); },
     [layout, style, { 'artistTracker.density': density, 'artistTracker.textSize': textSize, 'artistTracker.accent': accent }]);
   await page.reload();

@@ -1135,6 +1135,27 @@ body.selecting #feed .row-act{display:none!important}
   :root:not([data-style="glass"])[data-layout="grid"][data-text-size="large"] #feed .row{contain-intrinsic-size:auto 350px}
   :root:not([data-style="glass"])[data-layout="grid"][data-density="compact"] #feed .row{contain-intrinsic-size:auto 330px}
 }
+/* ---- Featured releases (two ids, so these win over every layout's card rules) ---- */
+#feed .swipe.hero,#feed .spot-row{grid-column:1/-1;width:100%;max-width:440px;justify-self:center}
+#feed .swipe.hero,:root[data-layout="grid"] #feed .swipe.hero{touch-action:pan-y}
+#feed .spot-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:.3rem 0 .4rem;align-items:start}
+#feed#feed .swipe .row.spot-card{display:block;position:relative;padding:0;min-width:0;content-visibility:visible;contain-intrinsic-size:none}
+:root:not([data-style="glass"]) #feed#feed .swipe .row.spot-card{border:0;box-shadow:none;background-color:transparent}
+:root:not([data-style="glass"]) #feed#feed .swipe.swiping .row.spot-card{background-color:var(--bg)}
+:root[data-style="glass"] #feed#feed .swipe .row.spot-card{padding:.5rem}
+#feed#feed .spot-card .art{width:100%;height:auto;aspect-ratio:1;border-radius:14px;object-fit:cover}
+#feed#feed .spot-card .art.ph{font-size:3.5rem}
+#feed#feed .tile .spot-card .art{border-radius:10px}
+#feed#feed .tile .spot-card .art.ph{font-size:2rem}
+#feed#feed .spot-card .title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:.45rem 0 .1rem}
+#feed#feed .hero .spot-card .title{font-size:1.5rem;font-weight:800;line-height:1.15}
+#feed#feed .tile .spot-card .title{font-size:var(--t-body);line-height:1.25}
+#feed#feed .tile .spot-card .meta{font-size:var(--t-s);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot-when{color:var(--muted);font-size:var(--t-s)}
+.spot-flags{position:absolute;z-index:1;top:.5rem;right:.5rem;display:flex;align-items:center;gap:.3rem}
+.spot-flags .badge{margin:0}
+:root[data-style="glass"] .spot-flags{top:1rem;right:1rem}
+.spot-flags .flag-star{filter:drop-shadow(0 0 2px rgba(0,0,0,.7))}
 </style>
 </head>
 <body>
@@ -1374,6 +1395,10 @@ body.selecting #feed .row-act{display:none!important}
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="condensed"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="2.5" width="50" height="7" rx="2"/><rect x="6" y="4" width="4" height="4" rx="1"/><rect x="3" y="12" width="50" height="7" rx="2"/><rect x="6" y="13.5" width="4" height="4" rx="1"/><rect x="3" y="21.5" width="50" height="7" rx="2"/><rect x="6" y="23" width="4" height="4" rx="1"/><rect x="3" y="31" width="50" height="7" rx="2"/><rect x="6" y="32.5" width="4" height="4" rx="1"/></svg><span>Condensed</span></button>
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="grid"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="3" width="23" height="34" rx="3"/><rect x="6" y="6" width="17" height="17" rx="2"/><path d="M6 28.5h12M6 32.5h8"/><rect x="30" y="3" width="23" height="34" rx="3"/><rect x="33" y="6" width="17" height="17" rx="2"/><path d="M33 28.5h12M33 32.5h8"/></svg><span>Grid</span></button>
             </div>
+          </details>
+          <details class="menu-row" data-menu="featured">
+            <summary><h3>Featured releases</h3></summary><p class="panel-sub">At the top of Releases (Most Recent): your newest album large, then the three latest releases. Swipe the large cover to mark it seen or new.</p>
+            <div class="seg" role="group" aria-label="Featured releases"><button class="btn" type="button" data-featured-opt="on" aria-pressed="true">On</button><button class="btn" type="button" data-featured-opt="off" aria-pressed="false">Off</button></div>
           </details>
           <details class="menu-row" data-menu="searchbox">
             <summary><h3>Search box</h3></summary><p class="panel-sub">Shows the search box at the top of Releases.</p>
@@ -2140,6 +2165,53 @@ function renderSearch(feed) {
   appendMoreFeed(feed);
   syncMonths(true);
 }
+// ---- Featured releases: the newest album large, then the three latest other releases. Each is a .swipe around a .row, so New flags, selection,
+// keyboard browsing and the right-click menu work on them as on the list. Only the large one swipes: the small ones are too narrow and close.
+const FEATURED_KEY = 'artistTracker.featured';
+var featuredOn = true; try { featuredOn = localStorage.getItem(FEATURED_KEY) !== 'off'; } catch {}   // (var: the first render can run before this line)
+function spotCover(r, size) {
+  if (!r.artwork_url) return artTile(r);
+  const src = r.artwork_url.replace('300x300bb', size);
+  let img = takeImg(src);
+  if (!img) { img = el('img', 'art'); img.alt = ''; img.decoding = 'async'; img.src = src; }
+  img.onerror = () => img.replaceWith(artTile({ ...r, artwork_url: '' }));
+  return img;
+}
+function spotCard(r, hero) {
+  const ids = r.group_ids || [r.collection_id], isNew = !!r.is_new, name = cleanName(r.name || '');
+  const wrap = el('div', 'swipe ' + (hero ? 'hero' : 'tile')); wrap.dataset.new = isNew ? '1' : '0'; wrap.dataset.ids = ids.join(',');
+  const row = el('article', 'row spot-card'); row.release = r;
+  if (isFavorite(r)) row.classList.add('row-fav');
+  if (isNew) row.classList.add('row-new');
+  const flags = el('div', 'spot-flags');
+  if (isFavorite(r)) flags.append(favFlag());
+  if (isNew) {
+    const nb = el('button', 'badge new', 'New'); nb.type = 'button'; nb.title = 'Mark as seen'; nb.setAttribute('aria-label', 'Mark ' + name + ' as seen');
+    nb.onclick = () => markSeen(ids); flags.append(nb);
+  }
+  const days = isoDate(r.release_date) ? -daysUntil(r.release_date) : null;
+  const when = days === null ? '' : days === 0 ? 'Today' : days === 1 ? 'Yesterday' : fmtDate(r.release_date, r.release_date.slice(0, 4) !== localDateString().slice(0, 4));
+  const kind = CAT_LABEL[typeOf(r)] || 'Album';
+  row.append(spotCover(r, hero ? '600x600bb' : '300x300bb'), flags, el('div', 'title', splitTitle(r).title), metaLine(r, false),
+    el('div', 'spot-when', [when, hero ? '' : kind].filter(Boolean).join(', ')));
+  const open = el('button', 'row-link'); open.type = 'button'; open.setAttribute('aria-label', 'Show details for ' + name); open.onclick = () => openSheet(r);
+  if (selecting) { const on = selected.has(r.collection_id); if (on) row.classList.add('row-sel'); open.setAttribute('aria-pressed', String(on)); }
+  row.append(open);
+  if (hero) {
+    const bg = el('div', 'swipe-bg'); bg.setAttribute('aria-hidden', 'true');
+    bg.append(el('span', 'sl-new', isNew ? 'Already new' : 'Mark as new'), el('span', 'sl-seen', isNew ? 'Mark as seen' : 'Already seen'));
+    wrap.append(bg);
+  }
+  wrap.append(row);
+  return wrap;
+}
+// Draws the featured block and returns the releases left for the list, so nothing appears twice.
+function drawSpotlight(feed, rows) {
+  const album = rows.find(r => typeOf(r) === 'album'), latest = rows.filter(r => r !== album).slice(0, 3);
+  if (album) feed.append(spotCard(album, true));
+  if (latest.length) { const line = el('div', 'spot-row'); line.append(...latest.map(r => spotCard(r, false))); feed.append(line); }
+  return rows.filter(r => r !== album && !latest.includes(r));
+}
 function renderFeed() { return keepImgs($('#feed'), renderFeedNow); }
 function renderFeedNow() {
   const feed = $('#feed'); feed.replaceChildren(); stopMore('feed');
@@ -2177,8 +2249,9 @@ function renderFeedNow() {
 
   // Draw the first `shown` rows (Past week group first, then the months). "Show more" appends the next batch to
   // this same list instead of rebuilding it, using the rows and header state kept in feedState.
-  const rows = [...recentWeek, ...list];
+  let rows = [...recentWeek, ...list];
   const prevIds = feedState.ids;
+  if (featuredOn && selectedPeriod === 'recent') rows = drawSpotlight(feed, rows);
   feedState = { rows, weekRows: new Set(recentWeek), grp: null, month: null, ids: new Set() };
   drawFeedRows(feed, rows.slice(0, shown), prevIds);
   appendMoreFeed(feed);
@@ -2288,6 +2361,7 @@ function patchFeedRows(ids) {
     if (!(r.group_ids || [r.collection_id]).some(id => set.has(Number(id)))) continue;
     const w = onScreen.get(Number(r.collection_id));
     if (!w) { if (unseenOnly && !feedQuery.trim() && r.is_new) return full(); continue; }   // not drawn: either paged out, or it must come back under "Unseen only"
+    if (w.classList.contains('hero') || w.classList.contains('tile')) return full();   // featured cards are drawn differently: redraw the feed, same place
     if (unseenOnly && !feedQuery.trim() && !r.is_new) gone.push(w); else swapRow(w, r);
   }
   if (!gone.length) return;
@@ -3508,7 +3582,7 @@ const swipeThreshold = s => Math.min(88, s.width * 0.35);
 $('#feed').addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const w = e.target.closest ? e.target.closest('.swipe') : null;
-  if (!w || selecting || layout === 'grid' || (e.pointerType === 'mouse' && isDesktop())) return;   // (desktop mouse: the hover button does this)   // no swiping in the grid layout. Elsewhere a swipe may start anywhere on the card, even on the New badge
+  if (!w || selecting || (layout === 'grid' && !w.classList.contains('hero')) || w.classList.contains('tile') || (e.pointerType === 'mouse' && isDesktop())) return;   // (desktop mouse: the hover button does this)   // no swiping in the grid layout. Elsewhere a swipe may start anywhere on the card, even on the New badge
   swipe = { w, row: w.querySelector('.row'), id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, locked: false,
             isNew: w.dataset.new === '1', width: w.getBoundingClientRect().width };
 });
@@ -3790,7 +3864,7 @@ document.querySelectorAll('[data-tablabels-opt]').forEach(b => b.addEventListene
 try { applyTabLabels(localStorage.getItem(TAB_LABELS_KEY) !== 'off'); } catch { applyTabLabels(true); }
 // ---- Display settings: one saved default, and a settings file. Only looks are covered; a null value means "the app's own default".
 const DISPLAY_KEYS = ['theme', 'accent', 'textSize', 'density', 'outlines', 'style', 'glassBg', 'spotPalette', 'glassBlur', 'glassLevel', 'glassPerf', 'tabBar', 'tabLabels', 'tabShrink',
-  'appIcon', 'formats', 'layout', 'searchBox', 'artistLayout', 'sideWidth', 'sideRail'].map(k => 'artistTracker.' + k);
+  'appIcon', 'formats', 'layout', 'searchBox', 'featured', 'artistLayout', 'sideWidth', 'sideRail'].map(k => 'artistTracker.' + k);
 const DEFAULT_KEY = 'artistTracker.displayDefault';
 const readSettings = () => Object.fromEntries(DISPLAY_KEYS.map(k => [k, localStorage.getItem(k)]));
 function writeSettings(values) {   // unknown keys and odd values are ignored
@@ -3840,6 +3914,13 @@ $('#settingsFile').addEventListener('change', async e => {
 });
 syncDefaultUI();
 try { if (sessionStorage.getItem('artistTracker.toMenu')) { sessionStorage.removeItem('artistTracker.toMenu'); selectTab('menu'); } } catch {}
+function syncFeaturedUI() { document.querySelectorAll('[data-featured-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.featuredOpt === (featuredOn ? 'on' : 'off')))); }
+document.querySelectorAll('[data-featured-opt]').forEach(b => b.addEventListener('click', () => {
+  featuredOn = b.dataset.featuredOpt === 'on';
+  try { featuredOn ? localStorage.removeItem(FEATURED_KEY) : localStorage.setItem(FEATURED_KEY, 'off'); } catch {}
+  shown = 40; syncFeaturedUI(); renderAll();
+}));
+syncFeaturedUI();
 function loadMoreArtists() { artistsShown += ARTIST_PAGE; renderFollowing(); }
 $('#periodSelect').addEventListener('change', e => {
   const v = e.target.value;
