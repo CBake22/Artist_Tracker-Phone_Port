@@ -1415,7 +1415,7 @@ body.selecting #feed .row-act{display:none!important}
             </div>
           </details>
           <details class="menu-row" data-menu="featured">
-            <summary><h3>Featured releases</h3></summary><p class="panel-sub">At the top of Releases (Most Recent): your newest album large, then the three latest releases. Swipe the large cover to mark it seen or new.</p>
+            <summary><h3>Featured releases</h3></summary><p class="panel-sub">At the top of Releases (Most Recent): your newest album large, then the three latest releases. Swipe the large cover to mark it seen or New.</p>
             <div class="seg" role="group" aria-label="Featured releases"><button class="btn" type="button" data-featured-opt="on" aria-pressed="true">On</button><button class="btn" type="button" data-featured-opt="off" aria-pressed="false">Off</button></div>
           </details>
           <details class="menu-row" data-menu="searchbox">
@@ -1423,7 +1423,7 @@ body.selecting #feed .row-act{display:none!important}
             <div class="seg" role="group" aria-label="Search box"><button class="btn" type="button" data-search-opt="on" aria-pressed="true">On</button><button class="btn" type="button" data-search-opt="off" aria-pressed="false">Off</button></div>
           </details>
           <details class="menu-row" data-menu="swipe">
-            <summary><h3>Swipe a release</h3></summary><p class="panel-sub">On Releases, swipe a release left to clear its New flag, or right to set it. An Undo appears at the bottom. Swiping is turned off in the Grid layout.</p>
+            <summary><h3>Swipe a release</h3></summary><p class="panel-sub">On Releases, swipe a release left to mark it seen, or right to mark it New. An Undo appears at the bottom. Swiping is turned off in the Grid layout.</p>
           </details>
         </div>
       </section>
@@ -1500,7 +1500,7 @@ body.selecting #feed .row-act{display:none!important}
 <div class="bulk-bar" id="bulkBar" role="toolbar" aria-label="Selected releases" hidden>
   <span id="bulkCount" aria-live="polite"></span>
   <button class="btn" id="bulkSeen" type="button">Mark seen</button>
-  <button class="btn" id="bulkNew" type="button">Mark new</button>
+  <button class="btn" id="bulkNew" type="button">Mark New</button>
   <button class="btn quiet" id="bulkDone" type="button">Done</button>
 </div>
 <div class="ctx-menu" id="ctxMenu" role="menu" aria-label="Release actions" hidden></div>
@@ -1956,7 +1956,7 @@ function onboardingCard() {
     el('p', 'ob-lead', 'Follow your favorite artists and see every new album, EP and single in one feed.'));
   const steps = el('div', 'ob-steps');
   ['Search for an artist in the Artists tab and tap Follow.',
-   'Star your favorites to see them first and filter to just them.',
+   'Tap the star to make an artist a favorite. Favorites show first, and you can filter to them.',
    'New releases show up here after each check. Announced ones go in the Upcoming tab.']
     .forEach((text, i) => { const s = el('div', 'ob-step'); s.append(el('b', null, String(i + 1)), el('span', null, text)); steps.append(s); });
   c.append(steps, el('p', 'ob-label', 'Try searching for'));
@@ -2030,7 +2030,8 @@ const trackedArtistCount = () => artistFilter === 'favorites'
 function updateHeader(total) {
   if (total == null) { const today = localDateString(); total = visible().filter(r => isOut(r, today)).length; }
   const n = trackedArtistCount();
-  $('#count').textContent = `${total.toLocaleString()} releases · ${n} ${artistFilter === 'favorites' ? 'favorite' : 'followed'} artist${n === 1 ? '' : 's'}`;
+  const who = artistFilter === 'favorites' ? `favorite artist${n === 1 ? '' : 's'}` : `artist${n === 1 ? '' : 's'} you follow`;
+  $('#count').textContent = `${total.toLocaleString()} release${total === 1 ? '' : 's'} from ${n} ${who}.`;
 }
 const upcomingList = () => { const today = localDateString();
   return releases.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.release_date || '') && r.release_date > today && !r.early_out && !isMuted(r) &&
@@ -2123,12 +2124,12 @@ function releaseRow(r, { upcoming = false, otd = false } = {}) {
   open.onclick = () => openSheet(r);
   row.append(open);
   if (!plain) {   // desktop: a button that appears when the mouse is over the card (the mouse cannot swipe); hidden by CSS everywhere else
-    const act = el('button', 'btn row-act', isNew ? 'Mark as seen' : 'Mark as new'); act.type = 'button';
-    act.setAttribute('aria-label', (isNew ? 'Mark ' : 'Mark ') + cleanName(r.name || '') + (isNew ? ' as seen' : ' as new'));
+    const act = el('button', 'btn row-act', isNew ? 'Mark as seen' : 'Mark as New'); act.type = 'button';
+    act.setAttribute('aria-label', (isNew ? 'Mark ' : 'Mark ') + cleanName(r.name || '') + (isNew ? ' as seen' : ' as New'));
     act.onclick = e => {
       e.stopPropagation();
       if (isNew) { markSeen(ids); swipeToast('Marked as seen', () => markNew(ids)); }
-      else { markNew(ids); swipeToast('Marked as new', () => markSeen(ids)); }
+      else { markNew(ids); swipeToast('Marked as New', () => markSeen(ids)); }
     };
     row.append(act);
   }
@@ -2139,7 +2140,7 @@ function releaseRow(r, { upcoming = false, otd = false } = {}) {
   if (selecting) open.setAttribute('aria-pressed', String(selected.has(r.collection_id)));
   wrap.dataset.new = isNew ? '1' : '0'; wrap.dataset.ids = ids.join(',');
   const bg = el('div', 'swipe-bg'); bg.setAttribute('aria-hidden', 'true');
-  bg.append(el('span', 'sl-new', isNew ? 'Already new' : 'Mark as new'), el('span', 'sl-seen', isNew ? 'Mark as seen' : 'Already seen'));
+  bg.append(el('span', 'sl-new', isNew ? 'Already New' : 'Mark as New'), el('span', 'sl-seen', isNew ? 'Mark as seen' : 'Already seen'));
   wrap.append(bg, row);
   return wrap;
 }
@@ -2221,7 +2222,7 @@ function spotCard(r, hero) {
   row.append(open);
   if (hero) {
     const bg = el('div', 'swipe-bg'); bg.setAttribute('aria-hidden', 'true');
-    bg.append(el('span', 'sl-new', isNew ? 'Already new' : 'Mark as new'), el('span', 'sl-seen', isNew ? 'Mark as seen' : 'Already seen'));
+    bg.append(el('span', 'sl-new', isNew ? 'Already New' : 'Mark as New'), el('span', 'sl-seen', isNew ? 'Mark as seen' : 'Already seen'));
     wrap.append(bg);
   }
   wrap.append(row);
@@ -2262,8 +2263,8 @@ function renderFeedNow() {
     const message = !artists.length
       ? 'Search for an artist and follow them to start your feed.'
       : artistFilter === 'favorites' && trackedCount === 0
-        ? 'You have not favorited any artists yet. Mark artists with a star in the Artist Menu.'
-        : unseenOnly ? 'No unseen releases. You are all caught up.'
+        ? 'No favorites yet. Open Artists and tap the star next to one.'
+        : unseenOnly ? 'No New releases. You have seen them all.'
         : 'No releases match this period and these filters.';
     feed.append(el('p', 'empty', message));
     return;
@@ -2350,7 +2351,7 @@ function updateNew() {
 }
 async function markSeen(ids) {
   try { await DB.markSeen(ids); }
-  catch (e) { status('Could not save seen state: ' + e.message, true); return; }
+  catch (e) { status('Could not mark as seen: ' + e.message, true); return; }
   const set = new Set(ids.map(Number));
   for (const r of releases) if ((r.group_ids || [r.collection_id]).some(id => set.has(Number(id)))) r.is_new = false;
   updateNew(); patchFeedRows(ids);
@@ -2358,7 +2359,7 @@ async function markSeen(ids) {
 
 async function markNew(ids) {
   try { await DB.markNew(ids); }
-  catch (e) { status('Could not save the New flag: ' + e.message, true); return; }
+  catch (e) { status('Could not mark as New: ' + e.message, true); return; }
   const set = new Set(ids.map(Number));
   for (const r of releases) if ((r.group_ids || [r.collection_id]).some(id => set.has(Number(id)))) r.is_new = true;
   updateNew(); patchFeedRows(ids);
@@ -2523,8 +2524,8 @@ function renderFollowingNow() {
     });
 
   const filtering = q || artistView === 'favorites';
-  $('#artistCount').textContent = `${artists.length} followed · ${favoriteCount} favorite${favoriteCount === 1 ? '' : 's'}` +
-    (filtering ? ` · ${sorted.length} shown` : '');
+  $('#artistCount').textContent = `You follow ${artists.length} artist${artists.length === 1 ? '' : 's'}, with ${favoriteCount} favorite${favoriteCount === 1 ? '' : 's'}.` +
+    (filtering ? ` Showing ${sorted.length}.` : '');
   const more = $('#moreArtists');
   more.replaceChildren(); more.hidden = true; stopMore('artists');
 
@@ -3436,7 +3437,7 @@ function openSheet(r) {
   const act = el('div', 'sheet-actions'), ids = r.group_ids || [r.collection_id], autoSeen = !!r.is_new;   // opening a New release marks it seen (below)
   if (isOut(r)) {
     const flag = el('button', 'btn'); flag.type = 'button'; flag.id = 'sheetNewBtn';
-    const paint = isNew => { flag.textContent = isNew ? 'Mark as seen' : 'Mark as new'; };
+    const paint = isNew => { flag.textContent = isNew ? 'Mark as seen' : 'Mark as New'; };
     paint(autoSeen ? false : !!r.is_new);
     flag.onclick = async () => {
       if (seq !== sheetSeq) return; flag.disabled = true;
@@ -3459,7 +3460,7 @@ function openSheet(r) {
   if (act.childElementCount) body.append(act);
   back.hidden = false; document.documentElement?.classList.add('sheet-open');
   $('#sheetScroll').scrollTop = 0; $('#sheetClose').focus();
-  if (autoSeen) markSeen(ids).then(() => { const f = $('#sheetNewBtn'); if (seq === sheetSeq && f) { f.textContent = r.is_new ? 'Mark as seen' : 'Mark as new'; } });   // looking at a New release counts as seen (as opening it used to)
+  if (autoSeen) markSeen(ids).then(() => { const f = $('#sheetNewBtn'); if (seq === sheetSeq && f) { f.textContent = r.is_new ? 'Mark as seen' : 'Mark as New'; } });   // looking at a New release counts as seen (as opening it used to)
   loadSheetTracks(r, holder, seq);
 }
 let sheetCloseTimer = 0;
@@ -3628,7 +3629,7 @@ function endSwipe(e) {
     s.w.classList.remove('swiping', 'armed'); delete s.w.dataset.dir; s.row.style.transition = '';
     if (!commit) return;
     if (seen) { markSeen(ids); swipeToast('Marked as seen', () => markNew(ids)); }
-    else { markNew(ids); swipeToast('Marked as new', () => markSeen(ids)); }
+    else { markNew(ids); swipeToast('Marked as New', () => markSeen(ids)); }
   }, 200);
 }
 $('#feed').addEventListener('pointerup', endSwipe);
@@ -3698,7 +3699,7 @@ async function bulkMark(isNew) {
   if (!ids.length) return;
   setSelecting(false);
   await (isNew ? markNew(ids) : markSeen(ids));
-  swipeToast(`Marked ${rows.length} release${rows.length === 1 ? '' : 's'} as ${isNew ? 'new' : 'seen'}`, () => (isNew ? markSeen(ids) : markNew(ids)), 8000);
+  swipeToast(`Marked ${rows.length} release${rows.length === 1 ? '' : 's'} as ${isNew ? 'New' : 'seen'}`, () => (isNew ? markSeen(ids) : markNew(ids)), 8000);
 }
 $('#selectBtn').addEventListener('click', () => setSelecting(!selecting));
 $('#bulkDone').addEventListener('click', () => setSelecting(false));
@@ -3724,9 +3725,9 @@ function ctxItems(row) {
   const r = row.release, w = row.closest('.swipe'), items = [];
   if (w) {   // only cards on Releases carry the New flag
     const ids = swipeIds(w), isNew = w.dataset.new === '1';
-    items.push([isNew ? 'Mark as seen' : 'Mark as new', async () => {
+    items.push([isNew ? 'Mark as seen' : 'Mark as New', async () => {
       await (isNew ? markSeen(ids) : markNew(ids));
-      swipeToast(isNew ? 'Marked as seen' : 'Marked as new', () => (isNew ? markNew(ids) : markSeen(ids)));
+      swipeToast(isNew ? 'Marked as seen' : 'Marked as New', () => (isNew ? markNew(ids) : markSeen(ids)));
     }]);
   }
   if (r.url && r.url.startsWith('https://')) {
@@ -4695,7 +4696,7 @@ function paintBackupNudge() {
   const show = !!nudgeInfo && BACKUP_NUDGE_VIEWS.has(activeView);
   if (show) $('#backupNudgeText').textContent = nudgeInfo.never
     ? "You haven't exported a backup yet. Your followed artists and favorites are only stored on this device, so a backup keeps them safe."
-    : `Your last backup was ${nudgeInfo.days} days ago, and you have followed, removed or starred artists since. A fresh backup keeps your list safe.`;
+    : `Your last backup was ${nudgeInfo.days} days ago, and you have changed your artists or favorites since. A fresh backup keeps your list safe.`;
   box.hidden = !show;
 }
 async function refreshBackupNudge() {

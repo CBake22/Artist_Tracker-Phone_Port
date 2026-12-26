@@ -320,7 +320,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     ok(await newCount() === '3' && await rowNew('Fav New Album'), 'the test feed should start with 3 New releases');
     await openRow('Fav New Album');
     let b = await btn();
-    ok(b && b.text === 'Mark as new', `opening a New release marks it seen, so the button should offer Mark as new (${JSON.stringify(b)})`);
+    ok(b && b.text === 'Mark as New', `opening a New release marks it seen, so the button should offer Mark as new (${JSON.stringify(b)})`);
     const shareW = await page.evaluate(() => { const e = document.querySelector('#sheetShare'), n = document.querySelector('#sheetNewBtn'); if (!e) return null; const r = e.getBoundingClientRect(), q = n.getBoundingClientRect(); return { w: r.width, y: r.y, ny: q.y }; });
     const am = await apple();
     ok(b && b.h >= 44 && shareW && Math.abs(b.w - shareW.w) <= 2 && Math.abs(shareW.y - shareW.ny) <= 1, `Mark as new and Share should be equal buttons on one row (${b && b.w.toFixed(0)} vs ${shareW && shareW.w.toFixed(0)})`);
@@ -331,12 +331,12 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     ok(b.text === 'Mark as seen' && await newCount() === '3' && await rowNew('Fav New Album'), `Mark as new did not flag the release (${b.text}, badge ${await newCount()})`);
     await page.click('#sheetNewBtn'); await page.waitForTimeout(250);
     b = await btn();
-    ok(b.text === 'Mark as new' && await newCount() === '2' && !(await rowNew('Fav New Album')), `Mark as seen did not clear the flag (${b.text}, badge ${await newCount()})`);
+    ok(b.text === 'Mark as New' && await newCount() === '2' && !(await rowNew('Fav New Album')), `Mark as seen did not clear the flag (${b.text}, badge ${await newCount()})`);
     await page.click('#sheetNewBtn'); await page.waitForTimeout(250); await close();   // leave it flagged, then look again
     ok(await newCount() === '3' && await rowNew('Fav New Album'), 'the flag was lost when the sheet closed');
     await openRow('Fav Seen Single');
     b = await btn();
-    ok(b && b.text === 'Mark as new', `an already seen release should offer Mark as new (${JSON.stringify(b)})`);
+    ok(b && b.text === 'Mark as New', `an already seen release should offer Mark as new (${JSON.stringify(b)})`);
     await close();
     await page.reload(); await page.waitForFunction(() => document.querySelectorAll('#feed .row').length >= 6);
     ok(await rowNew('Fav New Album'), 'the New flag set from the sheet was not remembered after a reload');

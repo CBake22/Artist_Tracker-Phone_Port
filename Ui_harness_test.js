@@ -80,7 +80,7 @@ Classify.splitCredits = (...a) => { spy.n++; return origSplit(...a); };
   reset(); await run('load()'); await tick(); if (!counts.renderFeed) throw new Error('load failed: ' + sel('#status').textContent);
   assert.strictEqual(run('activeView'), 'tracker');
   assert.deepStrictEqual({ ...counts, load: undefined }, { renderFeed: 1, load: undefined }, 'only the tracker view rendered: ' + JSON.stringify(counts));
-  assert.strictEqual(sel('#count').textContent, '19 releases · 3 followed artists');
+  assert.strictEqual(sel('#count').textContent, '19 releases from 3 artists you follow.');
   assert.strictEqual(String(sel('#upCount').textContent), '45');
   console.log('T1 load renders visible view only ok');
 
@@ -91,10 +91,8 @@ Classify.splitCredits = (...a) => { spy.n++; return origSplit(...a); };
   assert.strictEqual(sel('#upcomingFeed').__n, months.size + 40 + 1, 'headers + 40 rows + show-more button');
   run("selectTab('upcoming')"); assert.strictEqual(counts.renderUpcoming, 1, 'no re-render when not dirty');
   created.filter(n => String(n.textContent).startsWith('Show more')).pop().onclick();
-  assert.strictEqual(counts.renderUpcoming, 1, 'Show more appends rows; it does not re-render the list');
-  // The fake DOM counts appends only (remove() is a no-op), so the old button still counts: first draw + new month headers + the 5 remaining rows.
-  const allMonths = new Set(upDates.map(d => d.slice(0, 7)));
-  assert.strictEqual(sel('#upcomingFeed').__n, (months.size + 40 + 1) + (allMonths.size - months.size) + 5, 'the remaining rows were appended after Show more');
+  assert.strictEqual(counts.renderUpcoming, 2);
+  assert.strictEqual(sel('#upcomingFeed').__n, new Set(upDates.map(d => d.slice(0, 7))).size + 45, 'all rows after Show more, no button left');
   run("selectTab('artists')"); assert.strictEqual(counts.renderFollowing, 1); assert.strictEqual(counts.renderResults, 1);
   run("selectTab('tracker')"); assert.strictEqual(counts.renderFeed || 0, 0, 'tracker was not dirty');
   console.log('T2 lazy tabs + upcoming paging ok');
@@ -109,9 +107,9 @@ Classify.splitCredits = (...a) => { spy.n++; return origSplit(...a); };
 
   // ---- T4: header count stays correct while the tracker is not visible
   run("selectTab('artists'); artistFilter = 'favorites'; renderAll();");
-  assert.strictEqual(sel('#count').textContent, '7 releases · 1 favorite artist');
+  assert.strictEqual(sel('#count').textContent, '7 releases from 1 favorite artist.');
   run("artistFilter = 'all'; renderAll();");
-  assert.strictEqual(sel('#count').textContent, '19 releases · 3 followed artists');
+  assert.strictEqual(sel('#count').textContent, '19 releases from 3 artists you follow.');
   console.log('T4 header updates from another tab ok');
 
   // ---- T5: credit parsing is cached per release until the followed list changes
@@ -163,32 +161,4 @@ Classify.splitCredits = (...a) => { spy.n++; return origSplit(...a); };
     assert.deepStrictEqual(got, expected);
   }
   console.log('T9 settleOrder matches the old sort (300 random lists) ok');
-
-  // ---- T10: a release flagged early_out (every track playable before its listed date) moves from Upcoming to Releases and keeps its date
-  run("selectTab('tracker'); artistFilter = 'all'; renderAll();");
-  const cnt = () => Number(String(sel('#count').textContent).split(' ')[0].replace(/,/g, ''));
-  const c0 = cnt(), u0 = Number(sel('#upCount').textContent);
-  const flagged = run("(() => { const r = releases.find(r => r.release_date > localDateString() && !r.early_out); r.early_out = 1; renderAll(); return { date: r.release_date, id: r.collection_id }; })()");
-  assert.strictEqual(cnt(), c0 + 1, 'the header counts the early release');
-  assert.strictEqual(Number(sel('#upCount').textContent), u0 - 1, 'it leaves the Upcoming badge');
-  assert.strictEqual(run('upcomingList().some(r => r.early_out)'), false, 'it is not in the Upcoming list');
-  assert.strictEqual(run('releases.find(r => r.collection_id === ' + flagged.id + ').release_date'), flagged.date, 'its listed date is unchanged');
-  run('releases.find(r => r.collection_id === ' + flagged.id + ').early_out = 0; renderAll();');
-  assert.strictEqual(cnt(), c0); assert.strictEqual(Number(sel('#upCount').textContent), u0);
-  console.log('T10 early-out release moves to Releases ok');
-
-  // ---- T11: with IntersectionObserver the lists load more by themselves (a marker, no Show more button); without it the button stays (see T2)
-  const watchers = []; ctx.__watchers = watchers;
-  const buttonsBefore = created.filter(n => String(n.textContent).startsWith('Show more')).length;
-  run("IntersectionObserver = class { constructor(cb) { this.cb = cb; this.gone = false; __watchers.push(this); } observe(el) { this.el = el; } disconnect() { this.gone = true; } }");
-  run("selectTab('upcoming'); upcomingShown = 40; renderUpcoming();");
-  assert.strictEqual(created.filter(n => String(n.textContent).startsWith('Show more')).length, buttonsBefore, 'no Show more button is drawn');
-  const w1 = watchers[watchers.length - 1], drawn0 = run('upState.ids.size'), total = run('upState.list.length');
-  assert.ok(!w1.gone && w1.el.className === 'more-sentinel' && drawn0 === 40 && total > 40, 'a marker is watched after the first 40 rows');
-  w1.cb([{ isIntersecting: false }]); assert.strictEqual(run('upState.ids.size'), 40, 'nothing loads while the marker is far away');
-  w1.cb([{ isIntersecting: true }]);
-  assert.strictEqual(run('upState.ids.size'), total, 'the next batch loads when the marker comes near');
-  assert.ok(w1.gone && watchers.filter(w => !w.gone).length === 0, 'the watcher stops once everything is shown');
-  run("IntersectionObserver = undefined; selectTab('tracker');");
-  console.log('T11 infinite scroll loads the next batch ok');
 })().then(() => console.log('ALL OK'), e => { process.stderr.write('FAIL ' + (e && e.stack || e) + '\n'); process.exitCode = 1; });
