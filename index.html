@@ -171,7 +171,8 @@ li small{display:block;color:var(--muted)}
 .disco-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:.8rem}
 .disco-item{display:flex;flex-direction:column;gap:.25rem;font-size:.85rem;color:var(--ink);text-decoration:none;min-width:0}
 .disco-item img{width:100%;aspect-ratio:1;object-fit:cover;background:var(--line);border-radius:10px;box-shadow:0 2px 7px rgba(0,0,0,.1)}
-a.disco-item:hover .t{color:var(--accent)}
+button.disco-item{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;margin:0;font-family:inherit;line-height:inherit;text-align:left;cursor:pointer;justify-content:flex-start}
+button.disco-item:hover .t{color:var(--accent)}
 .disco-item .t{font-weight:600;overflow-wrap:anywhere;font-size:.82rem;line-height:1.3}
 .disco-item .y{color:var(--muted);font-size:.75rem}
 .year-bars{display:flex;align-items:flex-end;gap:3px;margin-bottom:.4rem;overflow-x:auto;height:82px;padding-top:.4rem}
@@ -184,7 +185,8 @@ details.year summary{cursor:pointer;font-weight:600}
 }
 .hist-row .d{color:var(--muted);flex:0 0 3.4rem;font-variant-numeric:tabular-nums}
 .hist-title{color:var(--ink);font-weight:600;overflow-wrap:anywhere;text-decoration:none}
-a.hist-title:hover{color:var(--accent)}
+button.hist-title{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;margin:0;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+button.hist-title:hover{color:var(--accent)}
 @media (max-width:560px){
  .panel-heading{align-items:flex-start}
 }
@@ -1205,6 +1207,18 @@ html.vt-back::view-transition-new(screen){animation-name:vtFromLeft}
 @keyframes vtFromRight{from{transform:translateX(100%)}}
 @keyframes vtToRight{to{transform:translateX(100%)}}
 @keyframes vtFromLeft{from{transform:translateX(-100%)}}
+/* ---- Featured releases on desktop: the album on the left, the three latest in one column on the right, together as tall as the album ---- */
+.spotlight{display:contents}
+:root[data-desktop] #feed .spotlight.split{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,560px) minmax(0,460px);gap:1rem;margin-bottom:.4rem}
+:root[data-desktop] #feed .spotlight.split>.swipe.hero,:root[data-desktop] #feed .spotlight.split>.spot-row{grid-column:auto;max-width:none;margin:0}
+:root[data-desktop] #feed .spotlight.split>.spot-row{grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;gap:.7rem;align-items:stretch}
+:root[data-desktop] #feed#feed .split .tile .row.spot-card{display:grid;grid-template-columns:clamp(84px,9vw,128px) minmax(0,1fr);grid-template-rows:1fr repeat(3,auto) 1fr;column-gap:.9rem;row-gap:.1rem;height:100%}
+:root[data-desktop] #feed#feed .split .tile .spot-card>.art{grid-column:1;grid-row:1/-1}
+:root[data-desktop] #feed#feed .split .tile .spot-card>:is(.title,.meta,.spot-when){grid-column:2;min-width:0}
+:root[data-desktop] #feed#feed .split .tile .spot-card>.title{grid-row:2}
+:root[data-desktop] #feed#feed .split .tile .spot-card>.meta{grid-row:3}
+:root[data-desktop] #feed#feed .split .tile .spot-card>.spot-when{grid-row:4}
+:root[data-desktop] #feed#feed .split .tile .spot-card>.title{margin:0;font-size:var(--t-title)}
 </style>
 </head>
 <body>
@@ -2269,8 +2283,10 @@ function spotCard(r, hero) {
 // Draws the featured block and returns the releases left for the list, so nothing appears twice.
 function drawSpotlight(feed, rows) {
   const album = rows.find(r => typeOf(r) === 'album'), latest = rows.filter(r => r !== album).slice(0, 3);
-  if (album) feed.append(spotCard(album, true));
-  if (latest.length) { const line = el('div', 'spot-row'); line.append(...latest.map(r => spotCard(r, false))); feed.append(line); }
+  const box = el('div', album && latest.length ? 'spotlight split' : 'spotlight');   // only desktop draws this box; elsewhere its children sit in the feed
+  if (album) box.append(spotCard(album, true));
+  if (latest.length) { const line = el('div', 'spot-row'); line.append(...latest.map(r => spotCard(r, false))); box.append(line); }
+  if (album || latest.length) feed.append(box);
   return rows.filter(r => r !== album && !latest.includes(r));
 }
 function renderFeed() { return keepImgs($('#feed'), renderFeedNow); }
@@ -3186,9 +3202,7 @@ function discoGroup(title, items, showFullDate) {
   d.append(el('h4', 'disco-title', title));
   const grid = el('div', 'disco-grid' + (items.length <= 6 ? ' one-row' : ''));   // up to 6 releases fit one row; 7 or more use two
   for (const r of items) {
-    const hasUrl = r.url && r.url.startsWith('https://');
-    const item = el(hasUrl ? 'a' : 'div', 'disco-item');
-    if (hasUrl) { item.href = r.url; item.target = '_blank'; item.rel = 'noopener'; }
+    const item = el('button', 'disco-item'); item.type = 'button'; item.onclick = () => openSheet(r);
     let img = takeImg(r.artwork_url);
     if (!img) { img = el('img'); img.alt = ''; img.loading = 'lazy'; if (r.artwork_url) img.src = r.artwork_url; }
     img.onerror = () => img.removeAttribute('src');
@@ -3303,9 +3317,7 @@ function renderProfileNow(artist) {
       d.append(el('summary', null, `${y} · ${list.length} release${list.length === 1 ? '' : 's'}`));
       const fill = () => { for (const r of list) {
         const row = el('div', 'hist-row'), body = el('span');
-        const hasUrl = r.url && r.url.startsWith('https://');
-        const title = el(hasUrl ? 'a' : 'span', 'hist-title', cleanName(r.name || ''));
-        if (hasUrl) { title.href = r.url; title.target = '_blank'; title.rel = 'noopener'; }
+        const title = el('button', 'hist-title', cleanName(r.name || '')); title.type = 'button'; title.onclick = () => openSheet(r);
         body.append(title);
         body.append(el('span', 'meta', ` · ${CAT_LABEL[typeOf(r)] || 'Album'}`));
         row.append(el('span', 'd', fmtDate(r.release_date, false)), body);
