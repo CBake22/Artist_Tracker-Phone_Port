@@ -1117,7 +1117,14 @@ body.selecting #feed .row-act{display:none!important}
 :root:not([data-style="glass"]) .swipe.swiping .row{background-color:var(--bg)}
 :root:not([data-style="glass"])[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed){row-gap:.9rem}
 :root:not([data-style="glass"])[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{border-color:transparent;padding-left:0;padding-right:0}
-:root[data-outlines]:not([data-style="glass"]) :is(#feed,#upcomingFeed,#otdFeed) .row:is(.row-fav,.row-new){border-radius:10px}
+/* Standard (and Holiday) has no card boxes, so the marks are not boxes either: a short color bar on the row's left edge (top edge in Grid), a ring on Featured covers. */
+:root[data-outlines]:not([data-style="glass"]) :is(#feed,#upcomingFeed,#otdFeed) .row:is(.row-fav,.row-new)::after{top:.55rem;bottom:.55rem;left:0;right:auto;width:4px;border-style:solid;border-width:0 0 0 4px;border-radius:99px}
+:root[data-outlines]:not([data-style="glass"]):where(:not([data-density="compact"]),[data-layout="condensed"]):not([data-layout="grid"]) :is(#feed,#upcomingFeed,#otdFeed) .row{padding-left:.7rem;padding-right:.05rem}   /* room beside the bar; same total, so rows keep their height */
+:root[data-outlines]:not([data-style="glass"])[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row:is(.row-fav,.row-new)::after{top:0;bottom:auto;right:0;width:auto;height:4px;border-width:4px 0 0}
+:root[data-outlines]:not([data-style="glass"]) #feed#feed .row.spot-card{background-image:none}
+:root[data-outlines]:not([data-style="glass"]) #feed#feed .row.spot-card::after{content:none}
+:root[data-outlines]:not([data-style="glass"]) #feed#feed .spot-card:is(.row-fav,.row-new) .art{outline:3px solid var(--accent);outline-offset:-3px}
+:root[data-outlines]:not([data-style="glass"]) #feed#feed .spot-card.row-fav .art{outline-color:var(--gold)}
 :root:not([data-style="glass"]) :is(.menu-card,.artist-search,.artist-library,.profile-head,.profile-section,#filterPanel,.vpanel){box-shadow:none}
 /* Off-screen height estimates for the quieter grid */
 @media (max-width:700px){
@@ -1327,7 +1334,7 @@ body.selecting #feed .row-act{display:none!important}
             <div class="seg" role="group" aria-label="Card density"><button class="btn" type="button" data-density-opt="comfortable" aria-pressed="true">Comfortable</button><button class="btn" type="button" data-density-opt="compact" aria-pressed="false">Compact</button></div>
           </details>
           <details class="menu-row" data-menu="outlines">
-            <summary><h3>Card outlines</h3></summary><p class="panel-sub">Outlines the release cards on the Music tab (Releases, Upcoming and On this day): gold for releases by your favorite artists, and your accent color for New releases, which also get a faint accent tint. A release that is both has the gold outline over a tinted card.</p>
+            <summary><h3>Card outlines</h3></summary><p class="panel-sub">Marks releases on the Music tab: gold for your favorite artists, your accent color for New releases, which also get a faint tint. A release that is both shows gold over the tint. Glass draws an outline; Standard draws a color bar on the edge.</p>
             <div class="seg" role="group" aria-label="Card outlines"><button class="btn" type="button" data-outline-opt="on" aria-pressed="false">On</button><button class="btn" type="button" data-outline-opt="off" aria-pressed="true">Off</button></div>
           </details>
         </div>
