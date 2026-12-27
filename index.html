@@ -296,6 +296,8 @@ a.hist-title:hover{color:var(--accent)}
 .artist-list{margin:0;display:grid;grid-template-columns:minmax(0,1fr);column-gap:0}
 .artist-list li{gap:.8rem;padding:.65rem .1rem;border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
 .artist-name{font-size:.92rem;line-height:1.25}
+#following .artist-name{font-size:1.05rem}
+#following small.latest{font-size:.78rem;font-weight:400;line-height:1.35}
 .artist-list .btn.quiet{min-height:38px}
 .artist-group{padding:.9rem .1rem .3rem}
 #results:empty{display:none}
@@ -443,13 +445,13 @@ input::placeholder{color:var(--muted);opacity:1}
 :root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .meta{font-size:.72rem}
 /* ---- Artist layout (Menu > Artists > Layout). Default is the list defined above; Grid shows three artists per row. ---- */
 :root[data-artist-layout="grid"] #following{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:.6rem;row-gap:.6rem}
-/* Favorite and Remove are not shown in the grid; they live on each artist's own page. */
+/* The favorite button is not shown in the grid; it lives on each artist's own page, as does Remove. */
 :root[data-artist-layout="grid"] #following li:not(.artist-group):not(.empty){flex-direction:column;justify-content:flex-start;gap:0;min-width:0;padding:.7rem .5rem .8rem;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 :root[data-artist-layout="grid"] #following .artist-actions{display:none}
 :root[data-artist-layout="grid"] #following .artist-identity{flex:none;flex-direction:column;gap:.55rem;width:100%;text-align:center}
 :root[data-artist-layout="grid"] #following .artist-avatar{flex:none;width:min(100%,150px);height:auto;aspect-ratio:1;font-size:2.4rem}
 :root[data-artist-layout="grid"] #following .artist-label{align-items:center}
-:root[data-artist-layout="grid"] #following .artist-name{font-size:.86rem;line-height:1.25;text-align:center}
+:root[data-artist-layout="grid"] #following .artist-name{font-size:.92rem;line-height:1.25;text-align:center}
 :root[data-artist-layout="grid"] #following small{font-size:.72rem}
 .fav-mark{display:none}
 /* List layout: a favorite's row is outlined in gold by a ring drawn around it (a pseudo-element), so the row's own border, padding and spacing do not change and everything stays lined up with the other artists. The gray line above the row stays visible. */
@@ -2353,6 +2355,7 @@ function updateNew() {
   $('#musicTab').setAttribute('aria-label', n ? `Music, ${n} new release${n === 1 ? '' : 's'}` : 'Music');   // VoiceOver reads the count with the tab
   $('#releasesSub').setAttribute('aria-label', n ? `Releases, ${n} new` : 'Releases');
   $('#markSeenBtn').hidden = !n;
+  dirtyViews.add('artists');   // the list shows a New count per artist
   applyBadge(n);
   newTitleCount = n; paintTitle(); paintFavicon();
 }
@@ -2493,7 +2496,7 @@ function artistArtwork(artistId) {
   // Most recent stored release artwork, looked up from a map built once per load.
   return artworkByArtist.get(Number(artistId)) || '';
 }
-function artistIdentity(name, artworkUrl, artistId, sub) {
+function artistIdentity(name, artworkUrl, artistId, sub, latestText) {
   const identity = el('div', 'artist-identity'); const avatar = el('div', 'artist-avatar');
   if (artworkUrl) {
     let img = takeImg(artworkUrl);
@@ -2503,7 +2506,12 @@ function artistIdentity(name, artworkUrl, artistId, sub) {
   } else { avatar.textContent = initialOf(name); tint(avatar, name); }
   const nameEl = artistId != null ? artistLink(artistId, name) : el('span', null, name);
   nameEl.classList.add('artist-name');
-  if (sub) { const label = el('div', 'artist-label'); label.append(nameEl, el('small', null, sub)); identity.append(avatar, label); }
+  if (sub || latestText) {
+    const label = el('div', 'artist-label'); label.append(nameEl);
+    if (sub) label.append(el('small', null, sub));
+    if (latestText) label.append(el('small', 'latest', latestText));
+    identity.append(avatar, label);
+  }
   else identity.append(avatar, nameEl);
   return identity;
 }
@@ -2517,16 +2525,21 @@ function renderFollowingNow() {
   const isFav = a => favoriteArtistIds.has(String(a.artist_id));
   const favoriteCount = artists.filter(isFav).length;
   const q = fold(artistQuery.trim());
-  let latest = null;   // release order: newest release first (upcoming ones do not count); artists with nothing out yet go last
-  if (artistSort === 'release') {
-    latest = new Map(); const today = localDateString();
-    for (const r of releases) { if (!r.release_date || !isOut(r, today)) continue;
-      for (const id of releaseArtistIds(r)) { const n = Number(id); if ((latest.get(n) || '') < r.release_date) latest.set(n, r.release_date); } }
-  }
+  // Newest release already out, per artist: shown under each name, and what Release order sorts by.
+  const latest = new Map(), fresh = new Map(), today = localDateString();
+  for (const r of releases) { if (!r.release_date || !isOut(r, today)) continue;
+    for (const id of releaseArtistIds(r)) { const n = Number(id); if ((latest.get(n) || '') < r.release_date) latest.set(n, r.release_date); } }
+  for (const r of unseenReleases()) for (const id of releaseArtistIds(r)) fresh.set(Number(id), (fresh.get(Number(id)) || 0) + 1);
+  const latestLine = a => {
+    const d = latest.get(Number(a.artist_id)), n = fresh.get(Number(a.artist_id));
+    if (!isoDate(d)) return 'No releases yet';
+    const when = fmtDate(d, d.slice(0, 4) !== today.slice(0, 4));
+    return n ? `${n} new, latest ${when}` : `Latest: ${when}`;
+  };
   const sorted = artists
     .filter(a => (artistView !== 'favorites' || isFav(a)) && (!q || (a._fold ??= fold(a.name)).includes(q)))
     .sort((a, b) => {
-      if (latest) { const da = latest.get(Number(a.artist_id)) || '', db = latest.get(Number(b.artist_id)) || ''; if (da !== db) return da < db ? 1 : -1; }
+      if (artistSort === 'release') { const da = latest.get(Number(a.artist_id)) || '', db = latest.get(Number(b.artist_id)) || ''; if (da !== db) return da < db ? 1 : -1; }
       return byName(a, b);
     });
 
@@ -2538,7 +2551,7 @@ function renderFollowingNow() {
 
   if (!sorted.length) {
     ul.append(el('li', 'empty', !artists.length
-      ? 'No artists yet. Search on the left to add your first artist.'
+      ? 'No artists yet. Use Add artist to search for your first one.'
       : artistView === 'favorites' && !q && !favoriteCount
         ? 'No favorites yet. Tap the star next to an artist.'
         : 'No followed artists match your filter.'));
@@ -2565,7 +2578,7 @@ function renderFollowingNow() {
     const fav = isFav(a);
     const li = el('li', fav ? 'is-fav' : null);
     if (fav) { const m = el('span', 'fav-mark', '\u2605'); m.title = 'Favorite artist'; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Favorite artist'); li.append(m); }
-    const identity = artistIdentity(a.name, artistArtwork(a.artist_id), a.artist_id, nameUses.get(Classify.norm(a.name)) > 1 ? (genreOf(a) || 'Same name as another artist') : '');
+    const identity = artistIdentity(a.name, artistArtwork(a.artist_id), a.artist_id, nameUses.get(Classify.norm(a.name)) > 1 ? (genreOf(a) || 'Same name as another artist') : '', latestLine(a));
     // Keep check metadata out of the compact followed-artist list; it appears on the artist profile.
     li.append(identity);
 
@@ -2577,11 +2590,7 @@ function renderFollowingNow() {
     favorite.title = fav ? 'Remove from favorites' : 'Add to favorites';
     favorite.onclick = () => toggleFavorite(a.artist_id);
 
-    const remove = el('button', 'btn quiet', 'Remove');
-    remove.type = 'button';
-    remove.setAttribute('aria-label', 'Remove ' + a.name);
-    remove.onclick = () => removeArtistWithUndo(a);
-    actions.append(favorite, remove);
+    actions.append(favorite);
     li.append(actions);
     ul.append(li);
   }
