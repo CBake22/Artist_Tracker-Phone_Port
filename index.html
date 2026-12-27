@@ -1556,6 +1556,16 @@ let profileArtist = null;
 const BACKUP_STALE_DAYS = 30, BACKUP_FIRST_GRACE_DAYS = 7, BACKUP_SNOOZE_DAYS = 7, BACKUP_NUDGE_VIEWS = new Set(['tracker', 'upcoming', 'otd', 'artists']);
 let nudgeInfo = null, nudgeTimer = 0;
 const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Search treats stylized names like plain ones: "asap" finds A$AP, "pink" finds P!nk, "acdc" finds AC/DC. A name is kept three ways (as written,
+// symbols read as letters, punctuation dropped), so "panic at" still finds Panic! At The Disco.
+const LOOKALIKE = { '$': 's', '€': 'e', '£': 'l', '¥': 'y', '@': 'a', '!': 'i', '¡': 'i', 'ø': 'o', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'ł': 'l', 'đ': 'd' };
+const PUNCT_RX = /[^\p{L}\p{M}\p{N}\s|]/gu;
+function spellings(t) {
+  const plain = fold(t).replace(/[øæœßłđ]/g, c => LOOKALIKE[c]);
+  return [plain, plain.replace(/[$€£¥@!¡]/g, c => LOOKALIKE[c]).replace(PUNCT_RX, ''), plain.replace(PUNCT_RX, '')];
+}
+const searchKey = t => spellings(t).join(' | ');
+const keyHas = (key, q) => spellings(q).some(v => v && key.includes(v));
 let selectedPeriod = 'recent', selectedDecade = '', selectedYear = 'all';
 // Release formats the user wants to see at all (Menu > Release format). Filters can only narrow this further.
 const FORMATS = ['album', 'ep', 'single', 'feature', 'live'], FORMATS_KEY = 'artistTracker.formats';
@@ -2177,7 +2187,7 @@ function searchText(r) {
   let v = cache.get(r);
   if (!v) {
     const c = creditedArtistNames(r);
-    v = { releases: fold(splitTitle(r).title), artists: fold([...c.primary, ...c.guests, ...(r.artist_names || [])].join(' | ')) };
+    v = { releases: searchKey(splitTitle(r).title), artists: searchKey([...c.primary, ...c.guests, ...(r.artist_names || [])].join(' | ')) };
     v.all = v.releases + ' | ' + v.artists;
     cache.set(r, v);
   }
@@ -2185,7 +2195,7 @@ function searchText(r) {
 }
 function searchMatches() {   // newest first, the order the list is already in
   const words = fold(feedQuery).split(/\s+/).filter(Boolean), key = SEARCH_SCOPES[searchScope][0];
-  return releases.filter(r => { const t = searchText(r)[key]; return words.every(w => t.includes(w)); });
+  return releases.filter(r => { const t = searchText(r)[key]; return words.every(w => keyHas(t, w)); });
 }
 function renderSearch(feed) {
   const rows = searchMatches();
@@ -2536,7 +2546,7 @@ function renderFollowingNow() {
     return n ? `${n} new, latest ${when}` : `Latest: ${when}`;
   };
   const sorted = artists
-    .filter(a => (artistView !== 'favorites' || isFav(a)) && (!q || (a._fold ??= fold(a.name)).includes(q)))
+    .filter(a => (artistView !== 'favorites' || isFav(a)) && (!q || keyHas(a._key ??= searchKey(a.name), q)))
     .sort((a, b) => {
       if (artistSort === 'release') { const da = latest.get(Number(a.artist_id)) || '', db = latest.get(Number(b.artist_id)) || ''; if (da !== db) return da < db ? 1 : -1; }
       return byName(a, b);
@@ -2620,7 +2630,7 @@ function renderResultsNow() {
   const ul = $('#results'); ul.replaceChildren();
   const followed = new Set(artists.map(a => a.artist_id));
   const q = fold(artistQuery.trim());
-  const inList = a => followed.has(a.artist_id) && fold(a.name).includes(q) && (artistView !== 'favorites' || favoriteArtistIds.has(String(a.artist_id)));
+  const inList = a => followed.has(a.artist_id) && (!q || keyHas(searchKey(a.name), q)) && (artistView !== 'favorites' || favoriteArtistIds.has(String(a.artist_id)));
   const extra = lastResults.filter(a => !inList(a));
   if (extra.length) ul.append(el('li', 'artist-group', 'From Apple Music'));
   for (const a of extra) {
