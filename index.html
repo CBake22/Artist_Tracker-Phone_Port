@@ -121,6 +121,8 @@ li small{display:block;color:var(--muted)}
 .panel-sub{margin:.25rem 0 .8rem;color:var(--muted);font-size:.9rem}
 .artist-menu-grid{display:grid;align-items:start;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:1rem}
 .artist-list .empty,.artist-list .artist-group{grid-column:1/-1}
+.artist-menu-grid{grid-template-columns:minmax(0,1fr)}
+:root:not([data-artist-layout="grid"]) .artist-menu-grid{max-width:720px}
 .artist-identity{display:flex;align-items:center;gap:.75rem;min-width:0}
 .artist-label{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .artist-name{font-weight:600;overflow-wrap:anywhere}
@@ -1289,13 +1291,9 @@ body.selecting #feed .row-act{display:none!important}
 
   <section id="artistsPanel" class="tab-panel" role="tabpanel" aria-labelledby="artistsTab" hidden>
     <div class="artist-menu-grid">
-      <section class="artist-search"><h2>Add artist</h2>
-        <form id="searchForm"><div class="feed-search"><input type="text" id="q" placeholder="Search artist name" aria-label="Search artist name" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" required><button type="button" id="qClear" aria-label="Clear search">✕</button></div><button class="btn primary" type="submit">Search</button></form>
-        <ul id="results" class="artist-list"></ul>
-      </section>
-      <section class="artist-library"><div class="panel-heading"><div><h2>Followed Artists</h2><p class="panel-sub" id="artistCount"></p></div></div>
+      <section class="artist-library"><div class="panel-heading"><div><h2>Followed artists</h2><p class="panel-sub" id="artistCount"></p></div></div>
+        <form id="searchForm"><div class="feed-search"><input type="text" id="q" placeholder="Search or add an artist" aria-label="Search or add an artist" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="qClear" aria-label="Clear search">✕</button></div></form>
         <div class="artist-tools">
-          <input type="search" id="artistQuery" placeholder="Filter followed artists" aria-label="Filter followed artists" autocomplete="off">
           <button class="btn filter-toggle" type="button" id="artistViewToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
           <select id="artistSort" aria-label="Sort artists">
             <option value="alphabetical">Alphabetical</option>
@@ -1304,6 +1302,7 @@ body.selecting #feed .row-act{display:none!important}
         </div>
         <ul id="following" class="artist-list"></ul>
         <div id="moreArtists" hidden></div>
+        <ul id="results" class="artist-list" aria-label="From Apple Music"></ul>
       </section>
     </div>
   </section>
@@ -2544,17 +2543,16 @@ function renderFollowingNow() {
     });
 
   const filtering = q || artistView === 'favorites';
-  $('#artistCount').textContent = `You follow ${artists.length} artist${artists.length === 1 ? '' : 's'}, with ${favoriteCount} favorite${favoriteCount === 1 ? '' : 's'}.` +
-    (filtering ? ` Showing ${sorted.length}.` : '');
+  $('#artistCount').textContent = `${favoriteCount} favorite${favoriteCount === 1 ? '' : 's'}` + (filtering ? `, showing ${sorted.length}` : '');
   const more = $('#moreArtists');
   more.replaceChildren(); more.hidden = true; stopMore('artists');
 
   if (!sorted.length) {
     ul.append(el('li', 'empty', !artists.length
-      ? 'No artists yet. Use Add artist to search for your first one.'
+      ? 'No artists yet. Search above to add your first one.'
       : artistView === 'favorites' && !q && !favoriteCount
         ? 'No favorites yet. Tap the star next to an artist.'
-        : 'No followed artists match your filter.'));
+        : 'None of your artists match.'));
     return;
   }
 
@@ -2621,7 +2619,11 @@ function renderResults() { return keepImgs($('#results'), renderResultsNow); }
 function renderResultsNow() {
   const ul = $('#results'); ul.replaceChildren();
   const followed = new Set(artists.map(a => a.artist_id));
-  for (const a of lastResults) {
+  const q = fold(artistQuery.trim());
+  const inList = a => followed.has(a.artist_id) && fold(a.name).includes(q) && (artistView !== 'favorites' || favoriteArtistIds.has(String(a.artist_id)));
+  const extra = lastResults.filter(a => !inList(a));
+  if (extra.length) ul.append(el('li', 'artist-group', 'From Apple Music'));
+  for (const a of extra) {
     const twin = artists.some(x => x.artist_id !== a.artist_id && Classify.norm(x.name) === Classify.norm(a.name));
     const li = el('li'); li.dataset.id = a.artist_id;
     const left = artistIdentity(a.name, a.artwork_url || artistArtwork(a.artist_id), null, [a.genre, twin ? 'Same name as an artist you follow' : ''].filter(Boolean).join(' · '));
@@ -3841,17 +3843,7 @@ $('#artistSort').addEventListener('change', e => {
 $('#artistViewToggle').addEventListener('click', () => {
   artistView = artistView === 'favorites' ? 'all' : 'favorites';
   artistsShown = ARTIST_PAGE;
-  renderFollowing();
-});
-$('#artistQuery').addEventListener('input', e => {
-  artistQuery = e.target.value;
-  artistsShown = ARTIST_PAGE;
-  renderFollowing();
-});
-$('#artistQuery').addEventListener('keydown', e => {
-  if (e.key === 'Escape' && e.target.value) {
-    e.target.value = ''; artistQuery = ''; artistsShown = ARTIST_PAGE; renderFollowing();
-  }
+  renderFollowing(); renderResults();
 });
 const SCOPE_SVG = body => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
 const SCOPE_ICONS = { artists: SCOPE_SVG('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/>'),   // a person
@@ -3974,14 +3966,9 @@ function clearSearchResults() {
   clearTimeout(searchTimer); searchTimer = 0;
   searchSeq++;                 // ignore any search still in flight
   lastResults = [];
-  renderResults();
+  artistQuery = ''; artistsShown = ARTIST_PAGE;
+  renderFollowing(); renderResults();
   status('');
-}
-// Artists you already follow that match what is typed: shown at once (as "Following") while Apple Music is still being asked.
-function localMatches(q) {
-  const f = fold(q);
-  return artists.filter(a => (a._fold ??= fold(a.name)).includes(f)).slice(0, 10)
-    .map(a => ({ artist_id: a.artist_id, name: a.name, url: a.url, genre: a.genre || '' }));
 }
 async function runSearch(q) {
   clearTimeout(searchTimer); searchTimer = 0;
@@ -4005,6 +3992,7 @@ async function runSearch(q) {
 $('#searchForm').addEventListener('submit', e => {
   e.preventDefault();
   const q = $('#q').value.trim(); if (!q) { clearSearchResults(); return; }
+  artistQuery = q; artistsShown = ARTIST_PAGE; renderFollowing();
   runSearch(q);
 });
 // Search as you type: matches among your followed artists show immediately; Apple Music is asked once you pause (and from 2 characters on).
@@ -4013,7 +4001,8 @@ $('#q').addEventListener('input', e => {
   clearTimeout(searchTimer); searchTimer = 0;
   if (!q) { clearSearchResults(); return; }
   searchSeq++;                       // an older lookup still in flight is out of date now
-  lastResults = localMatches(q); renderResults(); status('');
+  artistQuery = q; artistsShown = ARTIST_PAGE;
+  lastResults = []; renderFollowing(); renderResults(); status('');
   if (q.length < SEARCH_MIN_CHARS) return;
   if (searchCache.has(fold(q).trim())) runSearch(q);
   else searchTimer = setTimeout(() => runSearch(q), SEARCH_DEBOUNCE_MS);
