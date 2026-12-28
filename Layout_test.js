@@ -1125,7 +1125,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     ok(await page.evaluate(() => document.querySelectorAll('#glowArt .glow-layer.on').length === 0 && getComputedStyle(document.querySelector('#glowArt')).display === 'none'), 'Standard still shows a cover glow');
     await page.evaluate(() => applyStyle('glass')); await page.waitForTimeout(200);
     await page.evaluate("goTab('artists')"); await page.waitForTimeout(200);
-    ok(await page.evaluate(() => document.querySelectorAll('#glowArt .glow-layer.on').length === 0), 'the cover glow stays on the Artists tab');
+    ok(await page.evaluate(() => document.querySelectorAll('#glowArt .glow-layer.on').length === 1), 'the cover glow did not stay on the Artists tab');
     await context.close();
     process.stdout.write('.');
   }

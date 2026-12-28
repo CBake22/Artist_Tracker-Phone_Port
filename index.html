@@ -1151,7 +1151,7 @@ body.selecting #feed .row-act{display:none!important}
 }
 /* ---- Featured releases (two ids, so these win over every layout's card rules) ---- */
 #feed .swipe.hero,#feed .spot-row{grid-column:1/-1;width:100%;max-width:440px;justify-self:center}
-#feed .swipe.hero,:root[data-layout="grid"] #feed .swipe.hero{touch-action:pan-y}
+#feed .swipe.hero,:root[data-layout="grid"] #feed .swipe.hero{touch-action:auto}
 #feed .spot-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:.3rem 0 .4rem;align-items:start}
 #feed#feed .swipe .row.spot-card{display:block;position:relative;padding:0;min-width:0;content-visibility:visible;contain-intrinsic-size:none}
 :root:not([data-style="glass"]) #feed#feed .swipe .row.spot-card{border:0;box-shadow:none;background-color:transparent}
@@ -1222,7 +1222,6 @@ html.vt-back::view-transition-new(screen){animation-name:vtFromLeft}
 /* ---- Standard (and Holiday): Featured sits on its own tinted panel, apart from the list ---- */
 :root:not([data-style="glass"]) #feed .spotlight{--tray:color-mix(in srgb,var(--accent) 9%,var(--bg));display:flex;flex-direction:column;align-items:center;grid-column:1/-1;width:100%;max-width:470px;justify-self:center;gap:.7rem;padding:.75rem;margin:0 0 .6rem;border-radius:20px;background:var(--tray)}
 :root:not([data-style="glass"]) #feed .spotlight>.spot-row{margin:0}
-:root:not([data-style="glass"]) #feed#feed .spotlight .swipe.swiping .row.spot-card{background-color:var(--tray)}
 :root[data-desktop]:not([data-style="glass"]) #feed .spotlight{max-width:calc(1020px + 2.5rem);justify-self:start}
 :root[data-desktop]:not([data-style="glass"]) #feed .spotlight.split{display:grid}
 </style>
@@ -1463,7 +1462,7 @@ html.vt-back::view-transition-new(screen){animation-name:vtFromLeft}
             </div>
           </details>
           <details class="menu-row" data-menu="featured">
-            <summary><h3>Featured releases</h3></summary><p class="panel-sub">At the top of Releases (Most Recent): your newest album large, then the three latest releases. Swipe the large cover to mark it seen or New.</p>
+            <summary><h3>Featured releases</h3></summary><p class="panel-sub">At the top of Releases (Most Recent): your newest album large, then the three latest releases.</p>
             <div class="seg" role="group" aria-label="Featured releases"><button class="btn" type="button" data-featured-opt="on" aria-pressed="true">On</button><button class="btn" type="button" data-featured-opt="off" aria-pressed="false">Off</button></div>
           </details>
           <details class="menu-row" data-menu="searchbox">
@@ -2247,7 +2246,7 @@ function renderSearch(feed) {
   syncMonths(true);
 }
 // ---- Featured releases: the newest album large, then the three latest other releases. Each is a .swipe around a .row, so New flags, selection,
-// keyboard browsing and the right-click menu work on them as on the list. Only the large one swipes: the small ones are too narrow and close.
+// keyboard browsing and the right-click menu work on them as on the list. None of them swipe.
 const FEATURED_KEY = 'artistTracker.featured';
 var featuredOn = true; try { featuredOn = localStorage.getItem(FEATURED_KEY) !== 'off'; } catch {}   // (var: the first render can run before this line)
 function spotCover(r, size) {
@@ -2278,11 +2277,6 @@ function spotCard(r, hero) {
   const open = el('button', 'row-link'); open.type = 'button'; open.setAttribute('aria-label', 'Show details for ' + name); open.onclick = () => openSheet(r);
   if (selecting) { const on = selected.has(r.collection_id); if (on) row.classList.add('row-sel'); open.setAttribute('aria-pressed', String(on)); }
   row.append(open);
-  if (hero) {
-    const bg = el('div', 'swipe-bg'); bg.setAttribute('aria-hidden', 'true');
-    bg.append(el('span', 'sl-new', isNew ? 'Already New' : 'Mark as New'), el('span', 'sl-seen', isNew ? 'Mark as seen' : 'Already seen'));
-    wrap.append(bg);
-  }
   wrap.append(row);
   return wrap;
 }
@@ -2935,6 +2929,7 @@ function commitSpots(want) {
   });
 }
 function commitGlow(want) {   // want: {url, img} to show that cover, or '' to fade the glow out
+  if (want) glowState.lastCover = want;   // kept for the pages that have no release cards
   if (document.documentElement.dataset.glassBg === 'cover') return commitSpots(want);
   const layers = document.querySelectorAll('#glowArt .glow-layer');
   if (layers.length < 2) return;
@@ -2956,7 +2951,8 @@ function commitGlow(want) {   // want: {url, img} to show that cover, or '' to f
 }
 function pickGlow() {   // the cover to show now: {url, img}; '' for none; null to keep what is showing
   const root = document.documentElement;
-  if (!root || root.dataset.style !== 'glass' || root.dataset.glassBg === 'spots' || root.dataset.glassLite || (activeView !== 'tracker' && activeView !== 'upcoming' && activeView !== 'otd')) return '';
+  if (!root || root.dataset.style !== 'glass' || root.dataset.glassBg === 'spots' || root.dataset.glassLite) return '';
+  if (!MUSIC_VIEWS.has(activeView)) return glowState.lastCover || null;   // Artists, Menu and the artist page keep the last cover
   const feed = activeView === 'upcoming' ? '#upcomingFeed' : activeView === 'otd' ? '#otdFeed' : '#feed';
   let row = null;
   probe: for (const fy of [.28, .33, .23, .38]) for (const fx of [.5, .25, .75]) {   // the card under a point near the top of the screen; more probes get past the gaps between cards
@@ -3674,7 +3670,7 @@ const swipeThreshold = s => Math.min(88, s.width * 0.35);
 $('#feed').addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const w = e.target.closest ? e.target.closest('.swipe') : null;
-  if (!w || selecting || (layout === 'grid' && !w.classList.contains('hero')) || w.classList.contains('tile') || (e.pointerType === 'mouse' && isDesktop())) return;   // (desktop mouse: the hover button does this)   // no swiping in the grid layout. Elsewhere a swipe may start anywhere on the card, even on the New badge
+  if (!w || selecting || layout === 'grid' || w.classList.contains('hero') || w.classList.contains('tile') || (e.pointerType === 'mouse' && isDesktop())) return;   // (desktop mouse: the hover button does this)   // no swiping in the grid layout or on the Featured cards. Elsewhere a swipe may start anywhere on the card, even on the New badge
   swipe = { w, row: w.querySelector('.row'), id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, locked: false,
             isNew: w.dataset.new === '1', width: w.getBoundingClientRect().width };
 });
