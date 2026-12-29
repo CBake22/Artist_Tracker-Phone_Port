@@ -433,7 +433,7 @@ input::placeholder{color:var(--muted);opacity:1}
 @media (min-width:701px){:root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{contain-intrinsic-size:auto 310px}:root[data-layout="grid"] #upcomingFeed .row,:root[data-layout="grid"] #otdFeed .row{contain-intrinsic-size:auto 336px}}
 /* Phones, two cards per row: a little less padding and gutter so date, type and both flags fit on one line from about 360px up. */
 /* Upcoming cards carry a countdown line, which makes a Condensed card about 5px taller than one on Releases. */
-:root[data-layout="condensed"] #upcomingFeed .row,:root[data-layout="condensed"] #otdFeed .row{contain-intrinsic-size:auto 66px}
+:root[data-layout="condensed"] #upcomingFeed .row{contain-intrinsic-size:auto 66px}
 /* Narrow phones (about 357px and below): the type pill, star and NEW pill are drawn smaller so date, type and flags still fit one line. */
 @media (max-width:357px){
   :root[data-layout="grid"] :is(#feed,#upcomingFeed,#otdFeed) .row{--type-w:3rem;--flag-h:1rem;--flag-gap:.2rem}
@@ -1241,6 +1241,11 @@ body.releases-view header{margin-bottom:.6rem}
 #markSeenBtn svg{width:17px;height:17px}
 #markSeenBtn[hidden]{display:none}
 :root[data-style="glass"] #markSeenBtn{color:color-mix(in srgb,var(--accent) 78%,var(--ink))}
+/* On this day has no date column */
+:root:not([data-layout]) #otdFeed .row.otd{grid-template-columns:var(--dart) minmax(0,1fr)}
+:root[data-layout="condensed"] #otdFeed .row.otd{grid-template-columns:46px minmax(0,1fr) 3.65rem}
+.otd-tags{display:flex;align-items:center;gap:.4rem;margin-top:.35rem}
+.otd-tags .pill{margin:0}
 </style>
 </head>
 <body>
@@ -2221,12 +2226,16 @@ function releaseRow(r, { upcoming = false, otd = false } = {}) {
     const n = daysUntil(r.release_date), when = el('div', 'meta when');
     when.append(el('span', 'countdown', n === 1 ? 'Tomorrow' : `In ${n} days`)); info.append(when);
   }
-  if (otd) {   // how long ago, on its own line under the credits
-    const n = new Date().getFullYear() - Number(r.release_date.slice(0, 4)), when = el('div', 'meta when');
-    const leap = r.release_date.slice(5) === '02-29' && localDateString().slice(5) !== '02-29' ? ' \u00b7 leap day' : '';   // a Feb 29 release shown on Feb 28
-    when.append(el('span', 'countdown', (n <= 0 ? 'Today' : n === 1 ? '1 year ago' : `${n} years ago`) + leap)); info.append(when);
+  // On this day: the year heading already says how long ago, and every row is the same date, so there is no date column.
+  const leap = otd && r.release_date.slice(5) === '02-29' && localDateString().slice(5) !== '02-29';   // a Feb 29 release shown on Feb 28 is the one date that differs
+  if (leap) info.append(el('div', 'meta', 'Leap day, February 29'));
+  if (otd && lay === 'default') {   // the type and star move from the date column to a line under the credits
+    const tags = el('div', 'otd-tags'); tags.append(pill); if (fav) tags.append(cells.box); info.append(tags);
+    row.append(artTile(r), info);
   }
-  if (lay === 'default') row.append(day, artTile(r), info);
+  else if (otd && lay === 'condensed') { const side = el('div', 'side'); side.append(cells.box, pill); row.append(artTile(r), info, side); }
+  else if (otd) { const strip = el('div', 'strip'); strip.append(pill); if (fav) strip.append(cells.box); row.append(strip, artTile(r), info); }
+  else if (lay === 'default') row.append(day, artTile(r), info);
   else if (lay === 'condensed') { const side = el('div', 'side'); side.append(cells.box, pill); row.append(day, artTile(r), info, side); }
   else { const strip = el('div', 'strip'); strip.append(day, pill); if (cells.count) strip.append(cells.box); row.append(strip, artTile(r), info); }
   row.release = r;   // for the desktop right-click menu
