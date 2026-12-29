@@ -2419,15 +2419,44 @@ function updateNew() {
   const sb = $('#subNewCount'); sb.textContent = n > 99 ? '99+' : (n || ''); sb.hidden = !n;   // same count on the Releases sub-heading
   $('#musicTab').setAttribute('aria-label', n ? `Music, ${n} new release${n === 1 ? '' : 's'}` : 'Music');   // VoiceOver reads the count with the tab
   $('#releasesSub').setAttribute('aria-label', n ? `Releases, ${n} new` : 'Releases');
-  $('#markSeenBtn').hidden = !n;
-  $('#newBarCount').textContent = n ? `${n} new` : '';
-  syncNewBar();
+  paintNewBar(n);
   dirtyViews.add('artists');   // the list shows a New count per artist
   applyBadge(n);
   newTitleCount = n; paintTitle(); paintFavicon();
 }
-// The line shows while something is New; on desktop it also holds Select, so it stays.
-function syncNewBar() { $('#newBar').hidden = !artists.length || ($('#markSeenBtn').hidden && !isDesktop()); }
+// The line shows while something is New; on desktop it also holds Select, so it stays. It slides closed and open, so the releases below glide instead of jumping.
+var newBarAnim = null, newBarLeaving = false;
+function paintNewBar(n) {
+  const bar = $('#newBar'), show = !!artists.length && (n > 0 || isDesktop());
+  const fill = () => { $('#markSeenBtn').hidden = !n; $('#newBarCount').textContent = n ? `${n} new` : ''; };
+  const was = !bar.hidden && !newBarLeaving;
+  if (show) fill();   // (when the line is leaving, its words stay until it has closed)
+  if (show === was) { if (!show && !newBarLeaving) fill(); return; }
+  const canMove = loaded && activeView === 'tracker' && !document.hidden && !reduceMotion() && typeof bar.animate === 'function';
+  const from = bar.hidden ? 0 : bar.getBoundingClientRect().height;   // read before cancelling, so Undo mid-slide carries on from here
+  if (newBarAnim) { newBarAnim.cancel(); newBarAnim = null; }
+  newBarLeaving = false; bar.style.overflow = bar.style.pointerEvents = '';
+  const settle = () => { bar.hidden = !show; if (!show) fill(); };
+  if (!canMove) return settle();
+  const feed = $('#feed');
+  if (bar.getBoundingClientRect().top < 0 && feed.getBoundingClientRect().top < 0) {   // scrolled past it: change at once and hold the releases still
+    const before = feed.getBoundingClientRect().top;
+    settle(); setY(getY() + feed.getBoundingClientRect().top - before);
+    return;
+  }
+  bar.hidden = false;
+  const css = getComputedStyle(bar), full = bar.getBoundingClientRect().height;
+  const open = { height: full + 'px', minHeight: '0px', marginBottom: css.marginBottom, opacity: 1 };
+  const shut = { height: '0px', minHeight: '0px', marginBottom: '0px', opacity: 0 };
+  bar.style.overflow = 'hidden';
+  if (!show) { newBarLeaving = true; bar.style.pointerEvents = 'none'; }
+  const anim = newBarAnim = bar.animate([from ? { ...open, height: from + 'px' } : shut, show ? open : shut], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+  anim.onfinish = () => {
+    if (newBarAnim !== anim) return;
+    newBarAnim = null; newBarLeaving = false; settle(); anim.cancel(); bar.style.overflow = bar.style.pointerEvents = '';
+  };
+}
+function syncNewBar() { paintNewBar(unseenReleases().length); }
 async function markSeen(ids) {
   try { await DB.markSeen(ids); }
   catch (e) { status('Could not mark as seen: ' + e.message, true); return; }
@@ -2449,7 +2478,10 @@ async function markNew(ids) {
 function patchFeedRows(ids) {
   if (activeView !== 'tracker') { dirtyViews.add('tracker'); return; }
   const feed = $('#feed'), set = new Set(ids.map(Number));
-  const full = () => { const y = getY(); renderFeed(); setY(y); };
+  const full = () => {
+    const y = getY(); renderFeed(); setY(y);
+    if (unseenOnly && !reduceMotion() && typeof feed.animate === 'function') feed.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
+  };
   const onScreen = new Map([...feed.querySelectorAll('.swipe')].map(w => [swipeIds(w)[0], w]));
   const gone = [];
   for (const r of releases) {
