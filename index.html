@@ -835,10 +835,8 @@ body:has(#toast:not([hidden])) .jump{bottom:calc(12.4rem + env(safe-area-inset-b
 .head-title{min-width:0}
 .filter-bar.head-actions{display:none}
 body.releases-view .filter-bar.head-actions:not([hidden]){display:flex;flex-wrap:nowrap;gap:.6rem;margin:.7rem 0 0}
-.head-actions .btn{flex:0 0 calc(50% - .3rem);min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;white-space:nowrap}
+.head-actions .btn{flex:0 0 auto;min-width:9.5rem;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;white-space:nowrap}
 .head-actions .btn svg{width:17px;height:17px;flex:none}
-#markSeenBtn{color:var(--accent);border-color:var(--accent)}
-#markSeenBtn[hidden]{display:none}   /* .head-actions .btn sets display, which would otherwise beat the hidden attribute and leave the button showing with nothing New */
 /* ---- Release detail sheet: tap a release to see track count, genre, credits and the track list before opening Apple Music ---- */
 button.row-link{appearance:none;-webkit-appearance:none;background:transparent;border:0;padding:0;margin:0;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
 .row-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
@@ -1225,6 +1223,23 @@ html.vt-back::view-transition-new(screen){animation-name:vtFromLeft}
 :root:not([data-style="glass"]) #feed .spotlight>.spot-row{margin:0}
 :root[data-desktop]:not([data-style="glass"]) #feed .spotlight{max-width:calc(1020px + 2.5rem);justify-self:start}
 :root[data-desktop]:not([data-style="glass"]) #feed .spotlight.split{display:grid}
+/* ---- Releases tools: search and an icon-only Filters button share a row (a labeled Filters button when the search box is off) ---- */
+.head-actions #feedSearch{flex:1;width:auto;min-width:0;margin:0}
+body:not(.releases-view) #feedSearch{display:none}
+#feedQuery:placeholder-shown~#searchClear{display:none}   /* nothing to clear */
+body.releases-view .head-actions.with-search #filterBtn{position:relative;min-width:46px;width:46px;padding:0}
+body.releases-view .head-actions.with-search .fl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body.releases-view .head-actions.with-search #filterCount{position:absolute;top:-.45rem;right:-.45rem;margin:0}
+:root[data-desktop] .head-actions #feedSearch{max-width:380px}
+body.releases-view header{margin-bottom:.6rem}
+/* The New line: how many are new and Mark all seen, directly above the releases they apply to */
+.new-bar{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;min-height:44px;margin:0 0 .4rem}
+.new-bar[hidden]{display:none}
+#newBarCount{margin-right:auto;font-size:var(--t-body);font-weight:700}
+#markSeenBtn{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:.4rem .25rem .4rem .6rem;border:0;background:transparent!important;box-shadow:none!important;color:var(--accent)}
+#markSeenBtn svg{width:17px;height:17px}
+#markSeenBtn[hidden]{display:none}
+:root[data-style="glass"] #markSeenBtn{color:color-mix(in srgb,var(--accent) 78%,var(--ink))}
 </style>
 </head>
 <body>
@@ -1240,9 +1255,12 @@ html.vt-back::view-transition-new(screen){animation-name:vtFromLeft}
       <button class="btn primary" id="checkBtn" type="button" aria-label="Check for new releases">↻ Check</button>
     </div>
     <div class="filter-bar head-actions">
-      <button class="btn" id="filterBtn" type="button" aria-expanded="false" aria-controls="filterPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filters<span class="badge" id="filterCount" hidden></span></button>
-      <button class="btn" id="markSeenBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Mark all seen</button>
-      <button class="btn" id="selectBtn" type="button" aria-pressed="false">Select</button>
+      <div class="feed-search" id="feedSearch" role="search" hidden>
+        <input type="text" id="feedQuery" placeholder="Search releases" aria-label="Search stored releases" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <button type="button" id="searchScope" aria-label="Searching all. Press to change.">All</button>
+        <button type="button" id="searchClear" aria-label="Clear search">✕</button>
+      </div>
+      <button class="btn" id="filterBtn" type="button" aria-expanded="false" aria-controls="filterPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><span class="fl">Filters</span><span class="badge" id="filterCount" hidden></span></button>
     </div>
   </header>
   <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -1265,11 +1283,6 @@ html.vt-back::view-transition-new(screen){animation-name:vtFromLeft}
 
   <section id="trackerPanel" class="tab-panel" role="tabpanel" aria-labelledby="releasesSub">
     
-    <div class="feed-search" id="feedSearch" role="search" hidden>
-      <input type="text" id="feedQuery" placeholder="Search releases" aria-label="Search stored releases" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
-      <button type="button" id="searchScope" aria-label="Searching all. Press to change.">All</button>
-      <button type="button" id="searchClear" aria-label="Clear search">✕</button>
-    </div>
     <div id="filterPanel" hidden>
     <div class="filter-toggles">
       <button class="btn filter-toggle" type="button" id="artistToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
@@ -1286,6 +1299,11 @@ html.vt-back::view-transition-new(screen){animation-name:vtFromLeft}
       <label><input type="checkbox" value="feature" checked> Features <span class="n" data-n="feature"></span></label>
       <label><input type="checkbox" value="live" checked> Live <span class="n" data-n="live"></span></label>
     </fieldset>
+    </div>
+    <div class="new-bar" id="newBar" hidden>
+      <span id="newBarCount"></span>
+      <button class="btn" id="markSeenBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Mark all seen</button>
+      <button class="btn" id="selectBtn" type="button" aria-pressed="false">Select</button>
     </div>
     <div id="feed"></div>
   </section>
@@ -1678,7 +1696,7 @@ function syncFilterBtn() {
 function placeFilterPanel(p, b) {
   if (!p.hidden && isDesktop()) {
     const wrap = document.querySelector('.wrap'), br = b.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-    if (br.width) { p.style.top = Math.round(br.bottom - wr.top + 8) + 'px'; p.style.left = Math.round(br.left - wr.left) + 'px'; return; }
+    if (br.width) { p.style.top = Math.round(br.bottom - wr.top + 8) + 'px'; p.style.left = Math.round(Math.max(0, Math.min(br.left - wr.left, wr.width - p.offsetWidth - 16))) + 'px'; return; }
   }
   p.style.top = p.style.left = '';
 }
@@ -2312,6 +2330,7 @@ function renderFeedNow() {
   $('.filter-bar').hidden = !artists.length;
   if (!artists.length) $('#filterPanel').hidden = true;
   $('#feedSearch').hidden = !artists.length || !searchBoxOn;
+  $('.filter-bar').classList.toggle('with-search', !$('#feedSearch').hidden);
   if (artists.length && feedQuery.trim()) { renderSearch(feed); return; }
   if (!total && !artists.length) { feed.append(onboardingCard()); return; }
   if (!total) {
@@ -2401,10 +2420,14 @@ function updateNew() {
   $('#musicTab').setAttribute('aria-label', n ? `Music, ${n} new release${n === 1 ? '' : 's'}` : 'Music');   // VoiceOver reads the count with the tab
   $('#releasesSub').setAttribute('aria-label', n ? `Releases, ${n} new` : 'Releases');
   $('#markSeenBtn').hidden = !n;
+  $('#newBarCount').textContent = n ? `${n} new` : '';
+  syncNewBar();
   dirtyViews.add('artists');   // the list shows a New count per artist
   applyBadge(n);
   newTitleCount = n; paintTitle(); paintFavicon();
 }
+// The line shows while something is New; on desktop it also holds Select, so it stays.
+function syncNewBar() { $('#newBar').hidden = !artists.length || ($('#markSeenBtn').hidden && !isDesktop()); }
 async function markSeen(ids) {
   try { await DB.markSeen(ids); }
   catch (e) { status('Could not mark as seen: ' + e.message, true); return; }
@@ -4540,7 +4563,7 @@ applyTabBar();
 function applyDesktop() {
   const root = document.documentElement; if (!root) return;
   if (isDesktop()) root.dataset.desktop = '1'; else delete root.dataset.desktop;
-  applyTabBar(); refreshScrollUI(true); updateJump();
+  applyTabBar(); refreshScrollUI(true); updateJump(); syncNewBar();
   paintTitle(); paintFavicon();
   if (selecting && !isDesktop()) setSelecting(false);
 }
