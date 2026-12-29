@@ -544,7 +544,7 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 @keyframes dropIn{from{opacity:0;transform:translateY(-6px) scale(.98)}}
 @keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
 /* Lists and tabs appear at once; motion is kept for things you do (opening, pressing, swiping). */
-#filterPanel:not([hidden]){animation:dropIn .24s cubic-bezier(.2,.8,.2,1) backwards}
+:root[data-desktop] #filterPanel:not([hidden]){animation:dropIn .24s cubic-bezier(.2,.8,.2,1) backwards}
 .toast:not([hidden]){animation:toastIn .32s cubic-bezier(.34,1.56,.64,1) backwards}
 .tab{transition:color .2s}
 .tab svg{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
@@ -708,6 +708,7 @@ details.menu-row>summary::-webkit-details-marker{display:none}
 details.menu-row>summary::after{content:"";flex:none;width:.55rem;height:.55rem;margin:-.2rem .3rem 0 .4rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .25s ease}
 details.menu-row[open]>summary::after{transform:rotate(-135deg);margin-top:.2rem}
 details.menu-row[open]>summary{margin-bottom:.1rem}
+details.menu-row.closing[open]>summary::after{transform:rotate(45deg);margin-top:-.2rem}
 .menu-meta{margin-left:auto;color:var(--muted);font-size:.78rem;font-weight:500;text-align:right}   /* a short note at the right of a Menu row's title, e.g. the last backup date */
 /* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
 @media (prefers-reduced-transparency:reduce){
@@ -904,7 +905,7 @@ html.sheet-open{overflow:hidden}
 /* ---- Filter panel for Upcoming and On this day (opened by the Filters button in the header, like Releases) ---- */
 .vpanel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;margin:0 0 1.25rem;box-shadow:var(--shadow)}
 .vpanel[hidden]{display:none}
-.vpanel:not([hidden]){animation:dropIn .24s cubic-bezier(.2,.8,.2,1) backwards}
+:root[data-desktop] .vpanel:not([hidden]){animation:dropIn .24s cubic-bezier(.2,.8,.2,1) backwards}
 .vpanel .filter-toggles{margin-bottom:.9rem}
 :root[data-style="glass"] .vpanel{background:var(--glass);border-color:var(--edge-lo);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 @media (prefers-reduced-transparency:reduce){:root[data-style="glass"] .vpanel{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
@@ -1689,7 +1690,7 @@ function filterPanelFor(view) { return $(view === 'upcoming' ? '#upFilterPanel' 
 function syncFilterBtn() {
   const view = MUSIC_VIEWS.has(activeView) ? activeView : lastMusic, p = filterPanelFor(view), b = $('#filterBtn');
   if (!p || !b) return;
-  b.setAttribute('aria-controls', p.id); b.setAttribute('aria-expanded', String(!p.hidden));
+  b.setAttribute('aria-controls', p.id); b.setAttribute('aria-expanded', String(!p.hidden && !p._leaving));
   placeFilterPanel(p, b);
 }
 // Desktop: the open filter panel floats under the Filters button (a popover) instead of pushing the list down.
@@ -1701,7 +1702,37 @@ function placeFilterPanel(p, b) {
   p.style.top = p.style.left = '';
 }
 const FILTER_PANELS = ['#filterPanel', '#upFilterPanel', '#otdFilterPanel'];
-function closeFilterPanels() { let any = false; for (const id of FILTER_PANELS) { const p = $(id); if (p && !p.hidden) { p.hidden = true; any = true; } } if (any) syncFilterBtn(); return any; }
+// Phones: a panel slides open and closed, like the New line, so the list below glides. The desktop popover floats over the list, so it just drops in.
+function slidePanel(p, show) {
+  if (isDesktop()) { if (p._anim) { p._anim.cancel(); p._anim = null; } p._leaving = false; p.style.overflow = p.style.pointerEvents = ''; p.hidden = !show; return; }
+  glide(p, show, () => !p.hidden, v => { p.hidden = !v; });
+}
+// Slides one box open or closed. isOn: is it showing now; set(v): put it in its final state (and update its words). anchor: the content below, held still
+// when you have scrolled past the box. A box that is closing keeps its words until it has closed, and can turn around mid-slide.
+function glide(el, show, isOn, set, anchor) {
+  const on = isOn();
+  if (show ? on && !el._leaving : !on || el._leaving) { if (show || !on) set(show); return; }
+  const canMove = typeof el.animate === 'function' && !reduceMotion() && !document.hidden;
+  const from = canMove && on ? el.getBoundingClientRect().height : 0;   // read before cancelling
+  if (el._anim) { el._anim.cancel(); el._anim = null; }
+  el._leaving = false; el.style.overflow = el.style.pointerEvents = '';
+  if (!canMove) return set(show);
+  const below = anchor && document.querySelector(anchor), top = below ? below.getBoundingClientRect().top : 0;
+  if (below && top < 0) { set(show); setY(getY() + below.getBoundingClientRect().top - top); return; }
+  set(true);
+  const css = getComputedStyle(el);
+  const open = { height: el.getBoundingClientRect().height + 'px', minHeight: '0px', paddingTop: css.paddingTop, paddingBottom: css.paddingBottom,
+    borderTopWidth: css.borderTopWidth, borderBottomWidth: css.borderBottomWidth, marginBottom: css.marginBottom, opacity: 1 };
+  const shut = { height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', marginBottom: '0px', opacity: 0 };
+  el.style.overflow = 'hidden';
+  if (!show) { el._leaving = true; el.style.pointerEvents = 'none'; }
+  const anim = el._anim = el.animate([from ? { ...open, height: from + 'px' } : shut, show ? open : shut], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+  anim.onfinish = () => {
+    if (el._anim !== anim) return;
+    el._anim = null; el._leaving = false; set(show); anim.cancel(); el.style.overflow = el.style.pointerEvents = '';
+  };
+}
+function closeFilterPanels() { let any = false; for (const id of FILTER_PANELS) { const p = $(id); if (p && !p.hidden && !p._leaving) { slidePanel(p, false); any = true; } } if (any) syncFilterBtn(); return any; }
 document.addEventListener('pointerdown', e => {   // desktop: a click anywhere else closes the popover
   if (!isDesktop() || !FILTER_PANELS.some(id => { const p = $(id); return p && !p.hidden; })) return;
   const t = e.target; if (t && t.closest && (t.closest('#filterBtn') || FILTER_PANELS.some(id => t.closest(id)))) return;
@@ -1777,7 +1808,10 @@ function patchFavoriteRows(artistId) {
 }
 
 function api(path, opts) { return localApi(path, opts); }  // runs in the browser now (store.js)
-function status(text, isErr) { const s = $('#status'); s.textContent = text; s.className = 'status' + (isErr ? ' err' : ''); }
+function status(text, isErr) {
+  const s = $('#status');
+  glide(s, !!text, () => !!s.textContent, v => { s.textContent = v ? text : ''; s.className = 'status' + (isErr ? ' err' : ''); }, '.tab-panel:not([hidden])');
+}
 
 let yearsMemo = null;   // reset whenever `releases` changes (deriveFromReleases)
 function availableYears() {
@@ -2086,10 +2120,9 @@ function showCheckProgress(p) {
   else if (p || !checking) logoArmed = false;
   if (!p || p.finished) {
     if (!p && checking) return;  // another check is still running; leave its progress up
-    box.hidden = true; btn.textContent = CHECK_LABEL; return;
+    slideProgress(box, false); btn.textContent = CHECK_LABEL; return;
   }
   const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
-  box.hidden = false;
   // The logo's four bars fill one after another, a quarter of the check each.
   [...box.querySelectorAll('.pf')].forEach((bar, n) => {
     const full = [156, 283, 217, 114][n], h = full * Math.max(0, Math.min(1, pct / 25 - n));
@@ -2099,7 +2132,9 @@ function showCheckProgress(p) {
   $('#progressBars').setAttribute('aria-valuenow', String(pct));
   $('#progressText').textContent = `Checking ${Math.min(p.done + 1, p.total)} of ${p.total}${p.artist ? ' · ' + p.artist : ''}`;
   btn.textContent = `↻ ${p.done}/${p.total}`;
+  slideProgress(box, true);   // after its words are in, so it opens to the right height
 }
+function slideProgress(box, show) { glide(box, show, () => !box.hidden, v => { box.hidden = !v; }, '.tab-panel:not([hidden])'); }
 
 const trackedArtistCount = () => artistFilter === 'favorites'
   ? artists.filter(a => favoriteArtistIds.has(String(a.artist_id))).length : artists.length;
@@ -2433,7 +2468,7 @@ function paintNewBar(n) {
   if (show) fill();   // (when the line is leaving, its words stay until it has closed)
   if (show === was) { if (!show && !newBarLeaving) fill(); return; }
   const canMove = loaded && activeView === 'tracker' && !document.hidden && !reduceMotion() && typeof bar.animate === 'function';
-  const from = bar.hidden ? 0 : bar.getBoundingClientRect().height;   // read before cancelling, so Undo mid-slide carries on from here
+  const from = !canMove || bar.hidden ? 0 : bar.getBoundingClientRect().height;   // read before cancelling, so Undo mid-slide carries on from here
   if (newBarAnim) { newBarAnim.cancel(); newBarAnim = null; }
   newBarLeaving = false; bar.style.overflow = bar.style.pointerEvents = '';
   const settle = () => { bar.hidden = !show; if (!show) fill(); };
@@ -3940,7 +3975,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === '2') $('#artistsTab').click();
   else if (e.key === '3') $('#menuTab').click();
 });
-$('#filterBtn').addEventListener('click', () => { const p = filterPanelFor(MUSIC_VIEWS.has(activeView) ? activeView : lastMusic); p.hidden = !p.hidden; syncFilterBtn(); });
+$('#filterBtn').addEventListener('click', () => { const p = filterPanelFor(MUSIC_VIEWS.has(activeView) ? activeView : lastMusic); slidePanel(p, p.hidden || !!p._leaving); syncFilterBtn(); });
 for (const [box, set, redraw] of [['#upTypes', upcomingTypes, () => { upcomingShown = 40; updateUpcomingBadge(); renderUpcoming(); }], ['#otdTypes', otdTypes, () => { updateOtdBadge(); renderOtd(); }]])
   $(box).addEventListener('change', e => { const i = e.target; if (!i.value) return; i.checked ? set.add(i.value) : set.delete(i.value); updateFilterBadge(); redraw(); });
 $('#artistToggle').addEventListener('click', () => {
@@ -4692,6 +4727,21 @@ document.querySelectorAll('.format-chips input').forEach(box => box.addEventList
   const KEY = 'artistTracker.menu', rows = [...document.querySelectorAll('#menuPanel details.menu-row')];
   let saved = []; try { const v = localStorage.getItem(KEY); saved = v === '*' ? '*' : JSON.parse(v || '[]'); } catch {}   // '*' opens everything (used by the layout test)
   for (const d of rows) d.open = saved === '*' || (Array.isArray(saved) && saved.includes(d.dataset.menu));
+  // Rows slide open and closed. A row stays open until its closing slide ends.
+  for (const d of rows) d.querySelector('summary')?.addEventListener('click', e => {
+    if (typeof d.animate !== 'function' || reduceMotion()) return;   // the browser opens and closes it at once
+    e.preventDefault();
+    const show = !d.open || !!d._leaving, from = d.getBoundingClientRect().height;
+    if (d._anim) { d._anim.cancel(); d._anim = null; }
+    d.open = show;
+    const to = d.getBoundingClientRect().height;
+    d.open = true; d._leaving = !show; d.classList.toggle('closing', !show); d.style.overflow = 'hidden';
+    const anim = d._anim = d.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+    anim.onfinish = () => {
+      if (d._anim !== anim) return;
+      d._anim = null; d._leaving = false; d.open = show; anim.cancel(); d.classList.remove('closing'); d.style.overflow = '';
+    };
+  });
   for (const d of rows) d.addEventListener('toggle', () => {
     try { localStorage.setItem(KEY, JSON.stringify(rows.filter(x => x.open).map(x => x.dataset.menu))); } catch {}
   });
