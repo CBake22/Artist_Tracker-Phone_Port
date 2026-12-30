@@ -1315,7 +1315,6 @@ body.releases-view header{margin-bottom:.6rem}
   </section>
 
   <section id="upcomingPanel" class="tab-panel" role="tabpanel" aria-labelledby="upcomingSub" hidden>
-    <p class="panel-sub">Announced albums, EPs, and singles that haven't come out yet, soonest first.</p>
     <div class="vpanel" id="upFilterPanel" hidden>
     <div class="filter-toggles">
       <button class="btn filter-toggle" type="button" id="upcomingToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
@@ -1332,7 +1331,6 @@ body.releases-view header{margin-bottom:.6rem}
   </section>
 
   <section id="otdPanel" class="tab-panel" role="tabpanel" aria-labelledby="otdSub" hidden>
-    <p class="panel-sub" id="otdSubtitle"></p>
     <div class="vpanel" id="otdFilterPanel" hidden>
     <div class="filter-toggles">
       <button class="btn filter-toggle" type="button" id="otdToggle" aria-pressed="false"><span class="ft-text">All artists</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
@@ -2586,8 +2584,6 @@ function renderOtd() { return keepImgs($('#otdFeed'), renderOtdNow); }
 function renderOtdNow() {
   const feed = $('#otdFeed'); feed.replaceChildren(); otdDay = localDateString();
   const day = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-  const leapNote = otdDays().length > 1 ? ' Leap-day releases (February 29) are included, since this year has no February 29.' : '';
-  $('#otdSubtitle').textContent = `Releases from ${otdScope === 'favorites' ? 'your favorite' : 'your followed'} artists that came out on ${day}, in any year.${leapNote}`;
   syncFilterToggles();
   const list = otdList().sort((a, b) => b.release_date.localeCompare(a.release_date) || isFavorite(b) - isFavorite(a) || a.name.localeCompare(b.name));
   if (!list.length) {
