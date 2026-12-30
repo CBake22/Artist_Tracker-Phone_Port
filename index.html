@@ -850,7 +850,7 @@ html.sheet-open{overflow:hidden}
   border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.28);padding:0;animation:sheetUp .34s cubic-bezier(.2,.8,.2,1) backwards}
 .sheet-top{flex:none;position:relative;z-index:1;padding:.3rem 1rem .2rem;background:var(--card);border-bottom:1px solid var(--line);touch-action:none;cursor:grab}   /* the fixed heading: handle, cover, title and tags. Drag it down to close. */
 .sheet-handle{position:relative;display:flex;align-items:center;justify-content:center;min-height:40px}
-.sheet-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem 1rem calc(1.2rem + env(safe-area-inset-bottom,0px))}
+.sheet-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem}
 .sheet-grab{width:42px;height:5px;border-radius:99px;background:var(--line-strong);opacity:.7}
 .sheet-x{position:absolute;right:-.4rem;top:0;min-height:40px;min-width:40px;padding:.2rem .6rem;font-size:1rem}
 .sheet-share{gap:.45rem}
@@ -858,11 +858,10 @@ html.sheet-open{overflow:hidden}
 .sheet-head{display:grid;grid-template-columns:96px minmax(0,1fr);gap:.9rem;align-items:center;margin:0 0 .8rem}
 .sheet .art{width:96px;height:96px;border-radius:12px;box-shadow:0 2px 9px rgba(0,0,0,.16)}
 .sheet .art.ph{font-size:2.2rem}
-.sheet-title{margin:0 0 .4rem;font-size:1.22rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
+.sheet-title{margin:0 0 .2rem;font-size:1.22rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
 .sheet-facts{margin:0 0 1rem;color:var(--muted);font-size:var(--t-body);overflow-wrap:anywhere}
-.sheet-label{margin:0 0 .3rem;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.sheet-credits{margin:0 0 1.1rem}
-.sheet-credits .meta{font-size:.92rem;line-height:1.5}
+.sheet-head .meta{font-size:.92rem;line-height:1.4;overflow-wrap:anywhere}
+.sheet-head .chips{margin-top:.45rem}
 .sheet h3{margin:0 0 .5rem;font-size:1.02rem;font-weight:750;letter-spacing:-.015em}
 .tracks{border-top:1px solid var(--line)}
 .track{display:grid;grid-template-columns:1.8rem minmax(0,1fr) auto;gap:.6rem;align-items:start;padding:.6rem 0;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
@@ -874,7 +873,10 @@ html.sheet-open{overflow:hidden}
 .track-disc{padding:.8rem 0 .25rem;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sheet-state{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.6rem 0;color:var(--muted);font-size:.9rem}
 .sheet-copy{margin:.8rem 0 0;color:var(--muted);font-size:.72rem;line-height:1.4}
-.sheet-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.1rem}
+.sheet-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.sheet-foot{flex:none;padding:.7rem 1rem calc(.8rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}   /* the action buttons stay in reach however long the track list is */
+.sheet-foot:empty{display:none}
+.sheet-scroll:has(+.sheet-foot:empty){padding-bottom:calc(1.2rem + env(safe-area-inset-bottom,0px))}
 .sheet-actions .btn.sheet-open-am{flex-basis:100%}
 .sheet-actions .btn{flex:1 1 40%;display:inline-flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none}
 :root[data-style="glass"] .sheet{background:color-mix(in srgb,var(--card) 94%,transparent);border-color:var(--edge-lo);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
@@ -1099,8 +1101,8 @@ body.selecting #feed .row-act{display:none!important}
 :root[data-style="glass"][data-glass-bg="spots"][data-spots="lavender"]:not([data-holiday]){--gb1:#8b7cf6;--gb2:#c77dd8;--gb3:#6c8ef5;--gb4:#e58fb5;--gb5:#9d6ee8;--gb6:#7aa8f0;}
 /* ---- Type scale: four sizes (small, body, title, date), no all-caps, narrow Archivo date numbers ---- */
 :root{--t-s:.75rem;--t-body:.875rem;--t-title:1.05rem;--t-date:2.05rem}
-.day small,.artist-group,.menu-section>h2,.sheet-label,.track-disc,.badge.new,.flags .badge.new,:root[data-desktop] .subtabs::before{text-transform:none;letter-spacing:0}
-.artist-group,.menu-section>h2,.sheet-label,.track-disc{font-size:var(--t-body)}
+.day small,.artist-group,.menu-section>h2,.track-disc,.badge.new,.flags .badge.new,:root[data-desktop] .subtabs::before{text-transform:none;letter-spacing:0}
+.artist-group,.menu-section>h2,.track-disc{font-size:var(--t-body)}
 .sub,.panel-sub{font-size:var(--t-body)}
 .updated{font-size:var(--t-s)}
 :is(#feed,#upcomingFeed,#otdFeed) .title{font-size:var(--t-title);line-height:1.25}
@@ -1563,6 +1565,7 @@ body.releases-view header{margin-bottom:.6rem}
       <div id="sheetHeadBox"></div>
     </div>
     <div class="sheet-scroll" id="sheetScroll"><div id="sheetBody"></div></div>
+    <div class="sheet-foot" id="sheetFoot"></div>
   </div>
 </div>
 <div class="bulk-bar" id="bulkBar" role="toolbar" aria-label="Selected releases" hidden>
@@ -3548,7 +3551,7 @@ function sheetHead(r) {
   const title = el('h2', 'sheet-title', splitTitle(r).title); title.id = 'sheetTitle';
   chips.append(el('span', 'chip', t === 'feature' ? 'Feature' : (CAT_LABEL[t] || 'Album')));
   if (r.explicit === 'explicit') chips.append(el('span', 'chip', 'Explicit'));
-  info.append(title, chips);
+  info.append(title, metaLine(r, false), chips);   // the artists sit directly under the title
   head.append(artTile(r), info);
   return head;
 }
@@ -3594,10 +3597,9 @@ function openSheet(r) {
   const back = $('#sheetBack'), body = $('#sheetBody'); if (!back || !body) return;
   if (sheetCloseTimer) { clearTimeout(sheetCloseTimer); sheetCloseTimer = 0; resetSheetStyles(); }   // reopened while the last one was still sliding away
   const seq = ++sheetSeq; sheetRelease = r; sheetFocus = document.activeElement;
-  const credits = el('section', 'sheet-credits'); credits.append(el('p', 'sheet-label', 'Credits'), metaLine(r, false));
   const tracks = el('section'), holder = el('div', 'sheet-state', 'Loading tracks\u2026');
   tracks.append(el('h3', null, 'Tracks'), holder);
-  $('#sheetHeadBox').replaceChildren(sheetHead(r)); body.replaceChildren(sheetFacts(r), credits, tracks);
+  $('#sheetHeadBox').replaceChildren(sheetHead(r)); body.replaceChildren(sheetFacts(r), tracks);
   clearTimeout(shareNoteTimer);
   // Actions: a New / seen switch (the swipe alternative, for releases that are out) and the Apple Music link.
   const act = el('div', 'sheet-actions'), ids = r.group_ids || [r.collection_id], autoSeen = !!r.is_new;   // opening a New release marks it seen (below)
@@ -3623,7 +3625,7 @@ function openSheet(r) {
     a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
     act.append(a);
   }
-  if (act.childElementCount) body.append(act);
+  $('#sheetFoot').replaceChildren(...(act.childElementCount ? [act] : []));
   back.hidden = false; document.documentElement?.classList.add('sheet-open');
   $('#sheetScroll').scrollTop = 0; $('#sheetClose').focus();
   if (autoSeen) markSeen(ids).then(() => { const f = $('#sheetNewBtn'); if (seq === sheetSeq && f) { f.textContent = r.is_new ? 'Mark as seen' : 'Mark as New'; } });   // looking at a New release counts as seen (as opening it used to)
@@ -3650,7 +3652,7 @@ function closeSheet() {
 }
 $('#sheetClose').addEventListener('click', closeSheet);
 $('#sheetBack').addEventListener('click', e => { if (e.target === e.currentTarget) closeSheet(); });
-$('#sheetBody').addEventListener('click', e => { if (e.target.closest && e.target.closest('.name-link')) closeSheet(); });   // an artist link opens that profile, so the sheet steps aside
+for (const id of ['#sheetHeadBox', '#sheetBody']) $(id).addEventListener('click', e => { if (e.target.closest && e.target.closest('.name-link')) closeSheet(); });   // an artist link opens that profile, so the sheet steps aside
 document.addEventListener('keydown', e => {
   if (!sheetRelease) return;
   if (e.key === 'Escape') { closeSheet(); return; }

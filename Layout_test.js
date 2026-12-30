@@ -313,7 +313,7 @@ async function openLayout(browser, layout, width, { style = 'standard', motion =
     const { context, page } = await openLayout(browser, 'default', 390);
     const openRow = async title => { await page.evaluate(t => [...document.querySelectorAll('#feed .swipe')].find(w => w.textContent.includes(t)).querySelector('.row-link').click(), title); await page.waitForTimeout(350); };
     const btn = () => page.evaluate(() => { const b = document.querySelector('#sheetNewBtn'); return b ? { text: b.textContent, w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, disabled: b.disabled } : null; });
-    const apple = () => page.evaluate(() => { const a = document.querySelector('#sheetBody .sheet-actions a.btn'); const r = a && a.getBoundingClientRect(); return a ? { w: r.width, y: r.y } : null; });
+    const apple = () => page.evaluate(() => { const a = document.querySelector('#sheetFoot .sheet-actions a.btn'); const r = a && a.getBoundingClientRect(); return a ? { w: r.width, y: r.y } : null; });
     const newCount = () => page.evaluate(() => document.querySelector('#newCount').textContent);
     const rowNew = title => page.evaluate(t => { const w = [...document.querySelectorAll('#feed .swipe')].find(w => w.textContent.includes(t)); return !!(w && w.querySelector('.badge.new')); }, title);
     const close = async () => { await page.click('#sheetClose'); await page.waitForTimeout(200); };
