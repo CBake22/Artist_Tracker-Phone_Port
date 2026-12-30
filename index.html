@@ -859,9 +859,7 @@ html.sheet-open{overflow:hidden}
 .sheet .art{width:96px;height:96px;border-radius:12px;box-shadow:0 2px 9px rgba(0,0,0,.16)}
 .sheet .art.ph{font-size:2.2rem}
 .sheet-title{margin:0 0 .4rem;font-size:1.22rem;font-weight:800;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
-.sheet .stats{display:flex;gap:.5rem;margin-bottom:1rem}
-.sheet .stat{flex:1 1 0;text-align:center;display:flex;align-items:center;justify-content:center}
-.sheet .stat b{font-size:.95rem}
+.sheet-facts{margin:0 0 1rem;color:var(--muted);font-size:var(--t-body);overflow-wrap:anywhere}
 .sheet-label{margin:0 0 .3rem;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sheet-credits{margin:0 0 1.1rem}
 .sheet-credits .meta{font-size:.92rem;line-height:1.5}
@@ -3554,13 +3552,12 @@ function sheetHead(r) {
   head.append(artTile(r), info);
   return head;
 }
-function sheetStats(r) {   // just the values: track count, genre, release date (whatever is known)
-  const grid = el('div', 'stats');
-  const stat = v => { const d = el('div', 'stat'); d.append(el('b', null, v)); grid.append(d); };
-  if (r.track_count) stat(r.track_count + (r.track_count === 1 ? ' track' : ' tracks'));
-  if (r.genre && r.genre !== 'Music') stat(r.genre);
-  if (isoDate(r.release_date)) stat(fmtDate(r.release_date, true));
-  return grid.childElementCount ? grid : document.createDocumentFragment();
+function sheetFacts(r) {   // one line of plain text: track count, genre, release date (whatever is known)
+  const facts = [];
+  if (r.track_count) facts.push(r.track_count + (r.track_count === 1 ? ' track' : ' tracks'));
+  if (r.genre && r.genre !== 'Music') facts.push(r.genre);
+  if (isoDate(r.release_date)) facts.push(fmtDate(r.release_date, true));
+  return facts.length ? el('p', 'sheet-facts', facts.join(' \u00b7 ')) : document.createDocumentFragment();
 }
 function trackList(d, r) {
   const box = el('div'), list = el('div', 'tracks'), discs = new Set(d.tracks.map(x => x.disc));
@@ -3600,7 +3597,7 @@ function openSheet(r) {
   const credits = el('section', 'sheet-credits'); credits.append(el('p', 'sheet-label', 'Credits'), metaLine(r, false));
   const tracks = el('section'), holder = el('div', 'sheet-state', 'Loading tracks\u2026');
   tracks.append(el('h3', null, 'Tracks'), holder);
-  $('#sheetHeadBox').replaceChildren(sheetHead(r)); body.replaceChildren(sheetStats(r), credits, tracks);
+  $('#sheetHeadBox').replaceChildren(sheetHead(r)); body.replaceChildren(sheetFacts(r), credits, tracks);
   clearTimeout(shareNoteTimer);
   // Actions: a New / seen switch (the swipe alternative, for releases that are out) and the Apple Music link.
   const act = el('div', 'sheet-actions'), ids = r.group_ids || [r.collection_id], autoSeen = !!r.is_new;   // opening a New release marks it seen (below)
