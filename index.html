@@ -710,6 +710,8 @@ details.menu-row[open]>summary::after{transform:rotate(-135deg);margin-top:.2rem
 details.menu-row[open]>summary{margin-bottom:.1rem}
 details.menu-row.closing[open]>summary::after{transform:rotate(45deg);margin-top:-.2rem}
 .menu-meta{margin-left:auto;color:var(--muted);font-size:.78rem;font-weight:500;text-align:right}   /* a short note at the right of a Menu row's title, e.g. the last backup date */
+/* The current choice, after a closed or open row's title: lighter than the title itself */
+.menu-value{font-weight:400;color:var(--muted)}
 /* No blur available, or the device asked for less transparency: solid surfaces, no background glow. */
 @media (prefers-reduced-transparency:reduce){
   .glow-art,.glow-spots,.cover-spots{display:none!important}
@@ -999,8 +1001,7 @@ body.selecting #feed .row-act{display:none!important}
 :root[data-desktop] .subtabs{order:2;flex-direction:column;gap:.2rem;margin:1.1rem 0 0!important;padding:.9rem 0 0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 :root[data-desktop] .subtabs::before{content:"Sections";padding:0 .85rem .3rem;font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 :root[data-desktop] .tab-pill{display:none!important}
-:root[data-desktop] #navSection{display:none}   /* no bottom bar on desktop, so no Tab bar group */
-:root[data-desktop] #tabBarRow,:root[data-desktop] #tabShrinkRow{display:none}
+:root[data-desktop] #tabBarRow,:root[data-desktop] #tabLabelsRow,:root[data-desktop] #tabShrinkRow{display:none}   /* no bottom bar on desktop */
 /* Content: to the right of the sidebar, wider than the phone layout */
 :root[data-desktop] .wrap,:root[data-desktop] body.music-view .wrap{margin:0;max-width:calc(var(--side-w) + 1560px);padding:calc(1.6rem + env(safe-area-inset-top,0px)) 2rem 3rem calc(var(--side-w) + 2rem)}
 :root[data-desktop] .head-actions .btn{flex:0 0 auto;min-width:9.5rem}
@@ -1021,6 +1022,7 @@ body.selecting #feed .row-act{display:none!important}
 :root[data-desktop] :is(#feed,#upcomingFeed,#otdFeed) .row:hover{border-color:var(--line-strong)}
 :root[data-desktop][data-artist-layout="grid"] #following{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 :root[data-desktop] .menu-grid{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4rem 1.6rem}
+:root[data-desktop] .menu-section:first-child{grid-row:span 2}   /* Appearance is the long one: Music and Backups stack beside it */
 :root[data-desktop] .toast,:root[data-desktop] body.music-view .toast{left:calc(var(--side-w) + 1.5rem);right:auto;bottom:1.5rem;width:min(460px,calc(100vw - var(--side-w) - 3rem))}
 :root[data-desktop] .jump,:root[data-desktop] body:has(#toast:not([hidden])) .jump{bottom:1.5rem;right:1.75rem}
 /* Release details: a drawer on the right */
@@ -1375,7 +1377,7 @@ body.releases-view header{margin-bottom:.6rem}
   <section id="menuPanel" class="tab-panel" role="tabpanel" aria-labelledby="menuTab" hidden>
     <div class="menu-grid">
       <section class="menu-section" aria-labelledby="mhAppearance">
-        <h2 id="mhAppearance">Theme &amp; color</h2>
+        <h2 id="mhAppearance">Appearance</h2>
         <div class="menu-card">
           <details class="menu-row" data-menu="theme">
             <summary><h3>App theme</h3></summary><p class="panel-sub">Follow your device, or always use light or dark.<span id="holidayHelp" hidden> Holiday is the seasonal look for this time of year (red, green and white with falling snow). It has its own colors, so it replaces your accent color while it is on.</span></p>
@@ -1386,11 +1388,6 @@ body.releases-view header{margin-bottom:.6rem}
             <div class="swatches" id="accentPicks" role="radiogroup" aria-label="Accent color"></div>
             <p class="menu-note" id="accentHolidayNote" hidden><strong>Holiday theme is on.</strong> It uses its own red and green instead of your accent. Your choice comes back when you switch to another theme.</p>
           </details>
-        </div>
-      </section>
-      <section class="menu-section" aria-labelledby="mhText">
-        <h2 id="mhText">Text &amp; cards</h2>
-        <div class="menu-card">
           <details class="menu-row" data-menu="textsize">
             <summary><h3>Text size</h3></summary><p class="panel-sub">Scales all text and the spacing around it.</p>
             <div class="seg" role="group" aria-label="Text size"><button class="btn" type="button" data-size-opt="small" aria-pressed="false">Small</button><button class="btn" type="button" data-size-opt="default" aria-pressed="true">Default</button><button class="btn" type="button" data-size-opt="large" aria-pressed="false">Large</button></div>
@@ -1403,11 +1400,6 @@ body.releases-view header{margin-bottom:.6rem}
             <summary><h3>Card outlines</h3></summary><p class="panel-sub">Marks releases on the Music tab: gold for your favorite artists, your accent color for New releases, which also get a faint tint. A release that is both shows gold over the tint. Glass draws an outline; Standard draws a color bar on the edge.</p>
             <div class="seg" role="group" aria-label="Card outlines"><button class="btn" type="button" data-outline-opt="on" aria-pressed="false">On</button><button class="btn" type="button" data-outline-opt="off" aria-pressed="true">Off</button></div>
           </details>
-        </div>
-      </section>
-      <section class="menu-section" aria-labelledby="mhStyle">
-        <h2 id="mhStyle">Style</h2>
-        <div class="menu-card">
           <details class="menu-row" data-menu="style">
             <summary><h3>Style</h3></summary><p class="panel-sub">Standard is the flat look. Glass adds frosted, see-through surfaces over a soft colored background. It switches to solid surfaces if your device asks for reduced transparency.</p>
             <div class="seg" role="group" aria-label="Style"><button class="btn" type="button" data-style-opt="standard" aria-pressed="true">Standard</button><button class="btn" type="button" data-style-opt="glass" aria-pressed="false">Glass</button></div>
@@ -1433,16 +1425,11 @@ body.releases-view header{margin-bottom:.6rem}
             <div class="seg" role="group" aria-label="Glass performance"><button class="btn" type="button" data-perf-opt="auto" aria-pressed="true">Automatic</button><button class="btn" type="button" data-perf-opt="full" aria-pressed="false">Full quality</button></div>
             <p class="panel-sub" id="glassPerfNote" aria-live="polite"></p>
           </details>
-        </div>
-      </section>
-      <section class="menu-section" id="navSection" aria-labelledby="mhTabBar">
-        <h2 id="mhTabBar">Tab bar</h2>
-        <div class="menu-card">
           <details class="menu-row" data-menu="tabbar" id="tabBarRow">
             <summary><h3>Tab bar</h3></summary><p class="panel-sub">Floating is a rounded bar that hovers above the bottom edge, slims down as you scroll and lets you drag the selection pill between tabs (solid in Standard, glass in Glass). Attached is the full-width bar fixed to the bottom of the screen.</p>
             <div class="seg" role="group" aria-label="Tab bar"><button class="btn" type="button" data-tabbar-opt="floating" aria-pressed="true">Floating</button><button class="btn" type="button" data-tabbar-opt="attached" aria-pressed="false">Attached</button></div>
           </details>
-          <details class="menu-row" data-menu="tablabels">
+          <details class="menu-row" data-menu="tablabels" id="tabLabelsRow">
             <summary><h3>Tab labels</h3></summary><p class="panel-sub">Show the words Music, Artists and Menu under the tab icons, or the icons only.</p>
             <div class="seg" role="group" aria-label="Tab labels"><button class="btn" type="button" data-tablabels-opt="on" aria-pressed="true">Icons and text</button><button class="btn" type="button" data-tablabels-opt="off" aria-pressed="false">Icons only</button></div>
           </details>
@@ -1450,11 +1437,6 @@ body.releases-view header{margin-bottom:.6rem}
             <summary><h3>Shrink on scroll</h3></summary><p class="panel-sub">Whether the floating tab bar folds its labels away while you scroll. Off keeps it full size, so every tab is always one tap away.</p>
             <div class="seg" role="group" aria-label="Shrink on scroll"><button class="btn" type="button" data-tabshrink-opt="on" aria-pressed="true">On</button><button class="btn" type="button" data-tabshrink-opt="off" aria-pressed="false">Off</button></div>
           </details>
-        </div>
-      </section>
-      <section class="menu-section" aria-labelledby="mhHome">
-        <h2 id="mhHome">Home Screen</h2>
-        <div class="menu-card">
           <details class="menu-row" data-menu="badge" id="badgeRow" hidden>
             <summary><h3>App badge</h3></summary><p class="panel-sub">Shows the number of New releases on the app's Home Screen icon. It needs the app added to the Home Screen and notification permission, and the number updates whenever the app opens, finishes a check, or you mark releases as seen. It cannot update while the app is closed.</p>
             <div class="seg" role="group" aria-label="App badge"><button class="btn" type="button" data-badge-opt="on" aria-pressed="false">On</button><button class="btn" type="button" data-badge-opt="off" aria-pressed="true">Off</button></div>
@@ -1466,8 +1448,8 @@ body.releases-view header{margin-bottom:.6rem}
           </details>
         </div>
       </section>
-      <section class="menu-section" aria-labelledby="mhFormat">
-        <h2 id="mhFormat">Release format</h2>
+      <section class="menu-section" aria-labelledby="mhMusic">
+        <h2 id="mhMusic">Music</h2>
         <div class="menu-card">
           <details class="menu-row" data-menu="formats">
             <summary><h3>Show these formats</h3></summary><p class="panel-sub">Applies to Releases and Upcoming. The Filters button on Releases can narrow it further.</p>
@@ -1480,7 +1462,7 @@ body.releases-view header{margin-bottom:.6rem}
             </fieldset>
           </details>
           <details class="menu-row" data-menu="layout">
-            <summary><h3>Layout</h3></summary><p class="panel-sub">How releases are listed on Releases and Upcoming.</p>
+            <summary><h3>Release layout</h3></summary><p class="panel-sub">How releases are listed on Releases and Upcoming.</p>
             <div class="layout-picks" role="radiogroup" aria-label="Release layout">
               <button class="layout-pick" type="button" role="radio" aria-checked="true" data-layout-opt="default"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="3" width="50" height="15" rx="3"/><rect x="7" y="6.5" width="8" height="8" rx="1.5"/><path d="M20 8.5h22M20 12.5h14"/><rect x="3" y="22" width="50" height="15" rx="3"/><rect x="7" y="25.5" width="8" height="8" rx="1.5"/><path d="M20 27.5h22M20 31.5h14"/></svg><span>Default</span></button>
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-layout-opt="condensed"><svg viewBox="0 0 56 40" aria-hidden="true"><rect x="3" y="2.5" width="50" height="7" rx="2"/><rect x="6" y="4" width="4" height="4" rx="1"/><rect x="3" y="12" width="50" height="7" rx="2"/><rect x="6" y="13.5" width="4" height="4" rx="1"/><rect x="3" y="21.5" width="50" height="7" rx="2"/><rect x="6" y="23" width="4" height="4" rx="1"/><rect x="3" y="31" width="50" height="7" rx="2"/><rect x="6" y="32.5" width="4" height="4" rx="1"/></svg><span>Condensed</span></button>
@@ -1498,31 +1480,12 @@ body.releases-view header{margin-bottom:.6rem}
           <details class="menu-row" data-menu="swipe">
             <summary><h3>Swipe a release</h3></summary><p class="panel-sub">On Releases, swipe a release left to mark it seen, or right to mark it New. An Undo appears at the bottom. Swiping is turned off in the Grid layout.</p>
           </details>
-        </div>
-      </section>
-      <section class="menu-section" aria-labelledby="mhArtists">
-        <h2 id="mhArtists">Artists</h2>
-        <div class="menu-card">
           <details class="menu-row" data-menu="artistlayout">
-            <summary><h3>Layout</h3></summary><p class="panel-sub">How your followed artists are listed on the Artists tab. This is separate from the release layout.</p>
+            <summary><h3>Artist layout</h3></summary><p class="panel-sub">How your followed artists are listed on the Artists tab. This is separate from the release layout.</p>
             <div class="layout-picks two" role="radiogroup" aria-label="Artist layout">
               <button class="layout-pick" type="button" role="radio" aria-checked="true" data-artist-layout-opt="default"><svg viewBox="0 0 56 40" aria-hidden="true"><circle cx="9" cy="10" r="5"/><path d="M18 8h22M18 12h14"/><rect x="45" y="7" width="8" height="6" rx="1.5"/><circle cx="9" cy="29" r="5"/><path d="M18 27h22M18 31h14"/><rect x="45" y="26" width="8" height="6" rx="1.5"/></svg><span>Default</span></button>
               <button class="layout-pick" type="button" role="radio" aria-checked="false" data-artist-layout-opt="grid"><svg viewBox="0 0 56 40" aria-hidden="true"><circle cx="10" cy="9" r="5"/><path d="M6 19h8"/><circle cx="28" cy="9" r="5"/><path d="M24 19h8"/><circle cx="46" cy="9" r="5"/><path d="M42 19h8"/><circle cx="10" cy="29" r="5"/><path d="M6 39h8"/><circle cx="28" cy="29" r="5"/><path d="M24 39h8"/><circle cx="46" cy="29" r="5"/><path d="M42 39h8"/></svg><span>Grid</span></button>
             </div>
-          </details>
-        </div>
-      </section>
-      <section class="menu-section" aria-labelledby="mhSettings">
-        <h2 id="mhSettings">Display settings</h2>
-        <div class="menu-card">
-          <details class="menu-row" data-menu="displaydefault">
-            <summary><h3>My default</h3></summary><p class="panel-sub">Save how the app looks now, and come back to it after trying other options.</p>
-            <div class="artist-tools"><button class="btn" id="saveDefaultBtn" type="button">Save as my default</button><button class="btn" id="resetDefaultBtn" type="button">Reset to my default</button></div>
-            <p class="panel-sub" id="defaultNote" aria-live="polite"></p>
-          </details>
-          <details class="menu-row" data-menu="settingsfile">
-            <summary><h3>Settings file</h3></summary><p class="panel-sub">Move your display settings to another copy of the app. Artists and releases are not included; use Backups for those.</p>
-            <div class="artist-tools"><button class="btn" id="exportSettingsBtn" type="button">Export settings</button><button class="btn" id="importSettingsBtn" type="button">Import settings</button><input type="file" id="settingsFile" accept="application/json,.json" hidden></div>
           </details>
         </div>
       </section>
@@ -1537,6 +1500,15 @@ body.releases-view header{margin-bottom:.6rem}
           <details class="menu-row" data-menu="restore">
             <summary><h3>Restore</h3></summary><p class="panel-sub">Load a backup file after a reset. It is merged with what is already here.</p>
             <div class="artist-tools"><button class="btn" id="importBtn" type="button">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
+          </details>
+          <details class="menu-row" data-menu="displaydefault">
+            <summary><h3>My default</h3></summary><p class="panel-sub">Save how the app looks now, and come back to it after trying other options.</p>
+            <div class="artist-tools"><button class="btn" id="saveDefaultBtn" type="button">Save as my default</button><button class="btn" id="resetDefaultBtn" type="button">Reset to my default</button></div>
+            <p class="panel-sub" id="defaultNote" aria-live="polite"></p>
+          </details>
+          <details class="menu-row" data-menu="settingsfile">
+            <summary><h3>Settings file</h3></summary><p class="panel-sub">Move your display settings to another copy of the app. Artists and releases are not included; use Backups for those.</p>
+            <div class="artist-tools"><button class="btn" id="exportSettingsBtn" type="button">Export settings</button><button class="btn" id="importSettingsBtn" type="button">Import settings</button><input type="file" id="settingsFile" accept="application/json,.json" hidden></div>
           </details>
         </div>
       </section>
@@ -4755,6 +4727,31 @@ document.querySelectorAll('.format-chips input').forEach(box => box.addEventList
   for (const d of rows) d.addEventListener('toggle', () => {
     try { localStorage.setItem(KEY, JSON.stringify(rows.filter(x => x.open).map(x => x.dataset.menu))); } catch {}
   });
+})();
+// Each Menu row with a choice shows it after its title ("App theme: System"). It is read from the controls themselves, so it follows every way they change.
+(function menuValues() {
+  const text = n => (n ? n.textContent : '').trim();
+  const current = row => {
+    const boxes = [...row.querySelectorAll('input[type="checkbox"]')];
+    if (boxes.length) {
+      const on = boxes.filter(b => b.checked);
+      return on.length === boxes.length ? 'All' : on.map(b => text(b.parentElement)).join(', ');
+    }
+    if (row.dataset.menu === 'accent') {   // swatches have no words: use the label, or Custom
+      const s = row.querySelector('.swatch[aria-checked="true"]');
+      return s ? s.getAttribute('aria-label').replace(' (default)', '') : row.querySelector('.swatch-custom.on') ? 'Custom' : '';
+    }
+    const pick = row.querySelector('.seg [aria-pressed="true"], [role="radio"][aria-checked="true"]');
+    return text(pick && (pick.querySelector('span') || pick));   // picture choices: the label only
+  };
+  for (const row of document.querySelectorAll('#menuPanel details.menu-row')) {
+    const title = row.querySelector('summary h3'), out = el('span', 'menu-value');
+    title.append(out);
+    const paint = () => { const v = current(row), t = v ? ': ' + v : ''; if (out.textContent !== t) out.textContent = t; };   // (writing only on a change keeps the observer from looping)
+    paint();
+    row.addEventListener('change', paint);
+    if (typeof MutationObserver === 'function') new MutationObserver(paint).observe(row, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-checked', 'class'] });
+  }
 })();
 // App badge: the New count on the Home Screen icon (Badging API). Off by default; turning it on asks for notification permission, which iOS requires.
 const badgeSupported = () => typeof navigator !== 'undefined' && typeof navigator.setAppBadge === 'function';
