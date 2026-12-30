@@ -1053,8 +1053,9 @@ body.selecting #feed .row-act{display:none!important}
 /* ---- Favorite artist page: gold border on the top card and a star in its corner ---- */
 .profile-head{position:relative}
 .profile-head.is-fav{border-color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold),var(--shadow)}
-.profile-head.is-fav .profile-name{padding-right:1.4rem}
-.head-star{position:absolute;top:.45rem;right:.65rem;color:var(--gold);font-size:1.25rem;line-height:1;pointer-events:none}
+.profile-head .profile-name{padding-right:2.2rem}
+.head-star{position:absolute;top:.15rem;right:.15rem;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font:inherit;font-size:1.5rem;line-height:1;cursor:pointer}
+.head-star[aria-pressed="true"]{color:var(--gold)}
 /* ---- Artist page top card: name, last checked, genres, then the Apple Music button in the accent color ---- */
 .profile-checked{margin:.2rem 0 0;color:var(--muted);font-size:.8rem;line-height:1.35}
 .profile-checked.check-error{color:var(--err)}
@@ -1132,6 +1133,8 @@ body.selecting #feed .row-act{display:none!important}
 :root[data-outlines]:not([data-style="glass"]) #feed#feed .spot-card:is(.row-fav,.row-new) .art{outline:3px solid var(--accent);outline-offset:-3px}
 :root[data-outlines]:not([data-style="glass"]) #feed#feed .spot-card.row-fav .art{outline-color:var(--gold)}
 :root:not([data-style="glass"]) :is(.menu-card,.artist-search,.artist-library,.profile-head,.profile-section,#filterPanel,.vpanel){box-shadow:none}
+/* So does the artist page: no box around each section, a thin line above it instead. */
+:root:not([data-style="glass"]) .profile-section{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:1rem .35rem 0}
 /* The Artists tab follows suit: no box around the list, the same thin line between artists as between releases. */
 :root:not([data-style="glass"]) .artist-library{background:transparent;border:0;border-radius:0;padding:0}
 :root:not([data-style="glass"]) .artist-list li:not(.artist-group):not(.empty){border-top:0;border-bottom:1px solid var(--line);padding-left:.35rem;padding-right:.35rem}
@@ -1347,7 +1350,7 @@ body.releases-view header{margin-bottom:.6rem}
   </section>
 
   <section id="profilePanel" class="tab-panel" role="tabpanel" aria-label="Artist profile" hidden>
-    <div class="profile-panel-tools"><button class="btn quiet back-btn" id="profileBack" type="button">← All artists</button></div>
+    <div class="profile-panel-tools"><button class="btn quiet back-btn" id="profileBack" type="button">← Back</button></div>
     <div id="profile"></div>
   </section>
 
@@ -3344,10 +3347,13 @@ function renderProfileNow(artist) {
   const text = el('div');
   const nameRow = el('div', 'profile-name'); nameRow.append(el('h2', null, artist.name));
   text.append(nameRow);
-  if (fav) {   // a mark only: adding and removing a favorite is under Manage, further down
-    head.classList.add('is-fav');
-    const m = el('span', 'head-star', '\u2605'); m.title = 'Favorite artist'; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Favorite artist'); head.append(m);
-  }
+  // the star in the card's corner adds and removes the favorite (the same action as the button under Manage)
+  head.classList.toggle('is-fav', fav);
+  const star = el('button', 'head-star', fav ? '\u2605' : '\u2606'); star.type = 'button'; star.id = 'headStar';
+  star.title = fav ? 'Remove from favorites' : 'Add to favorites';
+  star.setAttribute('aria-label', 'Favorite ' + artist.name); star.setAttribute('aria-pressed', String(fav));
+  star.onclick = () => { toggleFavorite(id); const b = $('#headStar'); if (b && b.focus) b.focus({ preventScroll: true }); };
+  head.append(star);
   // genres: Apple's genre on each stored release, most common first (shows after the next check for older data)
   const genreCounts = new Map();
   for (const r of mine) if (r.genre && r.genre !== 'Music') genreCounts.set(r.genre, (genreCounts.get(r.genre) || 0) + 1);
