@@ -1022,7 +1022,8 @@ body.selecting #feed .row-act{display:none!important}
 :root[data-desktop] :is(#feed,#upcomingFeed,#otdFeed) .row:hover{border-color:var(--line-strong)}
 :root[data-desktop][data-artist-layout="grid"] #following{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 :root[data-desktop] .menu-grid{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4rem 1.6rem}
-:root[data-desktop] .menu-section:first-child{grid-row:span 2}   /* Appearance is the long one: Music and Backups stack beside it */
+:root[data-desktop] .menu-grid{grid-template-rows:auto auto 1fr}
+:root[data-desktop] .menu-section:first-child{grid-row:span 3}   /* Appearance is the long one: the other three stack beside it */
 :root[data-desktop] .toast,:root[data-desktop] body.music-view .toast{left:calc(var(--side-w) + 1.5rem);right:auto;bottom:1.5rem;width:min(460px,calc(100vw - var(--side-w) - 3rem))}
 :root[data-desktop] .jump,:root[data-desktop] body:has(#toast:not([hidden])) .jump{bottom:1.5rem;right:1.75rem}
 /* Release details: a drawer on the right */
@@ -1072,6 +1073,15 @@ body.selecting #feed .row-act{display:none!important}
 :root:not([data-desktop]) .disco-group .disco-grid{scrollbar-width:none}
 :root:not([data-desktop]) .disco-group .disco-grid::-webkit-scrollbar{display:none}
 .disco-group .disco-grid.one-row{grid-template-rows:auto}
+/* ---- A long discography section: its header opens the full list ---- */
+.disco-more{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.disco-more::after{content:"\203A";font-size:1.5rem;line-height:1;color:var(--accent)}
+.disco-page h2{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:-.02em}
+.disco-page>p{margin:.15rem 0 .8rem;color:var(--muted);font-size:var(--t-body)}
+.disco-line{display:grid;grid-template-columns:56px minmax(0,1fr);gap:.8rem;align-items:center;width:100%;padding:.55rem .35rem;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.disco-line img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--line)}
+.disco-line b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.disco-line small{display:block;color:var(--muted);font-size:var(--t-s)}
 /* ---- Glass background "Cover colors": spots in the artwork's main colors. They are CSS gradients, so they stay smooth at any resolution; a new cover
    crossfades between the two layers. ---- */
 .cover-spots{display:none;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;--spot-a:52%}
@@ -1097,11 +1107,6 @@ body.selecting #feed .row-act{display:none!important}
 :root[data-style="glass"][data-glass-level="strong"]:not([data-glass-bg]){--a-month:95%}
 :root[data-style="glass"][data-glass-level="strong"]:not([data-glass-bg]) .pill{background-color:var(--card)}
 .glow-art::after{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 75%,transparent) 0,transparent 260px)}
-/* ---- Color spots palettes (Menu > Style > Spot colors). Accent is the default and needs no rule. ---- */
-:root[data-style="glass"][data-glass-bg="spots"][data-spots="sunset"]:not([data-holiday]){--gb1:#ff7a45;--gb2:#e8457c;--gb3:#8e4ec6;--gb4:#f5b301;--gb5:#e5484d;--gb6:#c2479d;}
-:root[data-style="glass"][data-glass-bg="spots"][data-spots="ocean"]:not([data-holiday]){--gb1:#1e90d6;--gb2:#12b5a6;--gb3:#3b5bdb;--gb4:#22c3e6;--gb5:#2f9e8f;--gb6:#5b7ce6;}
-:root[data-style="glass"][data-glass-bg="spots"][data-spots="forest"]:not([data-holiday]){--gb1:#2f9e5b;--gb2:#8ab43a;--gb3:#1f8a7a;--gb4:#c9a227;--gb5:#4c8c4a;--gb6:#2b8f9e;}
-:root[data-style="glass"][data-glass-bg="spots"][data-spots="lavender"]:not([data-holiday]){--gb1:#8b7cf6;--gb2:#c77dd8;--gb3:#6c8ef5;--gb4:#e58fb5;--gb5:#9d6ee8;--gb6:#7aa8f0;}
 /* ---- Type scale: four sizes (small, body, title, date), no all-caps, narrow Archivo date numbers ---- */
 :root{--t-s:.75rem;--t-body:.875rem;--t-title:1.05rem;--t-date:2.05rem}
 .day small,.artist-group,.menu-section>h2,.track-disc,.badge.new,.flags .badge.new,:root[data-desktop] .subtabs::before{text-transform:none;letter-spacing:0}
@@ -1408,10 +1413,6 @@ body.releases-view header{margin-bottom:.6rem}
             <summary><h3>Glass background</h3></summary><p class="panel-sub">Album cover borrows its color from the release near the top of your feed and changes as you scroll. Color spots are soft spots of color that drift and slowly shift color by themselves (a still version if your device is set to reduce motion). Cover colors is one flowing gradient in the two or three main colors of the artwork near the top of your feed, each band as large as its share of the cover.</p>
             <div class="seg" role="group" aria-label="Glass background"><button class="btn" type="button" data-bg-opt="album" aria-pressed="true">Album cover</button><button class="btn" type="button" data-bg-opt="spots" aria-pressed="false">Color spots</button><button class="btn" type="button" data-bg-opt="cover" aria-pressed="false">Cover colors</button></div>
           </details>
-          <details class="menu-row" data-menu="spotpalette" id="spotPaletteRow" hidden>
-            <summary><h3>Spot colors</h3></summary><p class="panel-sub">Colors for Color spots. Accent follows your accent color.</p>
-            <div class="seg" role="group" aria-label="Spot colors"><button class="btn" type="button" data-palette-opt="accent" aria-pressed="true">Accent</button><button class="btn" type="button" data-palette-opt="sunset" aria-pressed="false">Sunset</button><button class="btn" type="button" data-palette-opt="ocean" aria-pressed="false">Ocean</button><button class="btn" type="button" data-palette-opt="forest" aria-pressed="false">Forest</button><button class="btn" type="button" data-palette-opt="lavender" aria-pressed="false">Lavender</button></div>
-          </details>
           <details class="menu-row" data-menu="glassblur" id="glassBlurRow" hidden>
             <summary><h3>Cover blur</h3></summary><p class="panel-sub">How soft the album cover background looks. Off shows the cover sharp; High keeps only broad areas of color.</p>
             <div class="seg" role="group" aria-label="Cover blur"><button class="btn" type="button" data-blur-opt="off" aria-pressed="false">Off</button><button class="btn" type="button" data-blur-opt="low" aria-pressed="true">Low</button><button class="btn" type="button" data-blur-opt="medium" aria-pressed="false">Medium</button><button class="btn" type="button" data-blur-opt="high" aria-pressed="false">High</button></div>
@@ -1437,6 +1438,11 @@ body.releases-view header{margin-bottom:.6rem}
             <summary><h3>Shrink on scroll</h3></summary><p class="panel-sub">Whether the floating tab bar folds its labels away while you scroll. Off keeps it full size, so every tab is always one tap away.</p>
             <div class="seg" role="group" aria-label="Shrink on scroll"><button class="btn" type="button" data-tabshrink-opt="on" aria-pressed="true">On</button><button class="btn" type="button" data-tabshrink-opt="off" aria-pressed="false">Off</button></div>
           </details>
+        </div>
+      </section>
+      <section class="menu-section" aria-labelledby="mhAppIcon">
+        <h2 id="mhAppIcon">App Icon</h2>
+        <div class="menu-card">
           <details class="menu-row" data-menu="badge" id="badgeRow" hidden>
             <summary><h3>App badge</h3></summary><p class="panel-sub">Shows the number of New releases on the app's Home Screen icon. It needs the app added to the Home Screen and notification permission, and the number updates whenever the app opens, finishes a check, or you mark releases as seen. It cannot update while the app is closed.</p>
             <div class="seg" role="group" aria-label="App badge"><button class="btn" type="button" data-badge-opt="on" aria-pressed="false">On</button><button class="btn" type="button" data-badge-opt="off" aria-pressed="true">Off</button></div>
@@ -1590,6 +1596,7 @@ const COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 let artistCheckStatuses = {};
 let loaded = false, currentTab = 'tracker', lastTab = 'tracker', lastMusic = 'tracker', openedFromApp = false;
 let profileArtist = null;
+let profileCat = '', discoReturn = null, discoPushed = false;   // the full list of one discography section, and where to come back to
 // Backup reminder: a card that asks for an export, only when a backup is actually out of date (see backupNeeded).
 const BACKUP_STALE_DAYS = 30, BACKUP_FIRST_GRACE_DAYS = 7, BACKUP_SNOOZE_DAYS = 7, BACKUP_NUDGE_VIEWS = new Set(['tracker', 'upcoming', 'otd', 'artists']);
 let nudgeInfo = null, nudgeTimer = 0;
@@ -2899,8 +2906,6 @@ function drawCover(img, canvas) {
 function syncBlurRow() {   // only the album cover background has a blur to set
   const root = document.documentElement, row = $('#glassBlurRow');
   if (row && root) row.hidden = root.dataset.style !== 'glass' || !!root.dataset.glassBg;
-  const spotRow = $('#spotPaletteRow');   // and only Color spots has a palette to choose
-  if (spotRow && root) spotRow.hidden = root.dataset.style !== 'glass' || root.dataset.glassBg !== 'spots';
 }
 function drawSoft(img, canvas) {   // reduce in halves so every source pixel is averaged in (a single big downscale would skip most of them)
   const T = canvas.width; let src = img, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
@@ -3238,8 +3243,8 @@ function slide(back, change) {
   document.startViewTransition(change).finished.then(done, done);
 }
 function routeFromHash(animate = true) {
-  const m = location.hash.match(/^#artist\/(\d+)$/), go = animate ? slide : (back, change) => change();
-  if (m) go(false, () => showProfile(Number(m[1])));
+  const m = location.hash.match(/^#artist\/(\d+)(?:\/([a-z]+))?$/), go = animate ? slide : (back, change) => change();
+  if (m) go(!m[2] && !!profileCat && !$('#profilePanel').hidden, () => showProfile(Number(m[1]), m[2]));   // list -> artist slides back
   else if (!$('#profilePanel').hidden) go(true, () => selectTab(lastTab));
 }
 
@@ -3255,7 +3260,8 @@ function externalLink(url, text) {
   const a = el('a', 'link', text); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a;
 }
 
-function showProfile(id) {
+function showProfile(id, cat = '') {
+  profileCat = cat;
   const artist = artists.find(a => Number(a.artist_id) === Number(id));
   dirtyViews.delete('profile');   // renderProfile below draws the right artist; skip a pointless redraw of the old one
   selectTab('profile');
@@ -3266,14 +3272,52 @@ function showProfile(id) {
     return;
   }
   renderProfile(artist);
+  if (!cat && discoReturn && discoReturn.id === Number(id)) {   // back from a full list: same scroll position and row swipes
+    [...$('#profile').querySelectorAll('.disco-grid')].forEach((g, i) => { g.scrollLeft = discoReturn.swiped[i] || 0; });
+    setY(discoReturn.y); discoReturn = null;
+  }
+}
+// The releases of one discography section ('upcoming' or a type), newest first.
+function discoItems(id, cat) {
+  const today = localDateString(), mine = releases.filter(r => releaseArtistIds(r).some(x => Number(x) === Number(id)));
+  return cat === 'upcoming' ? mine.filter(r => !isOut(r, today)).sort((a, b) => b.release_date.localeCompare(a.release_date))
+    : mine.filter(r => isOut(r, today) && typeOf(r) === cat);
+}
+function openDisco(id, cat) {
+  discoReturn = { id: Number(id), y: getY(), swiped: [...$('#profile').querySelectorAll('.disco-grid')].map(g => g.scrollLeft) };
+  discoPushed = true;
+  location.hash = '#artist/' + id + '/' + cat;
+}
+function renderDiscoList(artist) {
+  const box = $('#profile'), items = discoItems(artist.artist_id, profileCat);
+  const label = profileCat === 'upcoming' ? 'Upcoming' : (CAT_GROUPS.find(g => g[0] === profileCat) || [])[1] || 'Releases';
+  const page = el('div', 'disco-page');
+  page.append(el('h2', null, `${label} (${items.length})`), el('p', null, artist.name));
+  for (const r of items) {
+    const line = el('button', 'disco-line'); line.type = 'button'; line.onclick = () => openSheet(r);
+    let img = takeImg(r.artwork_url);
+    if (!img) { img = el('img'); img.alt = ''; img.loading = 'lazy'; if (r.artwork_url) img.src = r.artwork_url; }
+    img.onerror = () => img.removeAttribute('src');
+    const text = el('span');
+    text.append(el('b', null, cleanName(r.name || '')), el('small', null, isoDate(r.release_date) ? fmtDate(r.release_date, true) : 'Date unknown'));
+    line.append(img, text); page.append(line);
+  }
+  if (!items.length) page.append(el('p', 'empty', 'No releases here any more.'));
+  delete box.dataset.artist;
+  box.replaceChildren(page);
+  setTitle(`${label} · ${artist.name}`);
 }
 function rerenderProfile() {
   if (profileArtist && !$('#profilePanel').hidden) renderProfile(profileArtist);
 }
 
-function discoGroup(title, items, showFullDate) {
+function discoGroup(title, items, showFullDate, open) {
   const d = el('div', 'disco-group');   // always open: a plain heading over its row
-  d.append(el('h4', 'disco-title', title));
+  const heading = el('h4', 'disco-title', items.length > 12 ? null : title);
+  if (items.length > 12) {   // too many to swipe through: the header (with its arrow) opens them as a list
+    const more = el('button', 'disco-more', title); more.type = 'button'; more.onclick = open; heading.append(more);
+  }
+  d.append(heading);
   const grid = el('div', 'disco-grid' + (items.length <= 6 ? ' one-row' : ''));   // up to 6 releases fit one row; 7 or more use two
   for (const r of items) {
     const item = el('button', 'disco-item'); item.type = 'button'; item.onclick = () => openSheet(r);
@@ -3292,6 +3336,7 @@ function discoGroup(title, items, showFullDate) {
 function renderProfile(artist) { return keepImgs($('#profile'), () => renderProfileNow(artist)); }
 function renderProfileNow(artist) {
   profileArtist = artist;
+  if (profileCat) return renderDiscoList(artist);
   const id = Number(artist.artist_id), fav = favoriteArtistIds.has(String(id));
   const box = $('#profile');
   // A redraw of the same artist keeps how far each row was swiped.
@@ -3364,10 +3409,10 @@ function renderProfileNow(artist) {
 
   // ---- discography, grouped by type (long groups start collapsed)
   const disco = profileSection('Discography');
-  if (upcoming.length) disco.append(discoGroup(`Upcoming (${upcoming.length})`, upcoming, true));
+  if (upcoming.length) disco.append(discoGroup(`Upcoming (${upcoming.length})`, upcoming, true, () => openDisco(id, 'upcoming')));
   for (const [cat, label] of CAT_GROUPS) {
     const items = out.filter(r => typeOf(r) === cat);
-    if (items.length) disco.append(discoGroup(`${label} (${items.length})`, items, false));
+    if (items.length) disco.append(discoGroup(`${label} (${items.length})`, items, false, () => openDisco(id, cat)));
   }
   if (!out.length && !upcoming.length) disco.append(el('p', 'meta', 'No releases stored for this artist yet.'));
   box.append(disco);
@@ -3721,6 +3766,12 @@ function removeFromProfile(artist) {
   removeArtistWithUndo(artist);
 }
 $('#profileBack').addEventListener('click', () => {
+  if (profileCat && profileArtist) {   // from a full list, Back returns to the artist page
+    const id = profileArtist.artist_id;
+    if (discoPushed) { discoPushed = false; history.back(); }
+    else { history.replaceState(null, '', '#artist/' + id); slide(true, () => showProfile(id)); }
+    return;
+  }
   if (openedFromApp) { openedFromApp = false; history.back(); }   // return to where the click came from
   else { clearArtistHash(); slide(true, () => selectTab(lastTab)); }
 });
@@ -4014,7 +4065,7 @@ document.querySelectorAll('[data-tablabels-opt]').forEach(b => b.addEventListene
 }));
 try { applyTabLabels(localStorage.getItem(TAB_LABELS_KEY) !== 'off'); } catch { applyTabLabels(true); }
 // ---- Display settings: one saved default, and a settings file. Only looks are covered; a null value means "the app's own default".
-const DISPLAY_KEYS = ['theme', 'accent', 'textSize', 'density', 'outlines', 'style', 'glassBg', 'spotPalette', 'glassBlur', 'glassLevel', 'glassPerf', 'tabBar', 'tabLabels', 'tabShrink',
+const DISPLAY_KEYS = ['theme', 'accent', 'textSize', 'density', 'outlines', 'style', 'glassBg', 'glassBlur', 'glassLevel', 'glassPerf', 'tabBar', 'tabLabels', 'tabShrink',
   'appIcon', 'formats', 'layout', 'searchBox', 'featured', 'artistLayout', 'sideWidth', 'sideRail'].map(k => 'artistTracker.' + k);
 const DEFAULT_KEY = 'artistTracker.displayDefault';
 const readSettings = () => Object.fromEntries(DISPLAY_KEYS.map(k => [k, localStorage.getItem(k)]));
@@ -4501,18 +4552,6 @@ document.querySelectorAll('[data-bg-opt]').forEach(b => b.addEventListener('clic
   applyGlassBg(mode);
 }));
 applyGlassBg(savedGlassBg());
-const SPOT_KEY = 'artistTracker.spotPalette', SPOT_PALETTES = ['accent', 'sunset', 'ocean', 'forest', 'lavender'];
-function applySpotPalette(name) {
-  const root = document.documentElement, v = SPOT_PALETTES.includes(name) ? name : 'accent';
-  if (root) { if (v === 'accent') delete root.dataset.spots; else root.dataset.spots = v; }
-  document.querySelectorAll('[data-palette-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.paletteOpt === v)));
-}
-document.querySelectorAll('[data-palette-opt]').forEach(b => b.addEventListener('click', () => {
-  const v = b.dataset.paletteOpt;
-  try { v === 'accent' ? localStorage.removeItem(SPOT_KEY) : localStorage.setItem(SPOT_KEY, v); } catch {}
-  applySpotPalette(v);
-}));
-try { applySpotPalette(localStorage.getItem(SPOT_KEY)); } catch { applySpotPalette('accent'); }
 const GLASS_BLUR_KEY = 'artistTracker.glassBlur';
 function applyGlassBlur(level) {
   const root = document.documentElement, l = level === 'off' || level === 'medium' || level === 'high' ? level : 'low';
