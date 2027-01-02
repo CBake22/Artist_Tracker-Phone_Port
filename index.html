@@ -1476,7 +1476,7 @@ body.releases-view header{margin-bottom:.6rem}
             </div>
           </details>
           <details class="menu-row" data-menu="featured">
-            <summary><h3>Featured releases</h3></summary><p class="panel-sub">At the top of Releases (Most Recent): your newest album large, then the three latest releases.</p>
+            <summary><h3>Featured releases</h3></summary><p class="panel-sub">At the top of Releases (Most Recent): your newest album shown large. On desktop, the three latest releases sit beside it.</p>
             <div class="seg" role="group" aria-label="Featured releases"><button class="btn" type="button" data-featured-opt="on" aria-pressed="true">On</button><button class="btn" type="button" data-featured-opt="off" aria-pressed="false">Off</button></div>
           </details>
           <details class="menu-row" data-menu="searchbox">
@@ -2326,7 +2326,7 @@ function spotCard(r, hero) {
 }
 // Draws the featured block and returns the releases left for the list, so nothing appears twice.
 function drawSpotlight(feed, rows) {
-  const album = rows.find(r => typeOf(r) === 'album'), latest = rows.filter(r => r !== album).slice(0, 3);
+  const album = rows.find(r => typeOf(r) === 'album'), latest = isDesktop() ? rows.filter(r => r !== album).slice(0, 3) : [];   // the three beside the album are desktop only
   const box = el('div', album && latest.length ? 'spotlight split' : 'spotlight');   // only desktop draws this box; elsewhere its children sit in the feed
   if (album) box.append(spotCard(album, true));
   if (latest.length) { const line = el('div', 'spot-row'); line.append(...latest.map(r => spotCard(r, false))); box.append(line); }
@@ -4655,7 +4655,8 @@ function applyDesktop() {
   paintTitle(); paintFavicon();
   if (selecting && !isDesktop()) setSelecting(false);
 }
-if (desktopMQ) { if (desktopMQ.addEventListener) desktopMQ.addEventListener('change', applyDesktop); else if (desktopMQ.addListener) desktopMQ.addListener(applyDesktop); }
+const onDesktopChange = () => { applyDesktop(); renderAll(); };   // (the Featured releases differ, so the feed is redrawn)
+if (desktopMQ) { if (desktopMQ.addEventListener) desktopMQ.addEventListener('change', onDesktopChange); else if (desktopMQ.addListener) desktopMQ.addListener(onDesktopChange); }
 applyDesktop();
 // A Home Screen copy added before the translucent status bar setting existed (or a device that ignores it) keeps an opaque strip that
 // iOS paints above the page, in the page's plain background color. The page cannot draw there, so in that case Glass's glow fades out
