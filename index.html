@@ -1292,6 +1292,10 @@ body.releases-view header{margin-bottom:.6rem}
     <p id="installHintData" hidden>The Home Screen app may not see the artists you follow here. Export a backup from Menu first, then import it there.</p>
     <div class="nudge-actions"><button class="btn quiet" id="installHintClose" type="button">Got it</button></div>
   </div>
+  <div class="nudge" id="pulledNote" role="status" hidden>
+    <p id="pulledNoteText"></p>
+    <div class="nudge-actions"><button class="btn quiet" id="pulledNoteClose" type="button">Got it</button></div>
+  </div>
   <div class="nudge" id="backupNudge" role="status" hidden>
     <p id="backupNudgeText"></p>
     <div class="nudge-actions"><button class="btn primary" id="backupNudgeExport" type="button">Export backup</button><button class="btn quiet" id="backupNudgeLater" type="button">Remind me later</button></div>
@@ -1866,8 +1870,10 @@ async function syncAfterCheck(result) {
 }
 
 function load() {
-  return Promise.all([api('/artists'), api('/releases'), DB.getMeta('artist_check_status'), favoritesReady, DB.getMeta('artist_mutes')])
-    .then(([artistData, releaseData, checkStatus, , mutes]) => {
+  return Promise.all([api('/artists'), api('/releases'), DB.getMeta('artist_check_status'), favoritesReady, DB.getMeta('artist_mutes'), DB.getMeta('removed_notes')])
+    .then(([artistData, releaseData, checkStatus, , mutes, notes]) => {
+      try { removedNotes = JSON.parse(notes || '[]'); } catch { removedNotes = []; }
+      paintPulledNote();
       artistMutes = readMutes(mutes);
       artists = artistData; artistsChanged();
       try { artistCheckStatuses = JSON.parse(checkStatus || '{}'); } catch { artistCheckStatuses = {}; }
@@ -3607,6 +3613,12 @@ async function loadSheetTracks(r, holder, seq) {
   try {
     const d = await api(`/releases/${r.collection_id}/tracks`);
     if (seq !== sheetSeq) return;   // the sheet was closed or another release opened
+    if ((!d.tracks.length || d.unplayable) && isoDate(r.release_date) && daysUntil(r.release_date) < -1) {   // pulled by Apple?
+      let gone = false;
+      try { gone = (await api(`/releases/${r.collection_id}/verify`)).removed; } catch {}
+      if (gone) { if (seq === sheetSeq) closeSheet(); await load(); return; }
+      if (seq !== sheetSeq) return;
+    }
     if (!d.tracks.length) { holder.textContent = isoDate(r.release_date) && daysUntil(r.release_date) > 0 ? 'The track list has not been published yet.' : 'Apple Music has no track list for this release.'; return; }
     holder.replaceWith(trackList(d, r));
   } catch (e) {
@@ -4903,7 +4915,23 @@ function paintInstallHint() {
   if (!box.hidden) $('#installHintData').hidden = !artists.length;
 }
 $('#installHintClose').addEventListener('click', () => { try { localStorage.setItem(INSTALL_HINT_KEY, '1'); } catch {} $('#installHint').hidden = true; });
+// Releases Apple pulled were removed: say which, until dismissed.
+var removedNotes = [];   // (var: the first tab selection paints before this line runs)
+function paintPulledNote() {
+  const box = $('#pulledNote'); if (!box) return;
+  const notes = removedNotes || [];
+  box.hidden = !notes.length || !BACKUP_NUDGE_VIEWS.has(activeView);
+  if (box.hidden) return;
+  const names = notes.slice(-3).map(n => `\u201c${cleanName(n.name)}\u201d` + (n.artist ? ` by ${n.artist}` : '')).join(', ');
+  const more = notes.length > 3 ? ` and ${notes.length - 3} more` : '';
+  $('#pulledNoteText').textContent = `Removed ${names}${more}: no longer on Apple Music.`;
+}
+$('#pulledNoteClose').addEventListener('click', async () => {
+  removedNotes = []; paintPulledNote();
+  try { await DB.setMeta('removed_notes', '[]'); } catch {}
+});
 function paintBackupNudge() {
+  paintPulledNote();
   paintInstallHint();
   const box = $('#backupNudge'); if (!box) return;
   const show = !!nudgeInfo && BACKUP_NUDGE_VIEWS.has(activeView);

@@ -106,7 +106,8 @@ async function fetchTracks(id) {
       artist: String(x.artistName || ''), ms: parseInt(x.trackTimeMillis, 10) || 0, explicit: x.trackExplicitness === 'explicit' }))
     .sort((a, b) => a.disc - b.disc || a.number - b.number);
   const col = d.results.find(x => x.wrapperType === 'collection') || {};
-  const out = { tracks, copyright: String(col.copyright || '') };
+  const songs = d.results.filter(x => x.wrapperType === 'track');
+  const out = { tracks, copyright: String(col.copyright || ''), unplayable: songs.length > 0 && songs.every(x => x.isStreamable === false) };
   if (trackCache.size >= 50) trackCache.delete(trackCache.keys().next().value);
   trackCache.set(id, out);
   return out;
@@ -207,6 +208,56 @@ async function lookupArtist(id, limit = 200, knownNames = null) {
   releases.sort((p, q) => q.release_date.localeCompare(p.release_date));
   return { artist_id: a.artistId, name: a.artistName, url: a.artistLinkUrl, genre: a.primaryGenreName || '', releases, skipped,
            partial: pages.partial, truncated: pages.truncated };
+}
+
+// ---------- releases Apple has pulled ----------
+// A release is removed only when a direct lookup says so. A failed request changes nothing. Removed ids are remembered, so a stale artist
+// list cannot bring one back; once Apple offers it again, the next check adds it like any other release.
+async function isPulled(id) {
+  const d = await get('/lookup', { id, entity: 'song', limit: 200 });
+  if (!d.results.some(x => x.wrapperType === 'collection')) return true;
+  const songs = d.results.filter(x => x.wrapperType === 'track');
+  return !songs.length || songs.every(x => x.isStreamable === false);
+}
+// Which of these stored releases are gone? Many ids are asked about at once. `canary` is a release Apple just listed: if the answer
+// leaves it out too, the answer cannot be trusted and nothing is removed.
+async function goneFromApple(rows, canary) {
+  const gone = [];
+  for (let i = 0; i < rows.length; i += 100) {
+    const batch = rows.slice(i, i + 100);
+    const d = await get('/lookup', { id: [canary, ...batch.map(r => r.collection_id)].filter(Boolean).join(',') });
+    const there = new Set(d.results.map(x => x.collectionId));
+    if (canary && !there.has(canary)) return null;
+    gone.push(...batch.filter(r => !there.has(r.collection_id)));
+  }
+  return gone;
+}
+const SONG_CHECKS = 5;   // per artist and check: releases Apple still has a record of, but no longer lists for the artist
+async function findPulled(existing, data, limit) {
+  const listed = new Set(data.releases.map(r => r.collection_id));
+  const dates = data.releases.map(r => r.release_date).filter(Boolean), oldest = dates[dates.length - 1] || '';
+  const whole = !data.partial && !data.truncated && (limit >= FULL_LIMIT || data.releases.length < limit - 2);   // is this the artist's entire list?
+  const missing = existing.filter(r => !listed.has(r.collection_id) && (whole || (oldest && r.release_date > oldest)));
+  // An empty list is no evidence: there is nothing to check the answer against.
+  if (!missing.length || !data.releases.length) return [];
+  const gone = await goneFromApple(missing, data.releases[0].collection_id);
+  if (!gone) return [];   // the answer cannot be trusted: no further checks either
+  const out = isoDaysAgo(1);   // a release of the last day may not have its tracks yet
+  const listedNowhere = missing.filter(r => !gone.includes(r) && r.release_date && r.release_date < out);
+  for (const r of listedNowhere.slice(0, SONG_CHECKS)) if (await isPulled(r.collection_id)) gone.push(r);
+  return gone;
+}
+async function verifyRelease(id) {   // the release sheet found no playable tracks: confirm, then remove
+  const row = (await DB.allReleases()).find(r => r.collection_id === id);
+  if (!row || !(row.release_date < isoDaysAgo(1)) || !await isPulled(id)) return { removed: false };
+  // Ask a second way, beside another stored release that should still be there, so one odd answer removes nothing.
+  const other = (await DB.allReleases()).find(r => r.artist_id === row.artist_id && r.collection_id !== id);
+  if (other) {
+    const d = await get('/lookup', { id: other.collection_id + ',' + id });
+    if (!d.results.some(x => x.collectionId === other.collection_id)) return { removed: false };
+  }
+  await DB.removePulled([row]);
+  return { removed: true };
 }
 
 // ---------- IndexedDB ----------
@@ -312,6 +363,19 @@ const DB = {
     }
     a.delete(id);
   }),
+  // Deletes pulled releases, remembers their ids and leaves a note for the user to read.
+  removePulled: rows => tx(['releases', 'meta', 'artists'], 'readwrite', async (r, m, a) => {
+    const names = new Map((await req(a.getAll())).map(x => [x.artist_id, x.name]));
+    const read = async key => { try { return JSON.parse((await req(m.get(key)))?.value || '[]'); } catch { return []; } };
+    const ids = await read('pulled_releases'), notes = await read('removed_notes');
+    for (const row of rows) {
+      r.delete(row.collection_id);
+      if (!ids.includes(row.collection_id)) ids.push(row.collection_id);
+      notes.push({ name: row.name, artist: row.primary_artist_credit || row.credited_artist || names.get(row.artist_id) || '' });
+    }
+    m.put({ key: 'pulled_releases', value: JSON.stringify(ids.slice(-500)) });
+    m.put({ key: 'removed_notes', value: JSON.stringify(notes.slice(-50)) });
+  }),
   // `detected` and first_seen_at are only set on first insert, like the SQL upsert.
   addReleases: (id, list) => tx(['releases', 'artists'], 'readwrite', async (s, a) => {
     const followed = await req(a.getAll()), ctx = ownerContext(followed);
@@ -359,7 +423,7 @@ const DB = {
       r.put(merged);
     }
     // Favorites and seen state are merged below / by the UI rather than overwritten.
-    const SKIP_META = new Set(['classifier_version', 'favorites', 'seen_releases', 'seen_migrated', 'new_marks', 'last_export', 'export_sig', 'backup_snooze', 'first_run']);   // last_export, export_sig, backup_snooze and first_run are about THIS device's backups (see the backup reminder in index.html): a restore must not overwrite them
+    const SKIP_META = new Set(['classifier_version', 'favorites', 'seen_releases', 'seen_migrated', 'new_marks', 'last_export', 'export_sig', 'backup_snooze', 'first_run', 'pulled_releases', 'removed_notes']);   // last_export, export_sig, backup_snooze and first_run are about THIS device's backups (see the backup reminder in index.html): a restore must not overwrite them
     for (const item of data.meta || []) if (item?.key && !SKIP_META.has(item.key)) m.put(item);
     const seenItem = (data.meta || []).find(item => item?.key === 'seen_releases');
     let seenIds = [];
@@ -468,9 +532,27 @@ async function checkArtist(artist, followedNames, limit = FULL_LIMIT) {
       if (more) { data = more; escalated = true; }
     }
   }
+  // Pulled releases. A problem here never fails the check: the next one tries again.
+  let removed = [];
+  try {
+    removed = await findPulled(existing, data, escalated ? FULL_LIMIT : limit);
+    if (removed.length) await DB.removePulled(removed);
+  } catch { removed = []; }
+  const goneIds = new Set(removed.map(r => r.collection_id));
+  let pulledBefore = new Set();
+  try { pulledBefore = new Set(JSON.parse(await DB.getMeta('pulled_releases') || '[]')); } catch {}
+  const keep = [];
+  for (const r of data.releases) {   // Apple's artist list can lag behind: ask again before bringing a removed one back
+    if (goneIds.has(r.collection_id)) continue;
+    if (pulledBefore.has(r.collection_id) && !known.has(r.collection_id)) {
+      try { if (await isPulled(r.collection_id)) continue; } catch { continue; }
+    }
+    keep.push(r);
+  }
+  data = { ...data, releases: keep };
   await markEarlyOut(data.releases, new Map(existing.map(r => [r.collection_id, r])));
   const seen = {};
-  for (const r of existing) {
+  for (const r of existing.filter(r => !goneIds.has(r.collection_id))) {
     const d = Classify.parseDate(r.release_date);
     if (r.dedupe_key && d !== null) (seen[r.dedupe_key] ||= []).push(d);
   }
@@ -484,7 +566,7 @@ async function checkArtist(artist, followedNames, limit = FULL_LIMIT) {
     if (r.dedupe_key && d !== null) (seen[r.dedupe_key] ||= []).push(d);
   }
   const wrote = (await DB.addReleases(artist.artist_id, data.releases)) || {};
-  return { found, releases: data.releases.length, changed: (wrote.inserted || 0) + (wrote.changed || 0), escalated,
+  return { found, releases: data.releases.length, changed: (wrote.inserted || 0) + (wrote.changed || 0) + removed.length, escalated,
            partial: !!data.partial, truncated: !!data.truncated, duration_ms: Date.now() - started };
 }
 let checking = false;
@@ -610,6 +692,7 @@ async function localApi(path, opts = {}) {
   if (p === '/search') return searchArtists(u.searchParams.get('q') || '');
   if (p === '/check-now' && method === 'POST') return checkReleases(opts.onProgress);
   if ((m = p.match(/^\/releases\/(\d+)\/tracks$/))) return fetchTracks(+m[1]);
+  if ((m = p.match(/^\/releases\/(\d+)\/verify$/))) return verifyRelease(+m[1]);
   if ((m = p.match(/^\/artists\/(\d+)\/art$/))) return fetchArtistArt(+m[1]);
   if ((m = p.match(/^\/artists\/(\d+)\/follow$/))) return follow(+m[1]);
   if ((m = p.match(/^\/artists\/(\d+)$/)) && method === 'DELETE') { await DB.removeArtist(+m[1]); return { unfollowed: +m[1] }; }
